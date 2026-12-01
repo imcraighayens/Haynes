@@ -3,10 +3,12 @@
 // with its own source, id/ref prefixes, rate caps and CORS allowlist.
 //   POST /api/ecoloans/applications
 //   OPTIONS /api/ecoloans/applications
-import { randomBytes } from 'node:crypto';
+//   POST /api/ecoloans/documents   (one file per call, needs the upload pass from the 201)
+import { randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
 import { wrap, json, readBody, pathParts, requireEnv, HttpError, PUBLIC_BODY_CAP } from './_lib/http.js';
 import { createLimiter, clientIp } from './_lib/ratelimit.js';
-import { selectOne, count, upsert, eq } from './_lib/supabase.js';
+import { selectOne, count, upsert, update, eq } from './_lib/supabase.js';
+import { decodeDocument, uploadPrivate } from './_lib/storage.js';
 import {
   wellFormedClientId, cleanText, cleanPhone, cleanEmail, parseAmount, parseTerm, num, toMs
 } from './_lib/validate.js';
@@ -113,7 +115,7 @@ async function postApplication(req, res, body) {
   // A retried submit with the same client id answers from the stored row. Its ref is already
   // assigned and staff may already have moved it on; we never reset status or mint a second ref.
   const saved = await selectOne('applications', { select: 'id,ref,status', id: eq(id), source: eq(SOURCE) });
-  if (saved) { json(res, 200, { id: saved.id, ref: saved.ref, status: saved.status || 'new' }, req); return; }
+  if (saved) { json(res, 200, { id: saved.id, ref: saved.ref, status: saved.status || 'new', ...uploadPass(saved.id) }, req); return; }
   const since = ms => new Date(Date.now() - ms).toISOString();
   const [lastHour, samePhone] = await Promise.all([
     count('applications', { source: eq(SOURCE), created_at: 'gte.' + since(HOUR_MS) }),
@@ -154,7 +156,70 @@ async function postApplication(req, res, body) {
     }
   };
   await upsert('applications', [row], 'id', { ignoreDuplicates: true, returning: false });
-  json(res, 201, { id, ref: row.ref, status: 'new' }, req);
+  json(res, 201, { id, ref: row.ref, status: 'new', ...uploadPass(id) }, req);
+}
+
+
+// ── Documents ─────────────────────────────────────────────────────────────────
+// The applicant's browser gets a signed upload pass with the 201. The pass names one
+// application and expires; it can only ADD files to that application. It cannot read,
+// list, replace or delete. Files go to the private q1-documents bucket under
+// applications/<id>/ and are listed on meta.docs as { name, kind, path, at } so the
+// Ledger can show them on the application. Staff open them with short-lived signed links.
+export const DOC_KINDS = Object.freeze(['id', 'address', 'payslip', 'statements', 'cipc']);
+const DOC_KIND_MAX = 3;          // files per kind (e.g. three payslips)
+const DOC_TOTAL_MAX = 12;        // files per application
+const PASS_TTL_MS = 24 * HOUR_MS;
+export const DOC_BODY_CAP = 4 * 1024 * 1024; // base64 JSON, under Vercel's 4.5 MB request limit
+
+function passSecret() {
+  const s = process.env.ECOLOANS_UPLOAD_SECRET;
+  return s && s.length >= 32 ? s : '';
+}
+function passSig(id, exp, secret) {
+  return createHmac('sha256', secret).update(`ecoloan-docs:${id}:${exp}`).digest('base64url');
+}
+// No secret configured → no pass, and the site falls back to WhatsApp as it does today.
+export function uploadPass(id, now = Date.now()) {
+  const secret = passSecret();
+  if (!secret) return {};
+  const exp = now + PASS_TTL_MS;
+  return { uploadExp: exp, uploadToken: passSig(id, exp, secret) };
+}
+function checkPass(id, exp, token, now = Date.now()) {
+  const secret = passSecret();
+  if (!secret) throw new HttpError(503, 'Document upload is not switched on');
+  const e = Number(exp);
+  if (!Number.isFinite(e) || e < now || e > now + PASS_TTL_MS + 60_000) throw new HttpError(403, 'This upload link has expired. Please send your documents on WhatsApp.');
+  const want = Buffer.from(passSig(id, e, secret));
+  const got = Buffer.from(String(token || ''));
+  if (got.length !== want.length || !timingSafeEqual(got, want)) throw new HttpError(403, 'Upload not allowed');
+}
+function docList(meta) {
+  return (meta && Array.isArray(meta.docs) ? meta.docs : []).filter(Boolean);
+}
+
+async function postDocument(req, res, body) {
+  const id = cleanText(body && body.id, 80);
+  if (!wellFormedClientId(id, 'ew')) throw new HttpError(400, 'bad id');
+  checkPass(id, body.exp, body.token);
+  const kind = cleanText(body.kind, 20).toLowerCase();
+  if (!DOC_KINDS.includes(kind)) throw new HttpError(400, 'Unknown document type');
+  const name = cleanText(body.name, DOC_NAME_MAX) || kind;
+  const app = await selectOne('applications', { select: 'id,ref,source,meta', id: eq(id), source: eq(SOURCE) });
+  if (!app) throw new HttpError(404, 'Application not found');
+  const meta = app.meta && typeof app.meta === 'object' ? { ...app.meta } : {};
+  const docs = docList(meta);
+  const stored = docs.filter(d => typeof d === 'object' && d.path);
+  if (stored.length >= DOC_TOTAL_MAX) throw new HttpError(400, 'That application already has its documents');
+  if (stored.filter(d => d.kind === kind).length >= DOC_KIND_MAX) throw new HttpError(400, 'You have already sent this document');
+  const file = decodeDocument(body.data, body.contentType);
+  const path = `applications/${app.id}/${kind}-${randomBytes(6).toString('hex')}.${file.ext}`;
+  await uploadPrivate(path, file.bytes, file.contentType);
+  // Website names from the old form ("South African ID") are kept; stored files are added.
+  meta.docs = [...docs, { name, kind, path, at: Date.now() }];
+  await update('applications', { id: app.id, source: SOURCE }, { meta });
+  json(res, 201, { ok: true, kind, name, count: stored.length + 1 }, req);
 }
 
 const inner = wrap('ecoloans', async (req, res) => {
@@ -169,7 +234,10 @@ const inner = wrap('ecoloans', async (req, res) => {
   if (head === 'applications' && !id && req.method === 'POST') {
     return postApplication(req, res, await readBody(req, PUBLIC_BODY_CAP));
   }
-  if (head !== 'applications') throw new HttpError(404, 'Not found');
+  if (head === 'documents' && !id && req.method === 'POST') {
+    return postDocument(req, res, await readBody(req, DOC_BODY_CAP));
+  }
+  if (head !== 'applications' && head !== 'documents') throw new HttpError(404, 'Not found');
   throw new HttpError(405, 'Method not allowed');
 });
 
