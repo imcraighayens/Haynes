@@ -11,8 +11,8 @@ load dynamically* and in a small server API. If you think you need to edit the
 app source inside `<script type="text/x-dc">`, stop — find the seam instead.
 
 Readable copies of the app logic for reference only (never loaded at runtime):
-`ledger/original/app.dc.source.txt`, `quik1/original/app.dc.source.txt`,
-`ledger/original/ldbStandalone.local.js`, `quik1/original/quik1-link.local.js`.
+`quik1/original/app.dc.source.txt`, `quik1/original/quik1-link.local.js`.
+(The `ledger/original/` copies were removed because they held client records.)
 
 ## Layout
 
