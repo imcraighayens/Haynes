@@ -3636,10 +3636,10 @@ input,button,textarea{font-family:inherit}
         limitLabel:money(credit),
         availableLabel:money(available),
         availableNote:'of '+money(credit)+' on the ledger',
-        drawnCopy:open.length?(money(owed)+' principal still open'):'nothing open',
+        drawnCopy:open.length?(money(owed)+' left to repay'):'nothing open',
         loanStatusLabel:open.length?'Open':'Settled',
         loanStatusNote:open.length?('Next due '+dueLabel):'Nothing owing',
-        loanIntro:open.length?'Open loans from your ledger. Figures are principal still out, not a new charge.':'No open loan. Settled principal is back in available credit.',
+        loanIntro:open.length?'Open loans from your ledger. Figures are what is left to repay, not a new charge.':'No open loan. Settled principal is back in available credit.',
         loanRows:(focus?[
           ['Reference',focus.ref||'—'],
           ['Principal',money(focus.principal)],

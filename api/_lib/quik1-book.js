@@ -81,21 +81,13 @@ function paidDatesOf(loan) {
 
 // The instalment dates still to be collected, earliest first. The Ledger
 // stores every date in schedule and uses instalments_paid as the index of the
-// next one due. paid_dates names the collected dates, so those leave first.
-// That keeps an early date in the list when a later one was collected before
-// it. A count above the matched dates then removes the earliest dates left.
-// An empty list stays empty.
+// next one due, so instalments leave in date order. paid_dates is the day each
+// payment came in, which can be late and can fall on a later instalment's
+// date, so it is never matched against the schedule. An empty list stays empty.
 export function remainingSchedule(loan) {
-  const left = scheduleDates(loan);
-  const total = left.length;
-  for (const paid of paidDatesOf(loan)) {
-    const at = left.indexOf(paid);
-    if (at >= 0) left.splice(at, 1);
-  }
-  const counted = Math.min(total, Math.max(0, parseInt(loan && loan.instalments_paid, 10) || 0));
-  const unmatched = counted - (total - left.length);
-  if (unmatched > 0) left.splice(0, unmatched);
-  return left;
+  const dates = scheduleDates(loan);
+  const counted = Math.min(dates.length, Math.max(0, parseInt(loan && loan.instalments_paid, 10) || 0));
+  return dates.slice(counted);
 }
 
 // One loan, worked out. `today` is an SA date string.

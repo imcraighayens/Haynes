@@ -314,14 +314,15 @@ describe('borrower book', { concurrency: false }, () => {
     }], { today: TODAY });
     assert.deepEqual(counted.loans[0].schedule, ['2027-01-25']);
     assert.equal(counted.next_due, '2027-01-25');
-    // Paid dates name the collected instalments, in any order.
+    // A paid date is the day the money came in. It clears the earliest instalment, even
+    // when that day is a later instalment's date.
     const named = accountFromLoans([{
       id: 'l_named', ref: 'ECL-4', principal: 900, status: 'issued', deleted_at: null,
       schedule: ['2026-11-25', '2026-12-25', '2027-01-25'], instalments_paid: 1, paid_dates: ['2026-12-25'], instalment_amount: 300
     }], { today: TODAY });
-    assert.deepEqual(named.loans[0].schedule, ['2026-11-25', '2027-01-25']);
-    assert.equal(named.next_due, '2026-11-25');
-    assert.equal(named.locked, true);
+    assert.deepEqual(named.loans[0].schedule, ['2026-12-25', '2027-01-25']);
+    assert.equal(named.next_due, '2026-12-25');
+    assert.equal(named.locked, false);
     const overdue = accountFromLoans([{
       id: 'l_over', ref: 'ECL-2', principal: 400, status: 'overdue', deleted_at: null,
       schedule: [], instalments_paid: 4

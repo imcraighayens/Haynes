@@ -143,10 +143,15 @@ describe('quik1 book', () => {
     assert.equal(pos.past_due, false);
   });
 
-  test('a paid date out of order keeps the earlier date due', () => {
-    const loan = { ...sixHalfway, instalments_paid: 1, paid_dates: ['2026-10-23'] };
-    assert.deepEqual(remainingSchedule(loan).slice(0, 2), ['2026-09-25', '2026-11-25']);
-    // A count above the named dates removes the earliest dates left.
+  test('a late payment clears the earliest instalment, whatever day it came in', () => {
+    // September's instalment paid late, on October's debit day: September is the one cleared.
+    const late = { ...sixHalfway, instalments_paid: 1, paid_dates: ['2026-10-23'] };
+    assert.deepEqual(remainingSchedule(late).slice(0, 2), ['2026-10-23', '2026-11-25']);
+    assert.equal(loanPosition(late, '2026-10-23').past_due, false);
+    // A payment day that is on no schedule date still clears one instalment.
+    const offDay = { ...sixHalfway, instalments_paid: 2, paid_dates: ['2026-09-30', '2026-10-28'] };
+    assert.deepEqual(remainingSchedule(offDay)[0], '2026-11-25');
+    // The count decides, not how many payment days are listed.
     const counted = { ...sixHalfway, instalments_paid: 3, paid_dates: ['2026-10-23'] };
     assert.deepEqual(remainingSchedule(counted), ['2026-12-24', '2027-01-25', '2027-02-25']);
     // A count above the schedule cannot go below zero dates.
