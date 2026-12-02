@@ -9,8 +9,9 @@ import { signInStaff } from './_lib/staff.js';
 import { select, selectOne, upsert, insert, update, eq } from './_lib/supabase.js';
 import { COLUMNS, pick, requireId } from './_lib/validate.js';
 import { aiStatus, completeAi, twilioStatus, sendTwilio } from './_lib/providers.js';
-import { createInvite, revokeInvite, listInvites, revokeAccess, resetBorrowerDevices, setLoginPin } from './_lib/borrower.js';
-import { staffFeed, decideApplication, postStaffReply, signStaffDocument } from './_lib/borrower-book.js';
+import { createInvite, revokeInvite, listInvites, listAccessClients, revokeAccess, resetBorrowerDevices, setLoginPin } from './_lib/borrower.js';
+import { staffFeed, decideApplication, postStaffReply, signStaffDocument, LOAN_COLS } from './_lib/borrower-book.js';
+import { availabilityFromLoans } from './_lib/quik1-book.js';
 import { runNupayImport } from './_lib/nupay-import.js';
 import { stampClientIdentity } from './_lib/sa-id.js';
 import { listAttention, saveAttention, cleanAttentionItems } from './_lib/attention.js';
@@ -355,21 +356,7 @@ async function bookPost(req, res) {
 }
 
 
-const OPEN_LOAN = new Set(['issued', 'overdue']);
 const CLOSED_LOAN = new Set(['paid', 'settled_early']);
-const DEFAULT_CREDIT_LIMIT = Math.max(500, parseInt(process.env.QUIK1_CREDIT_LIMIT, 10) || 8000);
-
-function creditLimit() { return DEFAULT_CREDIT_LIMIT; }
-
-function outstandingPrincipal(loans) {
-  return (loans || []).filter(l => l && !l.deleted_at && OPEN_LOAN.has(String(l.status || '').toLowerCase()))
-    .reduce((s, l) => s + (Number(l.principal) || 0), 0);
-}
-
-function availableOf(loans) {
-  const outstanding = outstandingPrincipal(loans);
-  return { credit_limit: creditLimit(), outstanding_principal: outstanding, available: Math.max(0, creditLimit() - outstanding) };
-}
 
 async function pushRepaymentFlags(ops) {
   // Ledger → Quik1: when a loan lands paid/settled_early, flag q1_repayments under app:<application_id>
@@ -479,16 +466,13 @@ async function getAvailable(req, res, clientId) {
   if (!clientId) throw new HttpError(400, 'client id required');
   const client = await selectOne('clients', { select: 'id,ref,deleted_at', id: eq(clientId) });
   if (!client || client.deleted_at) throw new HttpError(404, 'Client not found');
-  const loans = await select('loans', { select: 'id,ref,client_id,application_id,principal,status,schedule,deleted_at', client_id: eq(clientId) });
-  const open = (loans || []).filter(l => l && !l.deleted_at && OPEN_LOAN.has(String(l.status || '').toLowerCase()));
-  const bal = availableOf(loans);
+  const loans = await select('loans', { select: LOAN_COLS, client_id: eq(clientId) });
   // Counts + money only — no names, ID numbers, or account numbers.
+  // The figures come from the one Quik1 rule engine, the same as the borrower's screen.
   json(res, 200, {
     client_id: client.id,
     ref: client.ref || null,
-    open_loans: open.length,
-    ...bal,
-    next_due: open.map(l => Array.isArray(l.schedule) && l.schedule[0] ? l.schedule[0] : null).filter(Boolean).sort()[0] || null,
+    ...availabilityFromLoans(loans),
     server_time: new Date().toISOString()
   }, req);
 }
@@ -591,6 +575,10 @@ export default wrap('ledger', async (req, res) => {
   if (head === 'quik1-invites' && rest.length === 2 && rest[1] === 'revoke') {
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
     return json(res, 200, await revokeInvite(rest[0]), req);
+  }
+  if (head === 'quik1-clients' && rest.length === 0) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
+    return json(res, 200, await listAccessClients(), req);
   }
   if (head === 'quik1-feed' && rest.length === 0) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');

@@ -175,11 +175,32 @@ describe('borrower auth', { concurrency: false }, () => {
 
   test('available credit ignores settled principal and the interest rate', () => {
     const acct = accountFromLoans(seed.loans.filter(l => l.client_id === CLIENT_A));
-    assert.equal(acct.credit_limit, 2000);
+    // The limit is the largest principal fully repaid (ECL-903), not the open loan.
+    assert.equal(acct.credit_limit, 1000);
     assert.equal(acct.outstanding_principal, 2000);
     assert.equal(acct.available, 0);
     assert.equal(acct.next_due, '2026-11-25');
     assert.equal(acct.loans.find(l => l.ref === 'ECL-903').outstanding_principal, 0);
+  });
+
+  test('the staff client list shows a Quik1 status and nothing private', async () => {
+    const denied = await call(ledger, { method: 'GET', path: ['quik1-clients'] });
+    assert.equal(denied.statusCode, 401);
+    const before = await call(ledger, { method: 'GET', path: ['quik1-clients'], headers: staffHeaders() });
+    assert.equal(before.statusCode, 200);
+    const listed = before.json().clients;
+    assert.deepEqual(listed.map(c => c.id).sort(), [CLIENT_A, CLIENT_B].sort());
+    assert.equal(listed.every(c => c.quik1 === 'none'), true);
+    assert.deepEqual(Object.keys(listed[0]).sort(), ['id', 'name', 'quik1', 'ref']);
+
+    const invite = await call(ledger, { method: 'POST', path: ['quik1-invites'], headers: staffHeaders(), body: { clientId: CLIENT_A } });
+    assert.equal(invite.statusCode, 201);
+    const after = await call(ledger, { method: 'GET', path: ['quik1-clients'], headers: staffHeaders() });
+    const byId = Object.fromEntries(after.json().clients.map(c => [c.id, c.quik1]));
+    assert.equal(byId[CLIENT_A], 'invited');
+    assert.equal(byId[CLIENT_B], 'none');
+    assert.equal(after.body.includes(invite.json().code), false);
+    assert.equal(/pin_hash|code_hash|scrypt/.test(after.body), false);
   });
 
   test('staff can create, revoke, and reissue an invite; the code is stored only as a hash', async () => {

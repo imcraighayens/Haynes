@@ -1518,7 +1518,7 @@ input,button,textarea{font-family:inherit}
                 <span style="width:3px;height:3px;border-radius:50%;background:rgba(var(--q-fg),.3)"></span>
                 <a href="#paia" style="color:var(--q-ink);text-decoration:none" style-hover="color:var(--q-accent)">PAIA</a>
               </div>
-              <p style="margin:0;font-size:11.5px;color:rgba(var(--q-fg),.5)">© 2026 Quik1. Registered credit provider NCRCP00000.</p>
+              <p style="margin:0;font-size:11.5px;color:rgba(var(--q-fg),.5)">© 2026 Quik1.</p>
             </div>
           </div>
           <div ref="{{ chatScrollRef }}" style="flex:1;min-height:0;overflow-y:auto;padding:0 22px;display:flex;flex-direction:column;gap:10px">
@@ -2935,11 +2935,11 @@ input,button,textarea{font-family:inherit}
   }
 })();
 </script>
-<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:440,&quot;height&quot;:940},&quot;brand&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Quik1&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;interestRate&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:35,&quot;min&quot;:10,&quot;max&quot;:60,&quot;step&quot;:1,&quot;unit&quot;:&quot;%&quot;,&quot;tsType&quot;:&quot;number&quot;},&quot;adminApprovedAmount&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:1000,&quot;min&quot;:0,&quot;max&quot;:8000,&quot;step&quot;:100,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Lending rules&quot;},&quot;longerTermsUnlocked&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Lending rules&quot;},&quot;demoWithdrawUnlocked&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Lending rules&quot;},&quot;whiteBackground&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Appearance&quot;},&quot;lightNavBar&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Appearance&quot;}}">
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:440,&quot;height&quot;:940},&quot;brand&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Quik1&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;interestRate&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:35,&quot;min&quot;:10,&quot;max&quot;:60,&quot;step&quot;:1,&quot;unit&quot;:&quot;%&quot;,&quot;tsType&quot;:&quot;number&quot;},&quot;adminApprovedAmount&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:1000,&quot;min&quot;:0,&quot;max&quot;:8000,&quot;step&quot;:100,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Lending rules&quot;},&quot;longerTermsUnlocked&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Lending rules&quot;},&quot;demoWithdrawUnlocked&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Lending rules&quot;},&quot;whiteBackground&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Appearance&quot;},&quot;lightNavBar&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Appearance&quot;}}">
   const SALARY_DAY=25;
   const PIN_LENGTH=globalThis.QUIK1_PIN_LENGTH;
-  const DUE_DATE=(()=>{
-    const now=new Date(2026,7,20);
+  const Q1_TODAY=()=>{ const n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()); };
+  const DUE_DATE=(()=>{ const now=Q1_TODAY();
     let d=new Date(now.getFullYear(),now.getMonth(),SALARY_DAY-1);
     if(d<=now) d=new Date(now.getFullYear(),now.getMonth()+1,SALARY_DAY-1);
     return d;
@@ -3516,12 +3516,12 @@ input,button,textarea{font-family:inherit}
       const identified=!!(payload&&payload.identified===true);
       const acct=payload&&payload.account&&typeof payload.account==='object'?payload.account:{};
       const num=n=>{ const x=Number(n); return Number.isFinite(x)?x:0; };
-      const credit=num(acct.credit_limit), owed=num(acct.outstanding_principal), available=num(acct.available), nextDebit=num(acct.next_debit);
+      const credit=num(acct.credit_limit), owed=acct.owed!=null?num(acct.owed):num(acct.outstanding_principal), available=num(acct.available), nextDebit=num(acct.next_debit);
         const name=identified?String((payload.profile&&payload.profile.name)||'').trim():'';
       const bank=identified?String((payload.profile&&payload.profile.bank)||'').trim():'';
       const idMasked=identified&&/^\*{9}\d{4}$/.test(String((payload.profile&&payload.profile.idMasked)||''))?payload.profile.idMasked:'';
-      const loans=Array.isArray(acct.loans)?acct.loans:[];
-      const activeLoan=identified&&owed>0?{
+      const loans=(Array.isArray(acct.loans)?acct.loans:[]).map(l=>l&&l.owed!=null?Object.assign({},l,{principal_outstanding:l.outstanding_principal,outstanding_principal:num(l.owed)}):l);
+    const activeLoan=identified&&owed>0?{
         a:owed, total:owed, term:1, monthly:nextDebit>0?nextDebit:owed,
         draws:loans.filter(l=>num(l.outstanding_principal)>0).map(l=>({
           a:num(l.principal), total:num(l.outstanding_principal), date:l.taken_at||'', ref:l.ref||'', term:1, rate:0
@@ -3636,10 +3636,10 @@ input,button,textarea{font-family:inherit}
         limitLabel:money(credit),
         availableLabel:money(available),
         availableNote:'of '+money(credit)+' on the ledger',
-        drawnCopy:open.length?(money(owed)+' principal still open'):'nothing open',
+        drawnCopy:open.length?(money(owed)+' left to repay'):'nothing open',
         loanStatusLabel:open.length?'Open':'Settled',
         loanStatusNote:open.length?('Next due '+dueLabel):'Nothing owing',
-        loanIntro:open.length?'Open loans from your ledger. Figures are principal still out, not a new charge.':'No open loan. Settled principal is back in available credit.',
+        loanIntro:open.length?'Open loans from your ledger. Figures are what is left to repay, not a new charge.':'No open loan. Settled principal is back in available credit.',
         loanRows:(focus?[
           ['Reference',focus.ref||'—'],
           ['Principal',money(focus.principal)],
@@ -4070,9 +4070,7 @@ input,button,textarea{font-family:inherit}
         const b=new Date(d.getFullYear(),d.getMonth(),d.getDate());
         return Math.ceil((b-a)/86400000);
       }
-      return Math.max(0,Math.ceil((DUE_DATE-new Date(2026,7,20))/86400000));
-    }
-    debitWhenLabel(){
+      return Math.max(0,Math.ceil((DUE_DATE-Q1_TODAY())/86400000)); } debitWhenLabel(){
       const n=this.debitDayCount();
       if(n==null) return 'Not scheduled';
       if(n<=0) return 'Today';
@@ -4131,7 +4129,7 @@ input,button,textarea{font-family:inherit}
         return Number.isFinite(n)&&n>0?n:0;
       }
       if(!s.customer) return LIMIT;
-      if(s.withdrawMode&&((this.props.demoWithdrawUnlocked ?? true)||s.repayOk)) return Math.max(0,Math.floor((LIMIT-((s.activeLoan&&s.activeLoan.total)||0))/100)*100);
+      if(s.withdrawMode&&((this.props.demoWithdrawUnlocked ?? false)||s.repayOk)) return Math.max(0,Math.floor((LIMIT-((s.activeLoan&&s.activeLoan.total)||0))/100)*100);
       const base=Math.min(LIMIT,Math.max(500,s.baseAmount||500));
       if(!s.activeLoan) return base;
       if(!this.grown(s)) return 0;
@@ -4319,7 +4317,7 @@ input,button,textarea{font-family:inherit}
       d.tx.forEach(t=>{ y-=18; T(50,y,10,t.date); T(110,y,10,t.title); R(470,y,10,t.amount); R(545,y,10,t.balance); });
       y-=12; line(y);
       d.rows.forEach((r,i)=>{ y-=18; const last=i===d.rows.length-1; T(300,y,last?12:10,r[0],last); R(545,y,last?12:10,r[1],last); });
-      T(50,60,8,'Ecoloans (Pty) Ltd t/a Quik1 - Registered credit provider NCRCP00000. Generated '+new Date().toLocaleDateString('en-ZA')+'.');
+      T(50,60,8,'Ecoloans (Pty) Ltd t/a Quik1. Generated '+new Date().toLocaleDateString('en-ZA')+'.');
       const content=ops.join('\n');
       const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
         '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >>'+(logo?' /XObject << /Im1 7 0 R >>':'')+' >> /Contents 6 0 R >>',
@@ -4420,7 +4418,7 @@ input,button,textarea{font-family:inherit}
       { const HINT={'My loan':'What you owe and when','New loan':'Apply or top up','Borrow':'Request an amount. It waits in Ledger.','Repay early':'Ask Ledger to record a settlement. Nothing here collects money.','History':'Activity on your ledger','Contracts':'Loans on your ledger','Application status':'See where your loan is','Repayments':'When money comes off','Documents':'Agreements and uploads','Rewards':'Grow your limit, invite friends','My contract':'The deal you signed','Help':'Chat to a person','Statements':'Monthly statements'};
         const view=s.menuView||((typeof localStorage!=='undefined'&&localStorage.getItem('quik1_menu_view'))||'grid');
         const setV=k=>{ try{ localStorage.setItem('quik1_menu_view',k); }catch(e){} this.setState({menuView:k}); };
-        const dLeft=Math.max(0,Math.ceil((DUE_DATE-new Date(2026,7,20))/86400000)), owing=!!s.activeLoan;
+        const dLeft=Math.max(0,this.debitDayCount()??0), owing=!!s.activeLoan;
         v.gridItems=v.gridItems.map(g=>g.label==='Repayments'&&owing?{...g,hasBadge:false,isCal:true,notCal:false,calDay:String(DUE_DATE.getDate()),calMon:DUE_DATE.toLocaleDateString('en-ZA',{month:'short'}).toUpperCase(),
           calLeft:dLeft===0?'Today':dLeft+(dLeft===1?' day left':' days left'),calWeek:DUE_DATE.toLocaleDateString('en-ZA',{weekday:'long'}),aria:'Repayments, due '+DUE_DATE.toLocaleDateString('en-ZA',{day:'numeric',month:'long'})+', '+(dLeft===0?'today':dLeft+(dLeft===1?' day left':' days left')),calTileInk:dLeft<=3?'#FFFFFF':'#0B0620',calPillBg:dLeft<=3?'#FF3B30':'#FDD10D',calPillInk:dLeft<=3?'#FFFFFF':'#FDD10D',calListInk:dLeft<=3?'#FFFFFF':'#0B0620'}:{...g,isCal:false,notCal:true,aria:g.label});
         v.gridItems=v.gridItems.map((g,i)=>({...g,hint:HINT[g.label]||'',sep:i===0?'transparent':'rgba(var(--q-fg),.07)'}));
@@ -4537,7 +4535,7 @@ input,button,textarea{font-family:inherit}
       const navLight=this.props.lightNavBar ?? false;
       const topUp=s.customer&&!!s.activeLoan;
       const hasLoan=!!s.activeLoan;
-      const wLocked=s.bookMode?(this.headroom(Object.assign({},s,{withdrawMode:true}))<1):(hasLoan&&!((this.props.demoWithdrawUnlocked ?? true)||!!s.repayOk));
+      const wLocked=s.bookMode?(this.headroom(Object.assign({},s,{withdrawMode:true}))<1):(hasLoan&&!((this.props.demoWithdrawUnlocked ?? false)||!!s.repayOk));
       const lockedByGrowth=s.customer&&hasLoan&&!this.grown(s);
       const blockLabel=lockedByGrowth?'Locked':'Maxed';
       const blockLong=lockedByGrowth?'Unlocks as you grow':'Limit fully drawn';
@@ -4659,7 +4657,7 @@ input,button,textarea{font-family:inherit}
       const projTotal=c.total+(topUp?s.activeLoan.total:0);
       const projInstal=projTotal/projTerm;
       const planTerm=projTerm, planMulti=projTerm>1, planInstal=projInstal;
-      const daysLeft=Math.max(0,Math.ceil((DUE_DATE-new Date(2026,7,20))/86400000));
+      const daysLeft=Math.max(0,this.debitDayCount()??0);
   
       return {
         brand, ratePct, dueDate:DUE,
@@ -4831,7 +4829,7 @@ input,button,textarea{font-family:inherit}
         tipInk:(s.homeLight ?? (this.props.whiteBackground ?? false))&&s.customer?'#0B0620':'#FFFFFF',
         tipLink:(s.homeLight ?? (this.props.whiteBackground ?? false))&&s.customer?'#0000FE':'#8FA0FF',
         backGlass:((s.homeLight ?? (this.props.whiteBackground ?? false))&&!!s.customer)||(!s.customer&&!['login','signup','signupPending'].includes(s.screen))?'linear-gradient(180deg,rgba(253,209,13,.34) 0%,rgba(253,209,13,.22) 100%)':'linear-gradient(180deg,rgba(253,209,13,.22) 0%,rgba(253,209,13,.10) 100%)',
-        ...(()=>{ const book=!!s.bookMode; const TODAY=book?(()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate());})():new Date(2026,7,20), term=Math.max(1,(s.activeLoan&&s.activeLoan.term)||1), has=!!s.activeLoan;
+        ...(()=>{ const book=!!s.bookMode; const TODAY=book?(()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate());})():Q1_TODAY(), term=Math.max(1,(s.activeLoan&&s.activeLoan.term)||1), has=!!s.activeLoan;
           const L0=this.loan(), inst=has?(L0.monthly||L0.total):0;
           const dues=book?this.bookDueDates():(has?Array.from({length:term},(_,i)=>new Date(DUE_DATE.getFullYear(),DUE_DATE.getMonth()+i,DUE_DATE.getDate())):[]);
           const off=s.calOff||0, base=new Date(TODAY.getFullYear(),TODAY.getMonth()+off,1);
@@ -5567,7 +5565,7 @@ input,button,textarea{font-family:inherit}
         onWithdraw:()=>nav.amount(),
         onOpenDocs:()=>this.go('documents'),
         hasLoanHome:hasLoan,
-        debitDaysLabel:(()=>{ const n=Math.max(0,Math.ceil((DUE_DATE-new Date(2026,7,20))/86400000)); return n===0?'Debit today':n===1?'1 day to next debit':n+' days to next debit'; })(),
+        debitDaysLabel:(()=>{ const n=Math.max(0,this.debitDayCount()??0); return n===0?'Debit today':n===1?'1 day to next debit':n+' days to next debit'; })(),
         debitDateLabel:(s.hideAmounts?'R ••••':this.money(L.monthly||L.total))+' on '+DUE_DATE.toLocaleDateString('en-ZA',{day:'numeric',month:'long'}),
         topUpBg:canTopUp?'#FDD10D':'#0B0620', topUpInk:canTopUp?'#0B0620':'#FFFFFF',
         onTopUp:()=>nav.amount(),
@@ -5580,7 +5578,7 @@ input,button,textarea{font-family:inherit}
         credCards:(()=>{
           const front=s.credFront||'available';
           const growthPctVal=Math.min(100,Math.round((this.growthPaid(s)/Math.max(1,this.growthTarget(s)))*100));
-          const tierNoteVal=s.bookMode?(hasLoan?'Principal only':'Nothing to collect'):(Math.round(this.rate()*100)+'% interest');
+          const tierNoteVal=s.bookMode?(hasLoan?'Next instalment':'Nothing to collect'):(Math.round(this.rate()*100)+'% interest');
           const bookLim=s.bookMode?Math.max(0,Number(s.ledgerAccount&&s.ledgerAccount.account&&s.ledgerAccount.account.credit_limit)||0):(LIMIT||8000);
           const avW=this.headroom({...s,withdrawMode:true}); const owedW=hasLoan?((s.activeLoan&&s.activeLoan.total)||L.total||0):0; const owedPct=bookLim?Math.round(Math.min(100,(owedW/bookLim)*100)):0; const lim=bookLim||1, avPct=Math.round(Math.min(100,Math.max(0,(avW/lim)*100)));
           const debitDays=this.debitWhenLabel();
@@ -5590,7 +5588,7 @@ input,button,textarea{font-family:inherit}
             {k:'debit',tabLabel:'Next debit',tabValue:debitDays,line:name,big:!hasLoan?'R 0':s.hideAmounts?'R ••••':this.money(L.monthly||L.total),
               side:dueSide,pct:growthPctVal,note:tierNoteVal,act:()=>hasLoan?this.setState({loanSheet:true}):nav.amount()},
             {k:'available',tabLabel:'You owe',tabValue:s.hideAmounts?'R ••••':this.money(owedW),line:'Owed to Quik1',big:s.hideAmounts?'R ••••':this.money(owedW),
-              side:hasLoan?(dueSide==='—'?'No date on file':'Due '+dueSide):'Nothing owed',pct:owedPct,note:hasLoan?'Principal still out.':'Nothing owed.',act:()=>hasLoan?this.setState({loanSheet:true}):nav.amount()}
+              side:hasLoan?(dueSide==='—'?'No date on file':'Due '+dueSide):'Nothing owed',pct:owedPct,note:hasLoan?'Left to repay.':'Nothing owed.',act:()=>hasLoan?this.setState({loanSheet:true}):nav.amount()}
           ];
           cards.forEach(c=>{ if(s.hideAmounts){ c.cents=''; return; } const amt=c.k==='debit'?(hasLoan?(L.monthly||L.total):0):owedW; const p=this.moneyParts(amt); c.big=p[0]; c.cents=p[1]; });
           return cards.map(c=>{ const f=c.k===front;
@@ -5738,7 +5736,7 @@ input,button,textarea{font-family:inherit}
             const d=new Date(now.getFullYear(),now.getMonth(),1);
             const mon=d.toLocaleDateString('en-ZA',{month:'long',year:'numeric'});
             const drawn=L.a||0, cost=(L.total||0)-drawn;
-            const ref=new Date(2026,7,20); const d0=new Date(ref.getFullYear(),ref.getMonth(),1);
+            const ref=Q1_TODAY(); const d0=new Date(ref.getFullYear(),ref.getMonth(),1);
             const f2=n=>{ const p=this.moneyParts(Math.abs(n)); return p[0]+p[1]; };
             const dshort=v=>{ const dt=new Date((v||'')+' '+now.getFullYear()); return isNaN(dt)?String(v||''):dt.toLocaleDateString('en-ZA',{day:'2-digit',month:'short'}); };
             const T={payout:['Payout','rgba(var(--q-fg),.10)','rgba(var(--q-fg),.85)'],charge:['Charge','rgba(255,138,122,.14)','#FF9C8F'],repay:['Repayment','rgba(253,209,13,.16)','var(--q-accent)']};

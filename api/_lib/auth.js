@@ -5,7 +5,7 @@
 // the same httpOnly cookie (v2 payload names the user). Anonymous GETs without either still 401.
 import { createHash, createHmac, timingSafeEqual, randomBytes } from 'node:crypto';
 import { HttpError, header } from './http.js';
-import { isAllowlistedEmployee } from './staff.js';
+import { isAllowlistedEmployee, staffFromAccessToken } from './staff.js';
 
 export const STAFF_COOKIE = 'ledger_staff';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12h
@@ -112,6 +112,7 @@ export function verifyStaffSession(token, now = Date.now()) {
 
 // Named user from a same-origin v2 cookie. Bearer LEDGER_KEY is machine access and returns null.
 export function staffIdentity(req) {
+  if (req && req.staffUser && req.staffUser.email) return { email: req.staffUser.email, displayName: req.staffUser.displayName || req.staffUser.email };
   if (!isSameOrigin(req)) return null;
   const parsed = parseStaffToken(parseCookies(req)[STAFF_COOKIE] || '');
   if (!parsed || !parsed.email) return null;
@@ -182,6 +183,13 @@ export async function requireStaff(req) {
   if (isSameOrigin(req)) {
     const parsed = parseStaffToken(parseCookies(req)[STAFF_COOKIE] || '');
     if (parsed && parsed.email && await isAllowlistedEmployee(parsed.email)) return true;
+  }
+
+  // A Ledger staff member's own Supabase session, sent as a Bearer token. GoTrue checks the
+  // token and the employee allowlist decides. The named user is kept for the audit fields.
+  if (token && !bearerOk) {
+    const staff = await staffFromAccessToken(token);
+    if (staff) { req.staffUser = staff; return true; }
   }
   throw new HttpError(401, 'Unauthorized');
 }
