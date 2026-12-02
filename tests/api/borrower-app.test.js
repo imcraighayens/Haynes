@@ -39,7 +39,7 @@ const seed = {
   ],
   loans: [
     { id: 'l_a_paid', ref: 'ECL-900', client_id: CLIENT_A, principal: 2000, status: 'paid', schedule: ['2026-07-25'], instalment_amount: 2000, issued_on: '2026-06-25', paid_dates: ['2026-07-25'], deleted_at: null },
-    { id: LOAN_A, ref: REF_A, client_id: CLIENT_A, principal: 500, status: 'issued', schedule: ['2026-12-25', '2026-11-25'], instalment_amount: 250, instalments_paid: 1, purpose: 'Stock', issued_on: '2026-10-25', paid_dates: [], deleted_at: null },
+    { id: LOAN_A, ref: REF_A, client_id: CLIENT_A, principal: 500, status: 'issued', schedule: ['2099-12-25', '2026-11-25'], instalment_amount: 250, instalments_paid: 1, purpose: 'Stock', issued_on: '2026-10-25', paid_dates: ['2026-11-25'], deleted_at: null },
     { id: LOAN_B, ref: REF_B, client_id: CLIENT_B, principal: 900, status: 'issued', schedule: ['2026-11-25'], instalment_amount: 900, purpose: 'Fees', issued_on: '2026-10-01', deleted_at: null }
   ],
   applications: [],
@@ -293,23 +293,34 @@ describe('borrower book', { concurrency: false }, () => {
     assert.equal(fake.db.q1_borrowers.length, before);
   });
 
-  test('remaining schedule keeps every stored date and does not invent one', () => {
-    const open = accountFromLoans([{
+  test('remaining schedule drops collected dates and does not invent one', () => {
+    const TODAY = '2026-12-03';
+    // A count with no paid dates: the earliest dates are the collected ones.
+    const counted = accountFromLoans([{
       id: 'l_sched', ref: 'ECL-1', principal: 1000, status: 'issued', deleted_at: null,
       schedule: ['2026-12-25', '2026-11-25', '2027-01-25'], instalments_paid: 2, instalment_amount: 300
-    }]);
-    assert.deepEqual(open.loans[0].schedule, ['2026-11-25', '2026-12-25', '2027-01-25']);
-    assert.equal(open.next_due, '2026-11-25');
+    }], { today: TODAY });
+    assert.deepEqual(counted.loans[0].schedule, ['2027-01-25']);
+    assert.equal(counted.next_due, '2027-01-25');
+    // Paid dates name the collected instalments, in any order.
+    const named = accountFromLoans([{
+      id: 'l_named', ref: 'ECL-4', principal: 900, status: 'issued', deleted_at: null,
+      schedule: ['2026-11-25', '2026-12-25', '2027-01-25'], instalments_paid: 1, paid_dates: ['2026-12-25'], instalment_amount: 300
+    }], { today: TODAY });
+    assert.deepEqual(named.loans[0].schedule, ['2026-11-25', '2027-01-25']);
+    assert.equal(named.next_due, '2026-11-25');
+    assert.equal(named.locked, true);
     const overdue = accountFromLoans([{
       id: 'l_over', ref: 'ECL-2', principal: 400, status: 'overdue', deleted_at: null,
       schedule: [], instalments_paid: 4
-    }]);
+    }], { today: TODAY });
     assert.equal(overdue.next_due, null);
     assert.deepEqual(overdue.loans[0].schedule, []);
+    assert.equal(overdue.outstanding_principal, 400);
     const past = accountFromLoans([{
       id: 'l_past', ref: 'ECL-3', principal: 400, status: 'overdue', deleted_at: null,
-      schedule: ['2026-01-15'], instalments_paid: 1
-    }]);
+      schedule: ['2026-01-15'], instalments_paid: 0
+    }], { today: TODAY });
     assert.deepEqual(past.loans[0].schedule, ['2026-01-15']);
     assert.equal(past.next_due, '2026-01-15');
   });
@@ -353,8 +364,8 @@ describe('borrower book', { concurrency: false }, () => {
     assert.equal(book.statusCode, 200);
     assert.equal(book.json().profile.name, NAME_A);
     const loan = book.json().account.loans.find(l => l.ref === REF_A);
-    assert.deepEqual(loan.schedule, ['2026-11-25', '2026-12-25']);
-    assert.equal(book.json().account.next_due, '2026-11-25');
+    assert.deepEqual(loan.schedule, ['2099-12-25']);
+    assert.equal(book.json().account.next_due, '2099-12-25');
     assert.equal(JSON.stringify(book.json()).includes(REF_B), false);
     assert.equal(JSON.stringify(book.json()).includes(NAME_B), false);
 

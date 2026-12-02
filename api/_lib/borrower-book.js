@@ -10,7 +10,7 @@ import { readSession } from './quik1-session.js';
 import { maskForBorrower } from './sa-id.js';
 import { decodeDocument, uploadPrivate, signPrivate } from './storage.js';
 
-const LOAN_COLS = 'id,ref,client_id,principal,status,schedule,instalment_amount,instalments_paid,paid_dates,purpose,issued_on,deleted_at';
+const LOAN_COLS = 'id,ref,client_id,principal,status,schedule,instalment_amount,collection_fee,instalments_paid,paid_dates,purpose,issued_on,deleted_at';
 const APP_COLS = 'id,ref,client_id,name,amount,purpose,status,source,decision,created_at,meta';
 
 function newId(prefix) {

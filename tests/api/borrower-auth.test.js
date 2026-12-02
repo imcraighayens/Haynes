@@ -175,7 +175,8 @@ describe('borrower auth', { concurrency: false }, () => {
 
   test('available credit ignores settled principal and the interest rate', () => {
     const acct = accountFromLoans(seed.loans.filter(l => l.client_id === CLIENT_A));
-    assert.equal(acct.credit_limit, 2000);
+    // The limit is the largest principal fully repaid (ECL-903), not the open loan.
+    assert.equal(acct.credit_limit, 1000);
     assert.equal(acct.outstanding_principal, 2000);
     assert.equal(acct.available, 0);
     assert.equal(acct.next_due, '2026-11-25');
