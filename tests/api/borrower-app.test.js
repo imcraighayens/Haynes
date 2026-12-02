@@ -185,6 +185,18 @@ describe('borrower book', { concurrency: false }, () => {
     assert.equal(JSON.stringify(created).includes(PIN_A), false);
     const borrowersBefore = fake.db.q1_borrowers.length;
 
+    // The waiting request holds its share: the full available amount cannot be asked for again.
+    const homeNow = await call(quik1, { method: 'GET', path: ['me'], headers: { cookie: cookieA } });
+    const available = homeNow.json().account.available;
+    assert.ok(available >= 500);
+    const twice = await call(quik1, {
+      method: 'POST', path: ['withdrawals'], headers: { cookie: cookieA },
+      body: { amount: available, purpose: PURPOSE }
+    });
+    assert.equal(twice.statusCode, 400);
+    assert.match(twice.json().error, /request waiting/);
+    assert.equal(fake.db.applications.filter(a => a.client_id === CLIENT_A && a.source === 'quik1').length, 1);
+
     const anonFeed = await call(ledger, { method: 'GET', path: ['quik1-feed'] });
     assert.equal(anonFeed.statusCode, 401);
 

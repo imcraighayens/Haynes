@@ -10,8 +10,9 @@ import { readSession } from './quik1-session.js';
 import { maskForBorrower } from './sa-id.js';
 import { decodeDocument, uploadPrivate, signPrivate } from './storage.js';
 
-const LOAN_COLS = 'id,ref,client_id,principal,status,schedule,instalment_amount,collection_fee,instalments_paid,paid_dates,purpose,issued_on,deleted_at';
+export const LOAN_COLS = 'id,ref,client_id,principal,status,schedule,instalment_amount,collection_fee,instalments_paid,paid_dates,purpose,issued_on,deleted_at';
 const APP_COLS = 'id,ref,client_id,name,amount,purpose,status,source,decision,created_at,meta';
+const WAITING = new Set(['new', 'reviewing']);
 
 function newId(prefix) {
   return prefix + '_' + randomBytes(8).toString('hex');
@@ -200,6 +201,14 @@ export async function createWithdrawal(req, body) {
   const loans = await loansOf(client.id);
   const account = accountFromLoans(loans);
   if (amount > account.available + 0.001) throw new HttpError(400, 'That is more than the credit still available');
+  // Requests still waiting on a staff decision hold their share of the credit,
+  // so the same money cannot be asked for twice.
+  const waiting = (await applicationsOf(client.id))
+    .filter(row => WAITING.has(String(row.status || 'new').toLowerCase()))
+    .reduce((sum, row) => sum + num(row.amount), 0);
+  if (waiting > 0 && amount + waiting > account.available + 0.001) {
+    throw new HttpError(400, 'You already have a request waiting. Together they are more than the credit still available');
+  }
   const id = newId('ap');
   const seq = await count('applications', {});
   const row = {

@@ -21,8 +21,9 @@ import { biometricStatus, registerOptions, registerCredential, loginOptions, log
 import {
   borrowerLoans, borrowerLoan, borrowerStatements, borrowerApplications,
   createWithdrawal, borrowerMessages, postBorrowerMessage, attachDocument,
-  previewClients, previewBook, requireBorrower
+  previewClients, previewBook, requireBorrower, LOAN_COLS
 } from './_lib/borrower-book.js';
+import { availabilityFromLoans } from './_lib/quik1-book.js';
 import { storeBorrowerId } from './_lib/sa-id.js';
 import { requireStaff } from './_lib/auth.js';
 import { previewViewAsAllowed } from './_lib/quik1-flags.js';
@@ -188,35 +189,17 @@ async function getRepayment(req, res, key) {
 }
 
 
-const OPEN_LOAN = new Set(['issued', 'overdue']);
-const CREDIT_LIMIT = Math.max(500, parseInt(process.env.QUIK1_CREDIT_LIMIT, 10) || 8000);
-
 // Credit still open on this client's book. The session is required; an application id is not a login.
 async function getAvailableForApplication(req, res, applicationId) {
   const { client } = await requireBorrower(req);
   if (!isSafeId(applicationId)) throw new HttpError(400, 'bad id');
   const app = await selectOne('applications', { select: 'id,client_id,status,amount,source', id: eq(applicationId), source: eq('quik1') });
   if (!app || app.client_id !== client.id) throw new HttpError(404, 'Application not found');
-  let outstanding = 0, open = 0, nextDue = null;
-  if (app.client_id) {
-    const loans = await select('loans', { select: 'principal,status,schedule,deleted_at,client_id', client_id: eq(app.client_id) });
-    for (const l of loans || []) {
-      if (!l || l.deleted_at) continue;
-      if (!OPEN_LOAN.has(String(l.status || '').toLowerCase())) continue;
-      open += 1;
-      outstanding += Number(l.principal) || 0;
-      const d = Array.isArray(l.schedule) && l.schedule[0] ? l.schedule[0] : null;
-      if (d && (!nextDue || d < nextDue)) nextDue = d;
-    }
-  }
+  const loans = await select('loans', { select: LOAN_COLS, client_id: eq(client.id) });
+  // The same rule engine as the home screen: credit comes back as each instalment is collected.
   json(res, 200, {
     application_id: app.id,
-    credit_limit: CREDIT_LIMIT,
-    outstanding_principal: outstanding,
-    available: Math.max(0, CREDIT_LIMIT - outstanding),
-    open_loans: open,
-    next_due: nextDue,
-    // repaid original principal returns to available when loans leave issued/overdue (paid|settled_early).
+    ...availabilityFromLoans(loans),
     server_time: new Date().toISOString()
   }, req);
 }

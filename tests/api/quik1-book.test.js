@@ -3,7 +3,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  accountFromLoans, loanPosition, remainingSchedule, earnedLimit, todaySA,
+  accountFromLoans, availabilityFromLoans, loanPosition, remainingSchedule, earnedLimit, todaySA,
   statementsFromLoans, STARTER_LIMIT
 } from '../../api/_lib/quik1-book.js';
 
@@ -181,5 +181,26 @@ describe('quik1 book', () => {
   test('today is the South African calendar day', () => {
     assert.equal(todaySA(new Date('2026-12-02T21:59:00Z')), '2026-12-02');
     assert.equal(todaySA(new Date('2026-12-02T22:00:00Z')), '2026-12-03');
+  });
+});
+
+describe('counts-and-money summary for the availability routes', () => {
+  test('matches the borrower account and carries no loan detail', () => {
+    const loans = [settled(20000), sixHalfway];
+    const account = accountFromLoans(loans, { today: TODAY });
+    const summary = availabilityFromLoans(loans, { today: TODAY });
+    assert.deepEqual(summary, {
+      credit_limit: 20000, outstanding_principal: 10000, owed: 13998, available: 10000,
+      locked: false, lock_reason: null, open_loans: 1, next_due: '2026-12-24'
+    });
+    assert.equal(summary.available, account.available);
+    assert.equal('loans' in summary, false);
+  });
+
+  test('no loans gives the starter limit, nothing owed, nothing due', () => {
+    assert.deepEqual(availabilityFromLoans([], { today: TODAY }), {
+      credit_limit: STARTER_LIMIT, outstanding_principal: 0, owed: 0, available: STARTER_LIMIT,
+      locked: false, lock_reason: null, open_loans: 0, next_due: null
+    });
   });
 });

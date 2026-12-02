@@ -268,6 +268,22 @@ export function accountFromLoans(loans, opts = {}) {
   };
 }
 
+// Counts and money only, for routes that must not carry loan detail. Same
+// rules as the borrower's own screen, so the two can never disagree.
+export function availabilityFromLoans(loans, opts = {}) {
+  const account = accountFromLoans(loans, opts);
+  return {
+    credit_limit: account.credit_limit,
+    outstanding_principal: account.outstanding_principal,
+    owed: account.owed,
+    available: account.available,
+    locked: account.locked,
+    lock_reason: account.lock_reason,
+    open_loans: account.loans.filter(l => l.status === 'open').length,
+    next_due: account.next_due
+  };
+}
+
 // Display fields only. No ID number, phone, email, or account number.
 export function publicProfile(client) {
   if (!client || client.deleted_at) return { name: '', bank: '', ref: '' };
