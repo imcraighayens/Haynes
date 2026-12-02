@@ -110,7 +110,7 @@ function atRest() {
     }
     const floor = window.innerHeight <= 820 || el.closest('.q-keys');
     if ((el.tagName === 'BUTTON' || el.tagName === 'INPUT') && box.height < minTap) minTap = box.height;
-    if (floor && (el.tagName === 'BUTTON' || el.tagName === 'INPUT') && box.height < 44) bad.push(label + ' ' + Math.round(box.height) + 'px');
+    if (floor && !el.classList.contains('q-slop') && (el.tagName === 'BUTTON' || el.tagName === 'INPUT') && box.height < 44) bad.push(label + ' ' + Math.round(box.height) + 'px');
   }
   const scroll = document.querySelector('[data-q-signup-scroll]');
   const cta = document.querySelector('.q-su-cta button');
@@ -155,12 +155,78 @@ function atRest() {
   };
 }
 
+function readFit() {
+  const text = (el) => el ? Math.round(parseFloat(getComputedStyle(el).fontSize) * 10) / 10 : 0;
+  const fonts = {
+    terms: text(document.querySelector('.q-legal')),
+    reset: text(document.querySelector('[data-q-pin-reset]')),
+    badge: text(document.querySelector('.q-badge')),
+    step: text(document.querySelector('.q-kicker')),
+    help: text(document.querySelector('.q-help')),
+    label: text(document.querySelector('[data-q-signup-scroll] label > span')),
+    check: text(document.querySelector('[data-q-signup-scroll] button[style*="flex-start"] > span:last-child, [data-q-signup-scroll] button[style*="flex-start"] span:last-child'))
+  };
+  const link = [...document.querySelectorAll('button')].find((el) => /New here/.test(el.innerText || ''));
+  const legal = document.querySelector('.q-legal');
+  let signUp = null;
+  if (link && legal) {
+    const box = link.getBoundingClientRect();
+    const foot = legal.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    signUp = {
+      above: box.bottom <= foot.top + 0.5,
+      hit: !!(hit && (hit === link || link.contains(hit))),
+      bottom: Math.round(box.bottom),
+      foot: Math.round(foot.top)
+    };
+  }
+  function hitRect(el) {
+    const box = el.getBoundingClientRect();
+    if (box.width < 4 || box.height < 4) return null;
+    const width = Math.max(box.width, 44);
+    const height = Math.max(box.height, 44);
+    const cx = box.left + box.width / 2;
+    const cy = box.top + box.height / 2;
+    return { left: cx - width / 2, right: cx + width / 2, top: cy - height / 2, bottom: cy + height / 2, cx, cy, label: (el.innerText || el.getAttribute('aria-label') || 'key').replace(/\s+/g, ' ').trim().slice(0, 24), el };
+  }
+  const areas = [...document.querySelectorAll('.q-slop, .q-keys button')].map(hitRect).filter(Boolean);
+  const missed = [];
+  const overlap = [];
+  for (const area of areas) {
+    for (const dx of [-21, 0, 21]) {
+      for (const dy of [-21, 0, 21]) {
+        const x = area.cx + dx;
+        const y = area.cy + dy;
+        if (x < 1 || y < 1 || x > window.innerWidth - 1 || y > window.innerHeight - 1) continue;
+        if (x < area.left + 1 || x > area.right - 1 || y < area.top + 1 || y > area.bottom - 1) continue;
+        const hit = document.elementFromPoint(x, y);
+        if (!(hit && (hit === area.el || area.el.contains(hit)))) missed.push(area.label);
+      }
+    }
+  }
+  for (let i = 0; i < areas.length; i++) {
+    for (let j = i + 1; j < areas.length; j++) {
+      const a = areas[i];
+      const b = areas[j];
+      const cross = a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+      if (cross) overlap.push(a.label + ' / ' + b.label);
+    }
+  }
+  return {
+    fonts,
+    signUp,
+    missed: [...new Set(missed)].slice(0, 6),
+    overlap: overlap.slice(0, 6)
+  };
+}
+
 const skip = pw ? false : 'playwright not resolvable (npm i -g playwright && npx playwright install chromium)';
 
 test('login and sign-up controls are tappable at rest on phone sizes', { skip, timeout: 240000 }, async () => {
   const host = await startHost();
   const browser = await pw.chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const shortfalls = [];
+  const fonts = {};
   try {
     for (const viewport of viewports) {
       const page = await browser.newPage({ viewport, isMobile: true, hasTouch: true });
@@ -195,6 +261,23 @@ test('login and sign-up controls are tappable at rest on phone sizes', { skip, t
           if (viewport.width === 390 && viewport.height === 844 && screen.keys) {
             assert.equal(result.keyH, 52, '390 key size changed');
           }
+          const sized = (viewport.width === 320 && viewport.height === 568)
+            || (viewport.width === 375 && (viewport.height === 667 || viewport.height === 812))
+            || (viewport.width === 390 && viewport.height === 844);
+          if (sized && (screen.name === 'id-pin' || screen.name === 'signup-1' || screen.name === 'signup-2' || screen.name === 'signup-3' || screen.name === 'sign-in')) {
+            const fit = await page.evaluate(readFit);
+            const slot = viewport.width + 'x' + viewport.height;
+            fonts[slot] = fonts[slot] || {};
+            for (const name of Object.keys(fit.fonts)) {
+              if (fit.fonts[name]) fonts[slot][name] = fit.fonts[name];
+            }
+            assert.deepEqual(fit.missed, [], screen.name + ' hit area ' + slot + ' ' + JSON.stringify(fit.missed));
+            assert.deepEqual(fit.overlap, [], screen.name + ' hit overlap ' + slot + ' ' + JSON.stringify(fit.overlap));
+            if (screen.name === 'id-pin' && viewport.width === 320) {
+              assert.equal(fit.signUp.above, true, 'Sign up under the Terms ' + JSON.stringify(fit.signUp));
+              assert.equal(fit.signUp.hit, true, 'Sign up is not the hit target ' + JSON.stringify(fit.signUp));
+            }
+          }
         }
       } finally {
         await page.close();
@@ -208,4 +291,11 @@ test('login and sign-up controls are tappable at rest on phone sizes', { skip, t
     });
   }
   if (shortfalls.length) console.log('SIGNUP_SCROLL ' + JSON.stringify(shortfalls));
+  const design = fonts['390x844'];
+  for (const slot of ['320x568', '375x667', '375x812']) {
+    for (const name of Object.keys(design)) {
+      if (!design[name] || !fonts[slot][name]) continue;
+      assert.ok(fonts[slot][name] >= design[name] - 0.1, slot + ' ' + name + ' ' + fonts[slot][name] + ' < ' + design[name]);
+    }
+  }
 });
