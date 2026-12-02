@@ -417,6 +417,40 @@ export async function listInvites(clientId) {
   }
 }
 
+// Staff list for the Ledger's Quik1 page: each live client with a one-word Quik1 status.
+// Name and ref only. No ID number, phone, account number, PIN hash, or invite code.
+export async function listAccessClients(now = Date.now()) {
+  const clients = await select('clients', { select: 'id,ref,name,deleted_at', order: 'name.asc' });
+  let borrowers = [];
+  let invites = [];
+  try {
+    [borrowers, invites] = await Promise.all([
+      select('q1_borrowers', { select: 'client_id,pin_hash,locked_at' }),
+      select('q1_invites', { select: 'client_id,expires_at,revoked_at,redeemed_at' })
+    ]);
+  } catch (err) {
+    if (!missingTable(err)) throw err;
+  }
+  const pinOf = {};
+  for (const b of borrowers || []) {
+    if (!b || !b.client_id) continue;
+    const locked = !!b.locked_at || b.pin_hash === LOCKED_PLACEHOLDER;
+    pinOf[b.client_id] = locked ? 'locked' : (String(b.pin_hash || '').startsWith('scrypt$') ? 'active' : 'none');
+  }
+  const invited = new Set();
+  for (const row of invites || []) {
+    if (row && row.client_id && inviteState(row, now) === 'open') invited.add(row.client_id);
+  }
+  return {
+    clients: (clients || []).filter(c => c && !c.deleted_at).map(c => ({
+      id: c.id,
+      ref: c.ref || '',
+      name: String(c.name || '').trim().slice(0, 120),
+      quik1: pinOf[c.id] === 'active' ? 'active' : (invited.has(c.id) ? 'invited' : (pinOf[c.id] === 'locked' ? 'locked' : 'none'))
+    }))
+  };
+}
+
 // Staff revoke. Open links die, and a PIN that was already set stops working
 // until the client opens a new invite and chooses another PIN.
 export async function revokeAccess(clientId) {
