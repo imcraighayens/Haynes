@@ -55,6 +55,13 @@ export function borrowerPinLive(req) {
   return true;
 }
 
+// Sign-in with an SA ID number (ID + PIN, or ID + cellphone for an SMS code). Off unless
+// QUIK1_ID_SIGNIN is exactly "1". While it is off, a client gets in with the one-time link
+// staff issue from the Ledger, then the PIN they chose, on the phone that opened the link.
+export function idSignInLive() {
+  return flagOn(process.env.QUIK1_ID_SIGNIN);
+}
+
 // Face ID / passkey unlock uses the same switch as the PIN. No separate flag.
 export function borrowerBiometricLive(req) {
   return borrowerPinLive(req);

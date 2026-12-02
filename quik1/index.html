@@ -1725,7 +1725,7 @@ input,button,textarea{font-family:inherit}
             <sc-if value="{{ liError }}"><p style="margin:0;padding-left:22px;font-size:13px;color:#FF8A7A">{{ liError }}</p></sc-if>
             <button sc-camel-on-click="{{ onLiSubmit }}" style="width:100%;height:62px;margin-top:4px;border-radius:999px;border:0;background:#FDD10D;cursor:pointer;font-size:17px;font-weight:600;color:#0B0620;transition:background .3s cubic-bezier(.33,1,.68,1)" style-hover="background:#E9BF06">{{ liCta }}</button>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-              <button sc-camel-on-click="{{ onIntroSignup }}" style="flex:0 0 auto;white-space:nowrap;text-align:left;padding:6px 0;border:0;background:transparent;cursor:pointer;font-size:14px;color:rgba(255,255,255,.6)">New here? <span style="color:#FDD10D;font-weight:500">Sign up</span></button>
+              <button sc-camel-on-click="{{ onIntroSignup }}" aria-disabled="{{ signupOff }}" style="flex:0 0 auto;white-space:nowrap;text-align:left;padding:6px 0;border:0;background:transparent;cursor:{{ signupCursor }};font-size:14px;color:{{ signupLead }}">New here? <span style="color:{{ signupInk }};font-weight:500">Sign up</span></button>
               <button sc-camel-on-click="{{ onReturning }}" style="flex:0 0 auto;display:flex;align-items:center;gap:7px;white-space:nowrap;padding:6px 0;border:0;background:transparent;cursor:pointer;font-size:14px;color:rgba(255,255,255,.6)"><svg sc-camel-view-box="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:#FDD10D;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16M9 9.4v1.4M15 9.4v1.4M12 9.4v3.4l-1 .6M9.4 15.4a3.8 3.8 0 0 0 5.2 0"></path></svg>Use Face ID</button>
             </div>
           </div>
@@ -1818,7 +1818,7 @@ input,button,textarea{font-family:inherit}
               </sc-for>
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-              <button sc-camel-on-click="{{ onIntroSignup }}" style="padding:6px 0;border:0;background:transparent;cursor:pointer;font-size:14px;color:rgba(255,255,255,.6)">New here? <span style="color:#FDD10D;font-weight:500">Sign up</span></button>
+              <button sc-camel-on-click="{{ onIntroSignup }}" aria-disabled="{{ signupOff }}" style="padding:6px 0;border:0;background:transparent;cursor:{{ signupCursor }};font-size:14px;color:{{ signupLead }}">New here? <span style="color:{{ signupInk }};font-weight:500">Sign up</span></button>
               <sc-if value="{{ showBrowse }}" hint-placeholder-val="{{ true }}">
                 <button data-q-browse="1" sc-camel-on-click="{{ onBrowse }}" style="padding:6px 0;border:0;background:transparent;cursor:pointer;font-size:14px;font-weight:500;color:#FDD10D">Browse the app</button>
               </sc-if>
@@ -2772,7 +2772,7 @@ input,button,textarea{font-family:inherit}
         <div class="q-dock q-auth-dock" style="position:absolute;left:50%;transform:translateX(-50%);bottom:0;z-index:45;padding-bottom:calc(36px + env(safe-area-inset-bottom))">
         <div style="height:60px;padding:5px;border-radius:30px;background:var(--q-dock);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(var(--q-fg),.09);box-shadow:0 18px 40px rgba(0,0,0,.35);display:flex;align-items:center;gap:2px">
           <sc-for list="{{ authDockItems }}" as="d" hint-placeholder-count="4">
-            <button sc-camel-on-click="{{ d.go }}" aria-label="{{ d.label }}" style="height:48px;display:flex;align-items:center;gap:{{ d.gap }};padding:0 {{ d.pad }};border-radius:999px;border:0;background:{{ d.bg }};box-shadow:{{ d.shadow }};cursor:pointer;color:{{ d.ink }};font-size:15px;font-weight:500;white-space:nowrap;-webkit-tap-highlight-color:transparent;will-change:padding;transition:background-color .5s cubic-bezier(.32,.72,0,1),padding .5s cubic-bezier(.32,.72,0,1),gap .5s cubic-bezier(.32,.72,0,1),box-shadow .5s cubic-bezier(.32,.72,0,1),color .4s ease,transform .18s cubic-bezier(.33,1,.68,1)" style-active="transform:scale(.94)">
+            <button sc-camel-on-click="{{ d.go }}" aria-label="{{ d.label }}" aria-disabled="{{ d.disabled }}" style="height:48px;display:flex;align-items:center;gap:{{ d.gap }};padding:0 {{ d.pad }};border-radius:999px;border:0;background:{{ d.bg }};box-shadow:{{ d.shadow }};cursor:{{ d.cursor }};color:{{ d.ink }};font-size:15px;font-weight:500;white-space:nowrap;-webkit-tap-highlight-color:transparent;will-change:padding;transition:background-color .5s cubic-bezier(.32,.72,0,1),padding .5s cubic-bezier(.32,.72,0,1),gap .5s cubic-bezier(.32,.72,0,1),box-shadow .5s cubic-bezier(.32,.72,0,1),color .4s ease,transform .18s cubic-bezier(.33,1,.68,1)" style-active="transform:scale(.94)">
               <svg sc-camel-view-box="0 0 24 24" style="flex:0 0 auto;width:22px;height:22px;stroke:{{ d.ink }};fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:stroke .4s ease"><path d="{{ d.path }}"></path></svg>
               <span style="display:block;overflow:hidden;max-width:{{ d.labelW }};opacity:{{ d.labelO }};transform:translateX({{ d.labelX }});filter:blur({{ d.labelBlur }});transition:max-width .5s cubic-bezier(.32,.72,0,1),opacity .32s ease {{ d.labelDelay }},transform .5s cubic-bezier(.32,.72,0,1),filter .32s ease">{{ d.label }}</span>
             </button>
@@ -2938,6 +2938,9 @@ input,button,textarea{font-family:inherit}
 <script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:440,&quot;height&quot;:940},&quot;brand&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Quik1&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;interestRate&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:35,&quot;min&quot;:10,&quot;max&quot;:60,&quot;step&quot;:1,&quot;unit&quot;:&quot;%&quot;,&quot;tsType&quot;:&quot;number&quot;},&quot;adminApprovedAmount&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:1000,&quot;min&quot;:0,&quot;max&quot;:8000,&quot;step&quot;:100,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Lending rules&quot;},&quot;longerTermsUnlocked&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Lending rules&quot;},&quot;demoWithdrawUnlocked&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Lending rules&quot;},&quot;whiteBackground&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Appearance&quot;},&quot;lightNavBar&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Appearance&quot;}}">
   const SALARY_DAY=25;
   const PIN_LENGTH=globalThis.QUIK1_PIN_LENGTH;
+  // Access is by the one-time link from EcoLoans plus a PIN the client chooses.
+  // ID-number sign-in and public sign-up are switched off for now. Their screens stay in the file.
+  const Q1_ID_SIGNIN=false, Q1_SIGNUP_OPEN=false;
   const Q1_TODAY=()=>{ const n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()); };
   const DUE_DATE=(()=>{ const now=Q1_TODAY();
     let d=new Date(now.getFullYear(),now.getMonth(),SALARY_DAY-1);
@@ -3223,7 +3226,7 @@ input,button,textarea{font-family:inherit}
         const m=/^#invite=([0-9a-f]{64})$/.exec(String(location.hash||''));
         if(m) code=m[1];
       }catch(e){}
-      if(code) this.setState({inviteCode:code, screen:'signup', loginMode:'new', pinPhase:'sign', deviceRef:ref, otp:'', otpMode:false, loginIntro:false, smsChallenge:false});
+      if(code) this.setState(Q1_SIGNUP_OPEN?{inviteCode:code, screen:'signup', loginMode:'new', pinPhase:'sign', deviceRef:ref, otp:'', otpMode:false, loginIntro:false, smsChallenge:false}:{inviteCode:code, screen:'login', loginMode:'pin', pinPhase:'choose', pinFirst:'', pinNote:'', deviceRef:ref, otp:'', otpMode:true, loginIntro:false, smsChallenge:false});
       else if(ref) this.setState({deviceRef:ref, pinPhase:'sign'});
       try{
         const link=/^#verify=([0-9a-f]{64})$/.exec(String(location.hash||''));
@@ -4428,17 +4431,18 @@ input,button,textarea{font-family:inherit}
         { const onAuth=!!s.splashDone&&(s.screen==='login'||s.screen==='signup');
         v.showAuthDock=onAuth;
         if(onAuth){
-          const cur=s.screen==='signup'?'signup':s.loginMode==='return'?'face':s.loginMode==='pin'?'pin':s.loginMode==='id'?'id':'signup';
+          const cur=s.screen==='signup'?'signup':s.loginMode==='return'?'face':s.loginMode==='pin'?'pin':s.loginMode==='id'?'id':(Q1_SIGNUP_OPEN?'signup':'');
           const act0=s.authTap||cur;
           v.authDockItems=[
             {k:'face',label:'Face ID',path:'M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16M9 9.4v1.4M15 9.4v1.4M12 9.4v3.4l-1 .6M9.4 15.4a3.8 3.8 0 0 0 5.2 0',go:()=>this.setState({screen:'login',loginMode:'return',otpMode:false,loginIntro:false,smsChallenge:false,pinPhase:'sign',faceFail:false,pinNote:''})},
-            {k:'pin',label:'PIN',path:'M6 10.5V8a6 6 0 0 1 12 0v2.5M5 10.5h14v9.5H5zM9 15.2h.01M12 15.2h.01M15 15.2h.01',go:()=>{ const known=/^qb_[0-9a-f]{32}$/.test(this.state.deviceRef||''); this.setState({screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false,smsChallenge:false,pinPhase:known?'sign':'idpin',pinNote:''}); }},
+            {k:'pin',label:'PIN',path:'M6 10.5V8a6 6 0 0 1 12 0v2.5M5 10.5h14v9.5H5zM9 15.2h.01M12 15.2h.01M15 15.2h.01',go:()=>{ const known=/^qb_[0-9a-f]{32}$/.test(this.state.deviceRef||''); const fresh=this.state.inviteCode?'choose':(Q1_ID_SIGNIN?'idpin':'unlinked'); this.setState({screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false,smsChallenge:false,pinPhase:known?'sign':fresh,pinFirst:'',pinNote:''}); }},
             {k:'id',label:'Sign in',path:'M4.6 6.4h14.8v11.2H4.6zM8.4 11.2a1.6 1.6 0 1 0 0-.01M6.6 15.2a2.2 2.2 0 0 1 3.6 0M13 10h3.6M13 13.2h2.6',go:()=>this.setState({screen:'login',loginMode:'id',otpMode:false,loginIntro:false,liError:'',smsChallenge:false,pinPhase:'sign'})},
             {k:'signup',label:'Sign up',path:'M10 11a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2ZM3.4 20a6.6 6.6 0 0 1 13.2 0M19 8v6M16 11h6',go:()=>v.onIntroSignup&&v.onIntroSignup()}
-          ].map(d=>{ const act=act0===d.k; const g0=d.go; return {...d,go:()=>{ clearTimeout(this._authT); this.setState({authTap:d.k}); this._authT=setTimeout(()=>this.setState({authTap:null}),1400); if(!act||(d.k==='signup'&&s.screen!=='signup')) g0(); },
+          ].filter(d=>Q1_ID_SIGNIN||d.k!=='id').map(d=>{ const off=d.k==='signup'&&!Q1_SIGNUP_OPEN; const act=!off&&act0===d.k; const g0=d.go; return {...d,off,go:()=>{ if(off) return; clearTimeout(this._authT); this.setState({authTap:d.k}); this._authT=setTimeout(()=>this.setState({authTap:null}),1400); if(!act||(d.k==='signup'&&s.screen!=='signup')) g0(); },
             gap:act?'8px':'0px',labelW:act?'90px':'0px',labelO:act?1:0,pad:act?'18px':'13px',
             labelX:act?'0px':'-6px',labelBlur:act?'0px':'3px',labelDelay:act?'.12s':'0s',
-            bg:act?'#FDD10D':'transparent',ink:act?'#0B0620':'rgba(255,255,255,.75)',
+            bg:act?'#FDD10D':'transparent',ink:off?'rgba(255,255,255,.28)':act?'#0B0620':'rgba(255,255,255,.75)',
+            cursor:off?'default':'pointer',disabled:off?'true':'false',
             shadow:act?'0 6px 16px rgba(253,209,13,.25),inset 0 1px 0 rgba(255,255,255,.45)':'none'}; });
         } }
       { const pct=Math.min(100,Math.round((this.growthPaid(s)/Math.max(1,this.growthTarget(s)))*100));
@@ -4670,7 +4674,8 @@ input,button,textarea{font-family:inherit}
           const [h,sub]=['Enter your PIN','The '+PIN_LENGTH+' digits you chose. It is not an ID number.'];
           return {loginStepHeadOn:!!h, loginHead:h||'', loginSub:sub||''}; })(),
         loginCardsOn:(s.loginMode==='new'&&!s.otpMode&&s.loginIntro!==false)?1:0,
-        onIntroSignup:()=>this.setState(st=>({screen:'signup',loginMode:'new',otpMode:false,otp:'',loginIntro:false,smsChallenge:false,suTried:false,suError:'',su:Object.assign({step:1,employment:'Permanent',payday:'25th'}, st.su||{}, {step:1})})),
+        signupOff:Q1_SIGNUP_OPEN?'false':'true', signupCursor:Q1_SIGNUP_OPEN?'pointer':'default', signupLead:Q1_SIGNUP_OPEN?'rgba(255,255,255,.6)':'rgba(255,255,255,.32)', signupInk:Q1_SIGNUP_OPEN?'#FDD10D':'rgba(255,255,255,.32)',
+        onIntroSignup:()=>Q1_SIGNUP_OPEN&&this.setState(st=>({screen:'signup',loginMode:'new',otpMode:false,otp:'',loginIntro:false,smsChallenge:false,suTried:false,suError:'',su:Object.assign({step:1,employment:'Permanent',payday:'25th'}, st.su||{}, {step:1})})),
         onIntroLogin:()=>this.setState({screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false}),
         loginIdStep:s.screen==='login'&&s.loginMode==='id',
         liPhone:s.liPhone||'', liId:s.liId||'', liError:s.liError||'',
@@ -6133,12 +6138,12 @@ input,button,textarea{font-family:inherit}
         showPinBack:s.screen==='login'&&(s.pinPhase==='staff'||s.pinPhase==='unlinked'||s.pinPhase==='idpin'),
         showUseId:false,
         showIdEntry:s.screen==='login'&&s.pinPhase==='idpin',
-        onUseId:()=>this.setState({screen:'login',pinPhase:'idpin',otp:'',pinNote:'',liId:'',loginIntro:false}),
+        onUseId:()=>Q1_ID_SIGNIN&&this.setState({screen:'login',pinPhase:'idpin',otp:'',pinNote:'',liId:'',loginIntro:false}),
         signEmail:s.signEmail||'',
         onSignEmail:e=>this.setState({signEmail:String(e.target.value||'').slice(0,160), pinNote:''}),
         showMethods:false,
         onEmailSignIn:()=>this.setState({pinPhase:'emailin', pinNote:'', signEmail:s.signEmail||''}),
-        onIdPhoneSignIn:()=>this.setState({pinPhase:'idphone', pinNote:'', liError:''}),
+        onIdPhoneSignIn:()=>Q1_ID_SIGNIN&&this.setState({pinPhase:'idphone', pinNote:'', liError:''}),
         onSendEmailLink:()=>this.sendNeutralSignIn('/signin/email', {email:s.signEmail||''}),
         onSendIdPhone:()=>this.sendNeutralSignIn('/signin/id', {phone:s.liPhone||'', idNumber:s.liId||''}),
         onSignInBack:()=>this.setState({pinPhase:'sign', pinNote:'', otp:'', liId:''}),

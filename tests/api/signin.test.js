@@ -15,6 +15,9 @@ import { pinNotAcceptedMessage, legacyPinMessage, resetVerifyCalls, verifyCallCo
 import { authIpHash, hashInviteCode } from '../../api/_lib/borrower.js';
 import { SIGNIN_PAD_MS } from '../../api/_lib/signin.js';
 
+// These suites cover ID-number sign-in, which is off unless this flag is on.
+process.env.QUIK1_ID_SIGNIN = '1';
+
 const SECRET = 'borrower-session-secret-for-tests-only';
 const STAFF = 'ledger-test-key';
 const URL = 'http://fake-postgrest.local';
@@ -177,6 +180,20 @@ describe('borrower sign-in methods', { concurrency: false }, () => {
     assert.equal(sent.length, 1);
     assert.equal(sent[0].to, EMAIL);
     assert.equal(sent[0].text.includes(SA_ID), false);
+  });
+
+  test('ID-number sign-in is off unless its flag is on', async () => {
+    delete process.env.QUIK1_ID_SIGNIN;
+    try {
+      const before = fake.db.q1_sessions.length;
+      const off = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, phone: PHONE } });
+      assert.equal(off.statusCode, 404);
+      const pin = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, pin: PIN_OK } });
+      assert.equal(pin.statusCode, 404);
+      assert.equal(fake.db.q1_sessions.length, before);
+    } finally {
+      process.env.QUIK1_ID_SIGNIN = '1';
+    }
   });
 
   test('ID and cellphone never open a session until the SMS code is used', async () => {
