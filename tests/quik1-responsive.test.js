@@ -120,6 +120,27 @@ function atRest() {
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     ctaHit = !!(hit && (hit === cta || cta.contains(hit))) && box.bottom <= window.innerHeight + 0.5 && box.top >= 0;
   }
+  const keys = [...document.querySelectorAll('.q-keys button')].map((el) => {
+    const box = el.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return {
+      label: (el.innerText || el.getAttribute('aria-label') || 'key').trim().slice(0, 8),
+      w: box.width,
+      h: box.height,
+      hit: !!(hit && (hit === el || el.contains(hit)))
+    };
+  });
+  const ctaBox = cta ? cta.getBoundingClientRect() : null;
+  const formControls = () => [...document.querySelectorAll('[data-q-signup-scroll] input, [data-q-signup-scroll] button')].filter((el) => {
+    const box = el.getBoundingClientRect();
+    return box.width > 4 && box.height > 4;
+  }).filter((el) => el.getBoundingClientRect().bottom > ctaBox.top + 0.5).map((el) => ((el.innerText || el.getAttribute('placeholder') || el.tagName) + '').replace(/\s+/g, ' ').trim().slice(0, 28));
+  const coveredAtRest = ctaBox ? formControls() : [];
+  if (scroll) scroll.scrollTop = scroll.scrollHeight;
+  const coveredAtEnd = ctaBox ? formControls() : [];
+  if (scroll) scroll.scrollTop = 0;
   const key = document.querySelector('.q-keys button');
   return {
     bad: bad.slice(0, 8),
@@ -127,7 +148,10 @@ function atRest() {
     formOverflow: scroll ? Math.round(scroll.scrollHeight - scroll.clientHeight) : 0,
     ctaHit,
     keyH: key ? Math.round(key.getBoundingClientRect().height) : 0,
-    minTap: minTap === 999 ? 0 : Math.round(minTap)
+    minTap: minTap === 999 ? 0 : Math.round(minTap),
+    keys,
+    coveredAtRest,
+    coveredAtEnd
   };
 }
 
@@ -155,9 +179,18 @@ test('login and sign-up controls are tappable at rest on phone sizes', { skip, t
               shortfalls.push({ step: screen.signup, viewport: viewport.width + 'x' + viewport.height, px: result.formOverflow });
             }
           }
-          if (screen.keys && viewport.width === 320 && viewport.height === 568) {
-            assert.ok(result.keyH >= 44, 'key ' + result.keyH);
-            console.log('KEY_320 ' + result.keyH);
+          const checkKeys = screen.keys && ((viewport.width === 320 && viewport.height === 568) || (viewport.width === 375 && viewport.height === 812));
+          if (checkKeys) {
+            assert.equal(result.keys.length, 12, screen.name + ' keys');
+            for (const key of result.keys) {
+              assert.ok(key.w >= 44 && key.h >= 44, screen.name + ' ' + key.label + ' ' + key.w + 'x' + key.h);
+              assert.equal(key.hit, true, screen.name + ' ' + key.label + ' missed');
+            }
+            if (viewport.width === 320) console.log('KEY_320 ' + Math.min(...result.keys.map((key) => key.h)));
+          }
+          if (screen.signup && ((viewport.width === 320 && viewport.height === 568) || (viewport.width === 375 && viewport.height === 812))) {
+            assert.deepEqual(result.coveredAtRest, [], 'step ' + screen.signup + ' under Continue at rest ' + JSON.stringify(result.coveredAtRest));
+            assert.deepEqual(result.coveredAtEnd, [], 'step ' + screen.signup + ' under Continue when scrolled ' + JSON.stringify(result.coveredAtEnd));
           }
           if (viewport.width === 390 && viewport.height === 844 && screen.keys) {
             assert.equal(result.keyH, 52, '390 key size changed');
