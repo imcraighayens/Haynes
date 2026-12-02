@@ -2,7 +2,7 @@
 // GoTrue checks the password. The allowlist is public.employees (active row, case-insensitive
 // email) — the same rule as auth_signup_allowlist. There is no second password table and no
 // invented address for the open second slot. LEDGER_KEY is not a staff password.
-import { staffFetch, select, eq } from './supabase.js';
+import { staffFetch, userFetch, select, eq } from './supabase.js';
 
 export function normEmail(v) {
   return String(v ?? '').trim().toLowerCase();
@@ -58,4 +58,29 @@ export async function signInStaff(email, password) {
   if (!employee) return { ok: false, status: 401 };
   const displayName = displayNameOf(user) || String(employee.name || '').trim().slice(0, 80) || confirmed;
   return { ok: true, staff: { email: confirmed, displayName } };
+}
+
+const JWT_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
+// A staff member who signed in to the Ledger with Supabase Auth and sends that access token.
+// GoTrue checks the token. The allowlist is the same active-employee rule as signInStaff.
+// Returns { email, displayName } or null. Any failure is null: the caller answers 401.
+export async function staffFromAccessToken(token) {
+  const t = String(token || '');
+  if (t.length < 20 || t.length > 4096 || !JWT_SHAPE.test(t)) return null;
+  let res;
+  try { res = await userFetch('/auth/v1/user', t); }
+  catch { return null; }
+  if (!res.ok || !res.data || typeof res.data !== 'object') return null;
+  const user = res.data;
+  // A user session only. Project keys carry no user and are refused by GoTrue; this is a second check.
+  if (!user.id || (user.role && user.role !== 'authenticated')) return null;
+  const email = normEmail(user.email);
+  if (!email) return null;
+  let employee;
+  try { employee = await isAllowlistedEmployee(email); }
+  catch { return null; }
+  if (!employee) return null;
+  const displayName = displayNameOf(user) || String(employee.name || '').trim().slice(0, 80) || email;
+  return { email, displayName };
 }

@@ -136,6 +136,23 @@ export async function staffFetch(path, { method = 'POST', body, timeoutMs = 8000
   return { ok: !!res.ok, status: res.status, data };
 }
 
+// Ask GoTrue who a signed-in user's access token belongs to. The project key goes in
+// `apikey`; the user's own token goes in Authorization, so GoTrue checks its signature
+// and expiry. Returns { ok, status, data }.
+export async function userFetch(path, accessToken, { timeoutMs = 8000 } = {}) {
+  const { url, key } = env();
+  const target = url + (String(path).charAt(0) === '/' ? path : '/' + path);
+  const res = await fetch(target, {
+    method: 'GET',
+    headers: { apikey: key, Authorization: `Bearer ${accessToken}`, Accept: 'application/json' },
+    signal: AbortSignal.timeout(timeoutMs)
+  });
+  const text = typeof res.text === 'function' ? await res.text() : '';
+  let data = null;
+  if (text) { try { data = JSON.parse(text); } catch { data = null; } }
+  return { ok: !!res.ok, status: res.status, data };
+}
+
 // match: { col: value } → `col=eq.value` filters. Returns the updated rows.
 export async function update(table, match, patch) {
   if (!match || !Object.keys(match).length) throw new HttpError(400, 'update needs a match');
