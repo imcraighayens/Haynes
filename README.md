@@ -29,8 +29,9 @@ behavioural feature is changed.** The only two edits ever made inside those file
 
 Both apps already loaded their data layer dynamically; the bridge plugs into those seams. If a
 change seems to need an edit to the app source inside `<x-dc>` / `text/x-dc`, it is the wrong
-change. Readable copies of the original app logic sit in `ledger/original/` and
-`quik1/original/` for reference only (never loaded, never deployed).
+change. A readable copy of the original Quik1 logic sits in `quik1/original/` for reference
+only (never loaded, never deployed). The Ledger copies were removed: they held client records.
+The sample clients in `ledger/index.html` are made up. Never commit real client data.
 Future Quik1 UI work starts from the Claude Design export in `design/claude-design/` (see `design/README.md`).
 
 ## Layout

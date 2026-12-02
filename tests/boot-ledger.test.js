@@ -75,7 +75,7 @@ test('LEDGER boots on cloud data and mirrors console writes to the API', { skip:
       for (const ref of FIXTURE_REFS) assert.ok(book.includes(ref), 'loan book lists ' + ref);
       for (const n of FIXTURE_NAMES) assert.ok(book.includes(n), 'loan book lists ' + n);
       assert.ok(!book.includes('Test Client Archived'), 'soft-deleted client never shows');
-      assert.ok(!/Prince|Thabo|Lerato|Moatshe/.test(book), 'no demo/seed data leaks into the hosted console');
+      assert.ok(!/Sample Client|Thabo|Lerato|Moatshe/.test(book), 'no demo/seed data leaks into the hosted console');
 
       // ---- a console write: logbook entry → audit_log insert within 5 s -----------------------
       const entry = { ref: 'ECL-901', customer: 'Test Client One', amount: 2000, type: 'PAYMENT RECEIVED', date: '29 OCT 2026', by: 'Test Admin', comment: 'boot-test entry ' + Date.now() };
