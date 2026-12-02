@@ -1,3 +1,8 @@
+# Netlify is retired. Quik1 and the Ledger are hosted on Vercel only.
+# The ignore command exits 0, which tells Netlify to cancel every build.
+[build]
+  ignore = "exit 0"
+
 # Netlify does not read vercel.json. Chrome rejects a manifest served as
 # application/octet-stream, so the Ledger install files need these types here too.
 # No redirects: the staff/borrower host split stays in vercel.json.
