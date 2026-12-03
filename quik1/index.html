@@ -2116,8 +2116,36 @@ input,button,textarea{font-family:inherit}
           <svg sc-camel-view-box="0 0 24 24" style="position:absolute;width:15px;height:15px;fill:none;stroke:#0B0620;stroke-width:2.6;stroke-linecap:round;opacity:{{ hdrCloseOn }};transform:rotate({{ closeIconSpin }});transition:opacity .34s cubic-bezier(.33,1,.68,1),transform .44s cubic-bezier(.33,1,.68,1)"><path d="M6 6l12 12M18 6 6 18"></path></svg>
           <svg sc-camel-view-box="0 0 24 24" style="position:absolute;width:18px;height:18px;fill:none;stroke:#0B0620;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:{{ hdrBackOn }};transform:rotate({{ backIconSpin }});transition:opacity .34s cubic-bezier(.33,1,.68,1),transform .44s cubic-bezier(.33,1,.68,1)"><path d="M19 12H6M11.5 5.5 5 12l6.5 6.5"></path></svg>
           <span style="position:absolute;inset:0;display:grid;place-items:center;opacity:{{ hdrMenuOn }};transition:opacity .3s cubic-bezier(.33,1,.68,1)">
-            <svg sc-camel-view-box="0 0 24 24" style="width:23px;height:23px;fill:none;stroke:#0B0620;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M10.4 11.2a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2ZM3.8 20a6.6 6.6 0 0 1 9.6-5.9"></path><path d="M18 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 13.6v1.4M18 21v1.4M21.4 18H20M16 18h-1.4"></path></svg>
+          <span style="position:absolute;display:flex;flex-direction:column;align-items:center;gap:5px;opacity:{{ menuBarsOn }};transform:translateY({{ menuBarsShift }}) rotate({{ menuBarsSpin }});transition:opacity .5s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1)">
+            <span style="width:22px;height:2.5px;border-radius:999px;background:#0B0620"></span>
+            <span style="width:22px;height:2.5px;border-radius:999px;background:#0B0620"></span>
+            <span style="width:14px;height:2.5px;border-radius:999px;background:#0B0620"></span>
           </span>
+          <svg sc-camel-view-box="0 0 24 24" style="position:absolute;width:22px;height:22px;fill:none;stroke:#0B0620;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:{{ menuMoneyOn }};transform:translateY({{ menuMoneyShift }}) rotate({{ menuMoneySpin }});transition:opacity .5s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1)">
+            <path d="M4 7.4h13a1.4 1.4 0 0 1 1.4 1.4v5.4a1.4 1.4 0 0 1-1.4 1.4H4a1.4 1.4 0 0 1-1.4-1.4V8.8A1.4 1.4 0 0 1 4 7.4Z"></path>
+            <path d="M10.5 13.4a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8Z"></path>
+            <path d="M6 18.2h13.2a1.4 1.4 0 0 0 1.4-1.4v-5.6"></path>
+          </svg>
+          <svg sc-camel-view-box="0 0 24 24" style="position:absolute;width:22px;height:22px;fill:none;stroke:#0B0620;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:{{ menuCoinsOn }};transform:translateY({{ menuCoinsShift }}) rotate({{ menuCoinsSpin }});transition:opacity .5s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1)">
+            <path d="M12 9.4c3.4 0 6.2-1.1 6.2-2.5S15.4 4.4 12 4.4 5.8 5.5 5.8 6.9 8.6 9.4 12 9.4Z"></path>
+            <path d="M5.8 6.9v4.6c0 1.4 2.8 2.5 6.2 2.5s6.2-1.1 6.2-2.5V6.9"></path>
+            <path d="M5.8 11.5v4.6c0 1.4 2.8 2.5 6.2 2.5s6.2-1.1 6.2-2.5v-4.6"></path>
+          </svg>
+          <svg sc-camel-view-box="0 0 24 24" style="position:absolute;width:22px;height:22px;fill:none;stroke:#0B0620;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:{{ menuWalletOn }};transform:translateY({{ menuWalletShift }}) rotate({{ menuWalletSpin }});transition:opacity .5s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1)">
+            <path d="M4.6 7.4h12.8a2 2 0 0 1 2 2v6.4a2 2 0 0 1-2 2H4.6a1.4 1.4 0 0 1-1.4-1.4V8.8a1.4 1.4 0 0 1 1.4-1.4Z"></path>
+            <path d="M3.6 8.2 15 5.2l.9 2.2"></path>
+            <path d="M15.4 12.6h1.8"></path>
+          </svg>
+          <svg sc-camel-view-box="0 0 24 24" style="position:absolute;width:22px;height:22px;fill:none;stroke:#0B0620;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:{{ menuGrowthOn }};transform:translateY({{ menuGrowthShift }}) rotate({{ menuGrowthSpin }});transition:opacity .5s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1)">
+            <path d="M4.2 16.6 9 11.4l3.4 2.8 6.4-6.6"></path>
+            <path d="M14.6 7.6h4.4v4.2"></path>
+          </svg>
+          <svg sc-camel-view-box="0 0 24 24" style="position:absolute;width:22px;height:22px;fill:none;stroke:#0B0620;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:{{ menuRandOn }};transform:translateY({{ menuRandShift }}) rotate({{ menuRandSpin }});transition:opacity .5s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1)">
+            <path d="M12 20.4a8.4 8.4 0 1 0 0-16.8 8.4 8.4 0 0 0 0 16.8Z"></path>
+            <path d="M9 16V8.4h2.6a2.4 2.4 0 0 1 0 4.8H9"></path>
+            <path d="M11.6 13.2 14.8 16"></path>
+          </svg>
+        </span>
           </button>
         </div>
       </div>
@@ -2936,16 +2964,27 @@ input,button,textarea{font-family:inherit}
           </span>
         </button>
         </sc-if>
-        <div class="q-dock" style="position:absolute;left:18px;z-index:45;padding-bottom:var(--q-pad, env(safe-area-inset-bottom));opacity:{{ dockFullOp }};pointer-events:{{ dockFullPe }};transform-origin:30px 30px;transform:scale({{ dockFullS }});filter:blur({{ dockFullBlur }});transition:opacity .35s cubic-bezier(.33,1,.68,1),transform .5s cubic-bezier(.32,.72,0,1),filter .35s ease">
-        <div style="height:60px;padding:5px;border-radius:30px;background:var(--q-dock);backdrop-filter:blur(28px) saturate(190%);-webkit-backdrop-filter:blur(28px) saturate(190%);border:1px solid rgba(255,255,255,.22);box-shadow:0 18px 40px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.06);display:flex;align-items:center;gap:2px">
+        <div class="q-dock" style="position:absolute;left:18px;z-index:45;padding-bottom:var(--q-pad, env(safe-area-inset-bottom));max-width:calc(100% - 96px);opacity:{{ dockFullOp }};pointer-events:{{ dockFullPe }};transform-origin:left center;transform:translateX({{ dockX }}) scale({{ dockFullS }});filter:blur({{ dockFullBlur }});transition:opacity .35s cubic-bezier(.33,1,.68,1),transform .5s cubic-bezier(.32,.72,0,1),filter .35s ease">
+        <div style="height:60px;padding:5px;overflow:hidden;border-radius:30px;background:var(--q-dock);backdrop-filter:blur(28px) saturate(190%);-webkit-backdrop-filter:blur(28px) saturate(190%);border:1px solid rgba(255,255,255,.22);box-shadow:0 18px 40px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.06);display:flex;align-items:center;gap:2px">
           <sc-for list="{{ dockItems }}" as="d" hint-placeholder-count="4">
             <button sc-camel-on-click="{{ d.go }}" aria-label="{{ d.label }}" style="height:48px;display:flex;align-items:center;gap:{{ d.gap }};padding:0 {{ d.pad }};border-radius:999px;border:0;background:{{ d.bg }};box-shadow:{{ d.shadow }};cursor:pointer;color:{{ d.ink }};font-size:15px;font-weight:500;white-space:nowrap;-webkit-tap-highlight-color:transparent;will-change:padding;transition:background-color .5s cubic-bezier(.32,.72,0,1),padding .5s cubic-bezier(.32,.72,0,1),gap .5s cubic-bezier(.32,.72,0,1),box-shadow .5s cubic-bezier(.32,.72,0,1),color .4s ease,transform .18s cubic-bezier(.33,1,.68,1)" style-active="transform:scale(.94)">
               <svg sc-camel-view-box="0 0 24 24" style="flex:0 0 auto;width:22px;height:22px;stroke:{{ d.ink }};fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:stroke .4s ease"><path d="{{ d.path }}"></path></svg>
               <span style="display:block;overflow:hidden;max-width:{{ d.labelW }};opacity:{{ d.labelO }};transform:translateX({{ d.labelX }});filter:blur({{ d.labelBlur }});transition:max-width .5s cubic-bezier(.32,.72,0,1),opacity .32s ease {{ d.labelDelay }},transform .5s cubic-bezier(.32,.72,0,1),filter .32s ease">{{ d.label }}</span>
             </button>
           </sc-for>
+          <span style="flex:0 0 auto;width:1px;height:26px;margin:0 2px;background:rgba(var(--q-fg),.12)"></span>
+          <button sc-camel-on-click="{{ onHideDock }}" aria-label="Hide menu bar" style="flex:0 0 auto;width:28px;height:48px;border-radius:999px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .3s cubic-bezier(.33,1,.68,1)" style-hover="background:rgba(var(--q-fg),.08)">
+            <svg sc-camel-view-box="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:rgba(var(--q-fg),.6);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M15 6l-6 6 6 6"></path></svg>
+          </button>
         </div>
         </div>
+      </sc-if>
+      <sc-if value="{{ dockTabOn }}">
+        <button sc-camel-on-click="{{ onShowDock }}" aria-label="Show menu bar" style="position:absolute;left:0;bottom:0;z-index:45;width:88px;height:88px;padding:0 0 calc(18px + var(--q-pad, env(safe-area-inset-bottom, 0px))) 18px;border-radius:0 88px 0 0;border:0;border-top:1px solid rgba(255,255,255,.55);border-right:1px solid rgba(255,255,255,.35);background:radial-gradient(130% 130% at 0% 100%,#E8A800 0%,#FDD10D 48%,#FFE766 100%);box-shadow:inset -2px 2px 0 rgba(255,255,255,.45),inset 0 -6px 14px rgba(160,110,0,.25),8px -6px 26px -8px rgba(0,0,0,.45),0 0 30px -6px rgba(253,209,13,.45);display:flex;align-items:flex-end;justify-content:flex-start;cursor:pointer;opacity:calc({{ dockOn }} * {{ dockTabO }});pointer-events:{{ dockTabPe }};transform:translate({{ dockTabX }},calc(-1 * {{ dockTabX }}));transition:opacity .4s cubic-bezier(.22,1,.36,1) .18s,transform .55s cubic-bezier(.22,1,.36,1) .12s,width .3s cubic-bezier(.22,1,.36,1),height .3s cubic-bezier(.22,1,.36,1),border-radius .3s cubic-bezier(.22,1,.36,1)" style-hover="width:96px;height:96px;border-radius:0 96px 0 0" style-active="width:82px;height:82px;border-radius:0 82px 0 0">
+          <span style="width:34px;height:34px;border-radius:50%;background:#0B0620;display:grid;place-items:center;box-shadow:0 4px 12px rgba(11,6,32,.35)">
+            <svg sc-camel-view-box="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:#FDD10D;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M7.5 16.5 16.5 7.5M9.5 7.5h7v7"></path></svg>
+          </span>
+        </button>
       </sc-if>
       <sc-if value="{{ manageOpen }}">
         <div sc-camel-on-click="{{ onManageClose }}" style="position:absolute;inset:0;z-index:58;background:rgba(0,0,0,.35);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:q-fade .3s cubic-bezier(.33,1,.68,1) reverse both">
@@ -3007,7 +3046,7 @@ input,button,textarea{font-family:inherit}
         </div>
       </sc-if>
       <sc-if value="{{ showQ1 }}">
-        <div class="q-dock q-ask" style="position:absolute;right:18px;z-index:44;width:{{ quickWidth }};max-width:calc(100% - 36px);padding-bottom:var(--q-pad, env(safe-area-inset-bottom));animation:var(--q-ask-anim, q-float 4.2s ease-in-out infinite)">
+        <div class="q-dock q-ask" style="position:absolute;right:18px;z-index:44;width:{{ quickWidth }};max-width:calc(100% - 36px);translate:{{ q1HideX }} 0;scale:{{ q1HideScale }};transform-origin:right center;opacity:{{ q1HideO }};pointer-events:{{ q1HidePe }};transition:translate .6s cubic-bezier(.22,1,.36,1),scale .6s cubic-bezier(.22,1,.36,1),opacity .45s cubic-bezier(.22,1,.36,1);padding-bottom:var(--q-pad, env(safe-area-inset-bottom));animation:var(--q-ask-anim, q-float 4.2s ease-in-out infinite)">
         <div style="height:60px;border:1px solid rgba(var(--q-fg),.12);border-radius:30px;background:var(--q-dock2);backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);display:flex;align-items:center;gap:8px;padding:0 6px 0 {{ quickPadLeft }};overflow:hidden;isolation:isolate;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 -2px 6px rgba(0,0,0,.35) inset,0 2px 4px rgba(0,0,0,.25),0 10px 18px -4px rgba(0,0,0,.35),0 28px 48px -12px rgba(0,0,0,.55);transition:width .48s cubic-bezier(.22,1,.36,1),padding .48s cubic-bezier(.22,1,.36,1)">
           <sc-if value="{{ quickOpen }}">
             <input value="{{ aiDraft }}" sc-camel-on-change="{{ onAiDraft }}" sc-camel-on-key-down="{{ onQuickKey }}" placeholder="Ask Q1 anything" style="flex:1;min-width:0;border:0;outline:none;background:transparent;font-size:16px;color:#FFFFFF;opacity:{{ quickFieldOn }};transition:opacity .34s cubic-bezier(.33,1,.68,1) .12s">
@@ -4347,6 +4386,8 @@ input,button,textarea{font-family:inherit}
     }
     _ccEl=React.createRef();
     keyTarget(st){ if(st.pinPhase!=='idpin') return 'pin'; if(st.keyTarget) return st.keyTarget; return String(st.liId||'').replace(/\D/g,'').length<13?'id':'pin'; }
+    tinyDock(){ try{ return window.innerWidth<340; }catch(e){ return false; } }
+    narrowDock(){ try{ return window.innerWidth<380; }catch(e){ return false; } }
     bankWaitSaved(){ try{ return localStorage.getItem('q1BankWait')==='1'; }catch(e){ return false; } }
     joinBankWaitlist(){
       const s=this.state;
@@ -4615,9 +4656,6 @@ input,button,textarea{font-family:inherit}
       const lt=(s.homeLight ?? (this.props.whiteBackground ?? false))&&s.screen==='home';
       Object.assign(v,{gridScrim:lt?'rgba(11,6,32,.18)':'rgba(0,0,0,.45)',gridSheetBg:'var(--q-surface)',gridBd:'rgba(var(--q-fg),.07)',gridShadow:lt?'0 24px 60px rgba(11,6,32,.3)':'0 24px 60px rgba(0,0,0,.65),inset 0 1px 0 rgba(var(--q-fg),.06)',gridTileBg:'var(--q-tile)',gridTileBd:'rgba(var(--q-fg),.10)',gridInk:'var(--q-ink)',gridMute:'rgba(var(--q-fg),.5)',gridIconBg:'rgba(253,209,13,.16)'});
       v.gridOpen=!!s.gridOpen;
-      { const onProf=s.screen==='profile';
-        Object.assign(v,{hdrMenuOn:onProf?0:1,hdrBackOn:onProf?1:0,hdrCloseOn:0,hdrMenuLabel:onProf?'Close profile settings':'Profile settings',
-          onHeaderMenu:()=>{ this.setState({gridOpen:false,menuOpen:false}); if(onProf){ clearTimeout(this._panelT); this.dismiss('panel',{screen:'home',panelPhase:''}); } else this.switchPanel('profile',false); }}); }
       { const HINT={'My loan':'What you owe and when','New loan':'Apply or top up','Borrow':'Request an amount. It waits in Ledger.','Repay early':'Ask Ledger to record a settlement. Nothing here collects money.','History':'Activity on your ledger','Contracts':'Loans on your ledger','Application status':'See where your loan is','Repayments':'When money comes off','Documents':'Agreements and uploads','Rewards':'Grow your limit, invite friends','My contract':'The deal you signed','Help':'Chat to a person','Statements':'Monthly statements'};
         const view=s.menuView||((typeof localStorage!=='undefined'&&localStorage.getItem('quik1_menu_view'))||'grid');
         const setV=k=>{ try{ localStorage.setItem('quik1_menu_view',k); }catch(e){} this.setState({menuView:k}); };
@@ -4715,10 +4753,14 @@ input,button,textarea{font-family:inherit}
       { const tl=v.timeline||[], done=tl.filter(t=>t.tick===1).length, nx=tl.find(t=>t.tick!==1);
         Object.assign(v,{trkCount:done+' of '+tl.length,trkPct:tl.length?Math.round(done/tl.length*100):0,trkNow:nx?('Next: '+nx.title):'All steps complete',
           onOpenTracker:()=>this.switchPanel('tracker',false)}); }
-      { const busy=s.screen!=='home'&&!s.gridOpen&&!s.dockPeek;
+      { const hid=!!s.dockHidden&&!s.gridOpen;
         const on=v.dockOn===undefined?1:Number(v.dockOn);
-        Object.assign(v,{dockFullOp:busy?0:on,dockFullPe:(busy||!on)?'none':(v.dockPe||'auto'),dockFullS:busy?.35:1,dockFullBlur:busy?'6px':'0px',
-          showDockMini:!!(busy&&on),dockMiniOp:busy?on:0,dockMiniVis:(busy&&on)?'visible':'hidden',dockMiniPe:(busy&&on)?'auto':'none',dockMiniS:busy?1:.6,dockMiniR:busy?'0deg':'-90deg',
+        const qh=hid&&!s.quickOpen;
+        Object.assign(v,{dockFullOp:hid?0:on,dockFullPe:(hid||!on)?'none':(v.dockPe||'auto'),dockFullS:hid?.92:1,dockFullBlur:'0px',dockX:hid?'calc(-100% - 30px)':'0px',
+          dockTabOn:!!v.showDock,dockTabX:hid?'0px':'-110%',dockTabO:hid?1:0,dockTabPe:(hid&&!s.quickOpen&&!s.aiOpen)?'auto':'none',
+          q1HideX:qh?'calc(100% + 30px)':'0px',q1HideScale:qh?'.92':'1',q1HideO:qh?0:1,q1HidePe:qh?'none':'auto',
+          onHideDock:()=>this.setState({dockHidden:true,gridOpen:false,menuSettings:false}),onShowDock:()=>this.setState({dockHidden:false}),
+          showDockMini:false,dockMiniOp:0,dockMiniVis:'hidden',dockMiniPe:'none',dockMiniS:.6,dockMiniR:'-90deg',
           onDockExpand:()=>{ clearTimeout(this._peekT); this.setState({dockPeek:true}); this._peekT=setTimeout(()=>this.setState({dockPeek:false}),5000); }}); }
       { const hideX=(!!s.calPay&&s.screen==='schedule')||(s.loanPick!=null&&s.screen==='loan'); v.panelCloseOp=hideX?0:1; v.panelClosePe=hideX?'none':'auto'; }
       { const modal=!!s.loanSheet||(s.loanPick!=null&&s.screen==='loan')||!!s.infoKey||(!!s.manageOpen&&s.screen==='home')||!!v.lockTipOn||!!v.showToast||!!v.showDocError||!!v.showUpgrade||!!s.letter||!!s.agreement||!!s.mandatePop||(!!s.calPay&&s.screen==='schedule');
@@ -5865,7 +5907,7 @@ input,button,textarea{font-family:inherit}
           {k:'amount',label:'Borrow',path:'M12 5v14M5 12h14',go:()=>{ this.setState({gridOpen:false,topUpMode:!!s.activeLoan,withdrawMode:true}); nav.amount(); }},
           {k:'loan',label:'Contracts',path:'M5.4 7.2h13.2a1.6 1.6 0 0 1 1.6 1.6v7.4a1.6 1.6 0 0 1-1.6 1.6H5.4a1.6 1.6 0 0 1-1.6-1.6V8.8a1.6 1.6 0 0 1 1.6-1.6ZM12 14.4a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8Z',go:()=>{ this.setState({gridOpen:false}); this.switchPanel('loan',false); }},
           {k:'menu',label:'Menu',path:'M5 5h5.6v5.6H5ZM13.4 5H19v5.6h-5.6ZM5 13.4h5.6V19H5ZM13.4 13.4H19V19h-5.6Z',go:()=>this.setState(st=>({gridOpen:!st.gridOpen,quickOpen:false,alertsOpen:false}))}
-        ].map(d=>{ const real=d.k==='home'?(s.screen==='home'&&!pOpen&&!s.gridOpen):d.k==='menu'?!!s.gridOpen:(!s.gridOpen&&s.screen===d.k); const act=s.dockTap?s.dockTap===d.k:real; const go0=d.go; return {...d,go:()=>{ clearTimeout(this._dockT); this.setState({dockTap:(d.k==='menu'&&s.gridOpen)?'':d.k}); this._dockT=setTimeout(()=>this.setState({dockTap:null}),1400); go0(); },active:act,gap:act?'8px':'0px',labelW:act?'90px':'0px',labelO:act?1:0,shadow:act?'0 6px 16px rgba(253,209,13,.25),inset 0 1px 0 rgba(var(--q-fg),.45)':'none',pad:act?'18px':'13px',bg:act?'#FDD10D':'transparent',ink:act?'#0B0620':'rgba(255,255,255,.8)',
+        ].map(d=>{ const real=d.k==='home'?(s.screen==='home'&&!pOpen&&!s.gridOpen):d.k==='menu'?!!s.gridOpen:(!s.gridOpen&&s.screen===d.k); const act=s.dockTap?s.dockTap===d.k:real; const go0=d.go; return {...d,go:()=>{ clearTimeout(this._dockT); this.setState({dockTap:(d.k==='menu'&&s.gridOpen)?'':d.k}); this._dockT=setTimeout(()=>this.setState({dockTap:null}),1400); go0(); },active:act,gap:(act&&!this.narrowDock())?'7px':'0px',labelW:(act&&!this.narrowDock())?'74px':'0px',labelO:(act&&!this.narrowDock())?1:0,shadow:act?'0 6px 16px rgba(253,209,13,.25),inset 0 1px 0 rgba(var(--q-fg),.45)':'none',pad:this.tinyDock()?'9px':(act?'15px':'12px'),bg:act?'#FDD10D':'transparent',ink:act?'#0B0620':'rgba(255,255,255,.8)',
           hoverBg:act?'#FDD10D':'rgba(255,255,255,.14)',iconS:act?1.08:1,iconR:act?'-6deg':'0deg',labelX:act?'0px':'-6px',labelBlur:act?'0px':'3px',labelDelay:act?'.12s':'0s'}; }),
         shortcuts:[
           {label:'Statements',path:'M6.2 4.4h11.6v15.2H6.2zM9.2 8.6h5.6M9.2 12h5.6M9.2 15.4h3.4',go:()=>this.switchPanel('statements',false)},

@@ -46,3 +46,9 @@ test('v5_2 refinements: titles, menu tiles, badge colours', () => {
   assert.match(quik, /background:linear-gradient\(180deg,#2B2F38 0%,#15181E 100%\);box-shadow:0 8px 18px -10px rgba\(0,0,0,\.6\)/);
   assert.equal(/border-radius:999px;background:#FF3B30;border:2px solid/.test(quik), false);
 });
+
+test('v5 top menu: the header button opens the menu with the rotating icons', () => {
+  assert.match(quik, /onHeaderMenu:\(\)=>\{ if\(!pOpen\) return this\.setState\(\{menuOpen:true\}\);/);
+  assert.equal(quik.includes("hdrMenuLabel:onProf?'Close profile settings'"), false);
+  assert.match(quik, /opacity:\{\{ menuMoneyOn \}\}/);
+});

@@ -97,8 +97,11 @@ test('mobile and standalone fill the screen and the dock sits on the physical bo
   assert.match(quik, /height:\s*100lvh\s*!important/);
   assert.match(quik, /min-height:\s*100lvh\s*!important/);
   assert.doesNotMatch(quik, /html, body \{\s*background: #0B0620;\s*position:\s*fixed/);
-  assert.match(quik, /showDockMini:!!\(busy&&on\)/);
-  assert.match(quik, /<sc-if value="\{\{ showDockMini \}\}">/);
+  // v5 dock: always the full bar; the end button hides it, the yellow corner tab brings it back.
+  assert.match(quik, /aria-label="Hide menu bar"/);
+  assert.match(quik, /aria-label="Show menu bar"/);
+  assert.match(quik, /dockX:hid\?'calc\(-100% - 30px\)':'0px'/);
+  assert.match(quik, /q1HideX:qh\?'calc\(100% \+ 30px\)':'0px'/);
   assert.match(quik, /gesturestart/);
   assert.match(quik, /e\.touches && e\.touches\.length > 1/);
   assert.match(quik, /placeholder="Ask Q1 anything" style="[^"]*font-size:16px/);
