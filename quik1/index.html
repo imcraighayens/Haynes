@@ -342,11 +342,11 @@
      a phone turned sideways sees "Turn your phone upright". Android installs
      also lock portrait through the manifest; iOS ignores that, so this covers it. */
   #q-guard { display: none; }
-  html.q-desktop #q-guard, html.q-sideways #q-guard {
+  html.q-sideways:not(.q-desktop) #q-guard {
     display: flex; position: fixed; inset: 0; z-index: 2147483647;
     flex-direction: column; align-items: center; justify-content: center; gap: 14px;
     padding: 32px; text-align: center; background: #000000; color: #FFFFFF;
-    font-family: Lufga, Ubuntu, system-ui, sans-serif;
+    font-family: Ubuntu, system-ui, sans-serif;
   }
   #q-guard img { width: 96px; height: auto; }
   #q-guard h2 { margin: 6px 0 0; font-size: 26px; font-weight: 600; letter-spacing: -.03em; }
@@ -379,6 +379,22 @@
 })();
 </script>
 <style>x-dc{display:none!important}</style>
+<script>
+/* Desktop preview: a computer keyboard presses the on-screen PIN pad
+   (digits, Backspace, Enter). Phones never get the system keyboard here. */
+document.addEventListener('keydown', function (e) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  var pad = document.querySelector('.q-keys');
+  if (!pad || !pad.getBoundingClientRect().width) return;
+  var a = document.activeElement;
+  if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && !a.readOnly) return;
+  var btn = null;
+  if (/^[0-9]$/.test(e.key)) btn = [].find.call(pad.querySelectorAll('button'), function (b) { return b.textContent.trim() === e.key; });
+  else if (e.key === 'Backspace') btn = pad.querySelector('button[aria-label="Delete"]');
+  else if (e.key === 'Enter') btn = pad.querySelector('button[aria-label="Enter PIN"]');
+  if (btn) { e.preventDefault(); btn.click(); }
+});
+</script>
 <script src="96aed023-8540-4384-bdbc-3bc317708b87.js"></script>
 <script type="module" src="keyboard-inset.js"></script>
 </head>
@@ -404,6 +420,9 @@
 <helmet>
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="preload" href="690418e6-6385-485c-a723-fc0ea3f8d3a5.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="08bd9430-0f18-4b69-aa7b-4f2a1060e36c.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="9ff77c42-ec84-43df-834b-ee7f907d5668.woff2" as="font" type="font/woff2" crossorigin>
 <script src="be2512cb-1c22-4826-9c77-4921d46de77f.js"></script>
 <script src="./quik1-link.js"></script>
 <script src="./webauthn-browser.js"></script>
@@ -625,7 +644,7 @@
 }
 </style>
 <style>
-body{margin:0;background:#000000;font-family:Lufga,Ubuntu,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:#000000;font-family:Ubuntu,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 a{color:#0B0620}a:hover{color:#0B0620}
 *{box-sizing:border-box}
 @keyframes q-in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
