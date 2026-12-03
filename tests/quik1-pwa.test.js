@@ -97,8 +97,8 @@ test('mobile and standalone fill the screen and the dock sits on the physical bo
   assert.match(quik, /height:\s*100lvh\s*!important/);
   assert.match(quik, /min-height:\s*100lvh\s*!important/);
   assert.doesNotMatch(quik, /html, body \{\s*background: #0B0620;\s*position:\s*fixed/);
-  assert.match(quik, /showDockMini:!!\(busy&&on\)/);
-  assert.match(quik, /<sc-if value="\{\{ showDockMini \}\}">/);
+  // v5 dock: the bar slides and scales in place (dockX / dockScale); there is no separate mini button.
+  assert.match(quik, /transform:translateX\(\{\{ dockX \}\}\) scale\(\{\{ dockScale \}\}\)/);
   assert.match(quik, /gesturestart/);
   assert.match(quik, /e\.touches && e\.touches\.length > 1/);
   assert.match(quik, /placeholder="Ask Q1 anything" style="[^"]*font-size:16px/);
