@@ -216,19 +216,12 @@
       margin-bottom: clamp(6px, 1.2svh, 16px) !important;
       margin-bottom: clamp(6px, 1.2dvh, 16px) !important;
     }
-    .q-login-head h1 {
-      font-size: clamp(22px, 4.4vh, 36px) !important;
-      font-size: clamp(22px, 4.4svh, 36px) !important;
-      font-size: clamp(22px, 4.4dvh, 36px) !important;
-    }
     .q-login-head p {
       margin-top: clamp(4px, 0.8vh, 8px) !important;
       margin-top: clamp(4px, 0.8svh, 8px) !important;
       margin-top: clamp(4px, 0.8dvh, 8px) !important;
-      font-size: clamp(14px, 1.9vh, 15px) !important;
-      font-size: clamp(14px, 1.9svh, 15px) !important;
-      font-size: clamp(14px, 1.9dvh, 15px) !important;
-      line-height: 1.35 !important;
+      font-size: 15px !important;
+      line-height: 1.5 !important;
     }
     .q-auth-pad, .q-signin {
       gap: clamp(6px, 1.1vh, 16px) !important;
@@ -281,11 +274,6 @@
       width: clamp(44px, 7vh, 66px) !important;
       width: clamp(44px, 7svh, 66px) !important;
       width: clamp(44px, 7dvh, 66px) !important;
-    }
-    .q-su-head h2 {
-      font-size: clamp(20px, 3.4vh, 28px) !important;
-      font-size: clamp(20px, 3.4svh, 28px) !important;
-      font-size: clamp(20px, 3.4dvh, 28px) !important;
     }
     .q-su-head p {
       font-size: max(14.5px, var(--q-min-text)) !important;
@@ -350,7 +338,6 @@
       width: 56px !important;
       margin-bottom: 4px !important;
     }
-    .q-login-head h1 { font-size: 22px !important; }
     .q-login:has(.q-auth-pad) { gap: 6px !important; }
     .q-auth-pad { gap: 6px !important; }
     .q-cells { gap: 6px !important; }
@@ -365,7 +352,7 @@
       flex-shrink: 0;
     }
     .q-su-head { gap: 2px !important; padding-top: 2px !important; }
-    .q-su-head h2 { font-size: 20px !important; line-height: 1 !important; }
+    .q-su-head h2 { line-height: 1.05 !important; }
     .q-su-head p { margin-top: 0 !important; line-height: 1.15 !important; }
     .q-signup [data-q-signup-scroll] {
       gap: 2px !important;
@@ -385,12 +372,33 @@
     }
     .q-legal { padding: 4px 12px !important; }
     .q-auth-pad { gap: 4px !important; }
-    .q-pad-links { margin-top: 8px; }
+    .q-signup [data-q-signup-scroll] p { margin-top: 0 !important; }
+  }
+  /* Headings may shrink only on a narrow or short phone, and not below 22px.
+     Keypad digits may shrink, and not below 16px. Everything else keeps its 390 size. */
+  @media (max-width: 360px) {
     .q-signup [data-q-signup-scroll] button.q-slop {
       padding-left: 10px !important;
       padding-right: 10px !important;
     }
-    .q-signup [data-q-signup-scroll] p { margin-top: 0 !important; }
+    .q-pad-links { margin-top: 8px; }
+  }
+  @media (max-width: 360px), (max-height: 600px) {
+    .q-login-head h1 {
+      font-size: clamp(22px, 4.4vh, 36px) !important;
+      font-size: clamp(22px, 4.4svh, 36px) !important;
+      font-size: clamp(22px, 4.4dvh, 36px) !important;
+    }
+    .q-login-head h1.q-intro-title {
+      font-size: clamp(22px, 4.4vh, 46px) !important;
+      font-size: clamp(22px, 4.4svh, 46px) !important;
+      font-size: clamp(22px, 4.4dvh, 46px) !important;
+    }
+    .q-su-head h2 {
+      font-size: clamp(22px, 3.4vh, 28px) !important;
+      font-size: clamp(22px, 3.4svh, 28px) !important;
+      font-size: clamp(22px, 3.4dvh, 28px) !important;
+    }
   }
   /* --q-min-text is off (0px). Set it to 14px to raise the small labels. */
   :root { --q-min-text: 0px; }
@@ -407,6 +415,13 @@
     width: max(100%, 44px);
     height: max(100%, 44px);
     transform: translate(-50%, -50%);
+  }
+  /* At the 390 design the dock sits just under this link. Lift the hit
+     area so the 44px box stays off the dock. Shorter phones hide that dock. */
+  @media (min-height: 821px) {
+    .q-pad-links .q-slop::before {
+      transform: translate(-50%, calc(-50% - 6px));
+    }
   }
 </style>
 <script>
@@ -1747,7 +1762,7 @@ input,button,textarea{font-family:inherit}
           <img src="9385ac18-1427-408b-b351-d86435f8c60f.png" alt="Quik1" style="width:96px;height:auto;display:block;margin-bottom:16px">
           <span aria-hidden="true" style="display:block;align-self:stretch;width:auto;height:2px;margin:0 4px 18px 0;border-radius:2px;background:linear-gradient(90deg,#FDD10D 0%,rgba(253,209,13,.35) 70%,rgba(253,209,13,0) 100%)"></span>
           <sc-if value="{{ loginIntroStep }}" hint-placeholder-val="{{ true }}">
-            <h1 style="margin:0;font-size:46px;font-weight:500;line-height:1.05;letter-spacing:-.04em;text-wrap:balance">Are you short before payday<span style="color:#FDD10D">?</span> We've got you<span style="color:#FDD10D">.</span></h1>
+            <h1 class="q-intro-title" style="margin:0;font-size:46px;font-weight:500;line-height:1.05;letter-spacing:-.04em;text-wrap:balance">Are you short before payday<span style="color:#FDD10D">?</span> We've got you<span style="color:#FDD10D">.</span></h1>
             <span aria-hidden="true" style="display:block;align-self:stretch;height:2px;margin:22px 4px 0 0;border-radius:2px;background:linear-gradient(90deg,#FDD10D 0%,rgba(253,209,13,.35) 70%,rgba(253,209,13,0) 100%)"></span>
             <p style="margin:22px 0 0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.7);max-width:32ch;text-wrap:pretty">Borrow from R500 and pay it back on payday. One flat fee of {{ ratePct }}, and you'll know in minutes.</p>
           </sc-if>

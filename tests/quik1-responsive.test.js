@@ -13,6 +13,9 @@ const pw = loadPlaywright();
 
 const viewports = [
   { width: 320, height: 568 },
+  { width: 320, height: 600 },
+  { width: 320, height: 640 },
+  { width: 320, height: 700 },
   { width: 360, height: 640 },
   { width: 375, height: 667 },
   { width: 375, height: 812 },
@@ -164,7 +167,12 @@ function readFit() {
     step: text(document.querySelector('.q-kicker')),
     help: text(document.querySelector('.q-help')),
     label: text(document.querySelector('[data-q-signup-scroll] label > span')),
-    check: text(document.querySelector('[data-q-signup-scroll] button[style*="flex-start"] > span:last-child, [data-q-signup-scroll] button[style*="flex-start"] span:last-child'))
+    check: text(document.querySelector('[data-q-signup-scroll] button[style*="flex-start"] > span:last-child, [data-q-signup-scroll] button[style*="flex-start"] span:last-child')),
+    sub: text(document.querySelector('.q-login-head p')),
+    h1: text(document.querySelector('.q-login-head h1')),
+    intro: text(document.querySelector('.q-intro-title')),
+    h2: text(document.querySelector('.q-su-head h2')),
+    key: text(document.querySelector('.q-keys button'))
   };
   const link = [...document.querySelectorAll('button')].find((el) => /New here/.test(el.innerText || ''));
   const legal = document.querySelector('.q-legal');
@@ -173,11 +181,17 @@ function readFit() {
     const box = link.getBoundingClientRect();
     const foot = legal.getBoundingClientRect();
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    const slop = getComputedStyle(link, '::before');
     signUp = {
-      above: box.bottom <= foot.top + 0.5,
+      above: box.bottom <= foot.top + 0.5 && box.top >= -0.5 && box.bottom <= window.innerHeight + 0.5,
       hit: !!(hit && (hit === link || link.contains(hit))),
       bottom: Math.round(box.bottom),
-      foot: Math.round(foot.top)
+      foot: Math.round(foot.top),
+      gap: Math.round(foot.top - box.bottom),
+      visualW: Math.round(box.width),
+      visualH: Math.round(box.height),
+      slopW: Math.round(parseFloat(slop.width)),
+      slopH: Math.round(parseFloat(slop.height))
     };
   }
   function hitRect(el) {
@@ -186,7 +200,8 @@ function readFit() {
     const width = Math.max(box.width, 44);
     const height = Math.max(box.height, 44);
     const cx = box.left + box.width / 2;
-    const cy = box.top + box.height / 2;
+    const lift = window.innerHeight >= 821 && el.closest('.q-pad-links') ? 6 : 0;
+    const cy = box.top + box.height / 2 - lift;
     return { left: cx - width / 2, right: cx + width / 2, top: cy - height / 2, bottom: cy + height / 2, cx, cy, label: (el.innerText || el.getAttribute('aria-label') || 'key').replace(/\s+/g, ' ').trim().slice(0, 24), el };
   }
   const areas = [...document.querySelectorAll('.q-slop, .q-keys button')].map(hitRect).filter(Boolean);
@@ -233,6 +248,13 @@ test('login and sign-up controls are tappable at rest on phone sizes', { skip, t
       try {
         await page.goto(host.origin + '/quik1/', { waitUntil: 'domcontentloaded' });
         await pageWaitFor(page, () => !!document.querySelector('#dc-root'), null, { timeoutMs: 20000 });
+        const smallScreen = viewport.width <= 360 || viewport.height <= 600;
+        assert.equal(await page.evaluate(showScreen, { screen: 'login', loginIntro: true, loginMode: 'new', otpMode: false, pinPhase: 'sign' }), true);
+        await page.waitForTimeout(300);
+        const intro = await page.evaluate(readFit);
+        assert.ok(intro.fonts.sub >= 15, viewport.width + ' intro body ' + intro.fonts.sub);
+        if (smallScreen) assert.ok(intro.fonts.intro >= 22, viewport.width + ' intro heading ' + intro.fonts.intro);
+        if (viewport.width === 390 && viewport.height === 844) assert.equal(intro.fonts.intro, 46, '390 intro heading ' + intro.fonts.intro);
         for (const screen of screens) {
           assert.equal(await page.evaluate(showScreen, screen.state), true, screen.name);
           await page.waitForTimeout(500);
@@ -254,14 +276,19 @@ test('login and sign-up controls are tappable at rest on phone sizes', { skip, t
             }
             if (viewport.width === 320) console.log('KEY_320 ' + Math.min(...result.keys.map((key) => key.h)));
           }
-          if (screen.signup && ((viewport.width === 320 && viewport.height === 568) || (viewport.width === 375 && viewport.height === 812))) {
+          const shortSignup = screen.signup && (
+            (viewport.width === 320 && (viewport.height === 568 || viewport.height === 600))
+            || (viewport.width === 390 && viewport.height === 844)
+            || (viewport.width === 375 && viewport.height === 812)
+          );
+          if (shortSignup) {
             assert.deepEqual(result.coveredAtRest, [], 'step ' + screen.signup + ' under Continue at rest ' + JSON.stringify(result.coveredAtRest));
             assert.deepEqual(result.coveredAtEnd, [], 'step ' + screen.signup + ' under Continue when scrolled ' + JSON.stringify(result.coveredAtEnd));
           }
           if (viewport.width === 390 && viewport.height === 844 && screen.keys) {
             assert.equal(result.keyH, 52, '390 key size changed');
           }
-          const sized = (viewport.width === 320 && viewport.height === 568)
+          const sized = viewport.width === 320
             || (viewport.width === 375 && (viewport.height === 667 || viewport.height === 812))
             || (viewport.width === 390 && viewport.height === 844);
           if (sized && (screen.name === 'id-pin' || screen.name === 'signup-1' || screen.name === 'signup-2' || screen.name === 'signup-3' || screen.name === 'sign-in')) {
@@ -273,10 +300,26 @@ test('login and sign-up controls are tappable at rest on phone sizes', { skip, t
             }
             assert.deepEqual(fit.missed, [], screen.name + ' hit area ' + slot + ' ' + JSON.stringify(fit.missed));
             assert.deepEqual(fit.overlap, [], screen.name + ' hit overlap ' + slot + ' ' + JSON.stringify(fit.overlap));
-            if (screen.name === 'id-pin' && viewport.width === 320) {
-              assert.equal(fit.signUp.above, true, 'Sign up under the Terms ' + JSON.stringify(fit.signUp));
-              assert.equal(fit.signUp.hit, true, 'Sign up is not the hit target ' + JSON.stringify(fit.signUp));
+            if (screen.name === 'id-pin') {
+              assert.ok(fit.fonts.sub >= 15, slot + ' subtitle ' + fit.fonts.sub);
+              assert.ok(fit.fonts.key >= 16, slot + ' key digit ' + fit.fonts.key);
+              assert.ok(fit.signUp.slopW >= 44 && fit.signUp.slopH >= 44, slot + ' hit ' + JSON.stringify(fit.signUp));
+              if (viewport.width === 320 && (viewport.height === 568 || viewport.height === 600)) {
+                assert.equal(fit.signUp.above, true, 'Sign up under the Terms ' + JSON.stringify(fit.signUp));
+                assert.equal(fit.signUp.hit, true, 'Sign up is not the hit target ' + JSON.stringify(fit.signUp));
+                console.log('SIGNUP_LINK ' + slot + ' ' + JSON.stringify(fit.signUp));
+              }
+              if (smallScreen) assert.ok(fit.fonts.h1 >= 22, slot + ' heading ' + fit.fonts.h1);
+              if (!smallScreen) assert.equal(fit.fonts.h1, 36, slot + ' heading ' + fit.fonts.h1);
+              if (viewport.width === 390) {
+                assert.equal(fit.signUp.visualW, 117, JSON.stringify(fit.signUp));
+                assert.equal(fit.signUp.visualH, 31, JSON.stringify(fit.signUp));
+                assert.equal(fit.fonts.h1, 36, '390 heading ' + fit.fonts.h1);
+                assert.equal(fit.fonts.key, 19, '390 key digit ' + fit.fonts.key);
+              }
             }
+            if (screen.signup && smallScreen) assert.ok(fit.fonts.h2 >= 22, slot + ' signup heading ' + fit.fonts.h2);
+            if (screen.signup && viewport.width === 390) assert.equal(fit.fonts.h2, 28, '390 signup heading ' + fit.fonts.h2);
           }
         }
       } finally {
@@ -292,9 +335,11 @@ test('login and sign-up controls are tappable at rest on phone sizes', { skip, t
   }
   if (shortfalls.length) console.log('SIGNUP_SCROLL ' + JSON.stringify(shortfalls));
   const design = fonts['390x844'];
-  for (const slot of ['320x568', '375x667', '375x812']) {
+  const exempt = new Set(['h1', 'intro', 'h2', 'key']);
+  for (const slot of ['320x568', '320x600', '320x640', '320x700', '375x667', '375x812']) {
+    if (!fonts[slot]) continue;
     for (const name of Object.keys(design)) {
-      if (!design[name] || !fonts[slot][name]) continue;
+      if (exempt.has(name) || !design[name] || !fonts[slot][name]) continue;
       assert.ok(fonts[slot][name] >= design[name] - 0.1, slot + ' ' + name + ' ' + fonts[slot][name] + ' < ' + design[name]);
     }
   }
