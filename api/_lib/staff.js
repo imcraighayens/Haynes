@@ -64,7 +64,7 @@ const JWT_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
 // A staff member who signed in to the Ledger with Supabase Auth and sends that access token.
 // GoTrue checks the token. The allowlist is the same active-employee rule as signInStaff.
-// Returns { email, displayName } or null. Any failure is null: the caller answers 401.
+// Returns { email, displayName, role } or null. Any failure is null: the caller answers 401.
 export async function staffFromAccessToken(token) {
   const t = String(token || '');
   if (t.length < 20 || t.length > 4096 || !JWT_SHAPE.test(t)) return null;
@@ -82,5 +82,10 @@ export async function staffFromAccessToken(token) {
   catch { return null; }
   if (!employee) return null;
   const displayName = displayNameOf(user) || String(employee.name || '').trim().slice(0, 80) || email;
-  return { email, displayName };
+  return { email, displayName, role: roleOf(employee) };
+}
+
+// The employee's Ledger role in lower case: admin, manager, agent and so on. '' when unset.
+export function roleOf(employee) {
+  return String((employee && employee.role) || '').trim().toLowerCase().slice(0, 40);
 }

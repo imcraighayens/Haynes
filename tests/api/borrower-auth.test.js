@@ -1567,8 +1567,18 @@ describe('borrower auth', { concurrency: false }, () => {
   });
 
   test('sign-in with a staff-set PIN is a normal session and does not force a PIN change', async () => {
-    await setLogin(CLIENT_A);
-    const accountRef = fake.db.q1_borrowers[0].id;
+    const set = await setLogin(CLIENT_A);
+    assert.equal(set.statusCode, 200, set.body);
+    // Staff get a sign-in link for the client. It names the account and nothing else:
+    // no PIN, and the new phone is only trusted inside the 24-hour window.
+    const link = set.json().link;
+    const named = /\/quik1\/#account=(qb_[0-9a-f]{32})$/.exec(link);
+    assert.ok(named, link);
+    assert.equal(named[1], fake.db.q1_borrowers[0].id);
+    assertNoPin(set.body, LOGIN_PIN);
+    const linkUntil = new Date(set.json().linkUntil).getTime();
+    assert.ok(linkUntil > Date.now() + 23 * 3600 * 1000 && linkUntil < Date.now() + 25 * 3600 * 1000);
+    const accountRef = named[1];
     const wrong = await call(quik1, { method: 'POST', path: ['login'], body: { accountRef, pin: PIN_BAD } });
     assert.equal(wrong.statusCode, 401);
     assert.deepEqual(wrong.json(), { error: pinNotAcceptedMessage() });
@@ -1887,7 +1897,10 @@ describe('borrower auth', { concurrency: false }, () => {
       method: 'POST', path: ['quik1-devices', 'reset'], headers: staffHeaders(), body: { clientId: CLIENT_A }
     });
     assert.equal(reset.statusCode, 200, reset.body);
-    assert.deepEqual(reset.json(), { ok: true, cleared: true });
+    assert.equal(reset.json().ok, true);
+    assert.equal(reset.json().cleared, true);
+    assert.match(reset.json().link, new RegExp('/quik1/#account=' + fake.db.q1_borrowers[0].id + '$'));
+    assert.equal(reset.json().linkUntil, fake.db.q1_borrowers[0].device_reset_until);
     const until = new Date(fake.db.q1_borrowers[0].device_reset_until).getTime();
     assert.ok(until > Date.now() + 23 * 3600 * 1000 && until < Date.now() + 25 * 3600 * 1000);
     assert.equal(fake.db.q1_borrowers[0].pin_hash, pinHash);

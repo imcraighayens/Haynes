@@ -3226,7 +3226,15 @@ input,button,textarea{font-family:inherit}
         const m=/^#invite=([0-9a-f]{64})$/.exec(String(location.hash||''));
         if(m) code=m[1];
       }catch(e){}
+      // A sign-in link from EcoLoans names the account. The PIN is still needed, and the
+      // phone is only remembered after the PIN is accepted.
+      let acct='';
+      try{
+        const a=/^#account=(qb_[0-9a-f]{32})$/.exec(String(location.hash||''));
+        if(a) acct=a[1];
+      }catch(e){}
       if(code) this.setState(Q1_SIGNUP_OPEN?{inviteCode:code, screen:'signup', loginMode:'new', pinPhase:'sign', deviceRef:ref, otp:'', otpMode:false, loginIntro:false, smsChallenge:false}:{inviteCode:code, screen:'login', loginMode:'pin', pinPhase:'choose', pinFirst:'', pinNote:'', deviceRef:ref, otp:'', otpMode:true, loginIntro:false, smsChallenge:false});
+      else if(acct) this.setState({deviceRef:acct, accountLink:true, screen:'login', loginMode:'pin', pinPhase:'sign', pinFirst:'', pinNote:'', otp:'', otpMode:true, loginIntro:false, smsChallenge:false});
       else if(ref) this.setState({deviceRef:ref, pinPhase:'sign'});
       try{
         const link=/^#verify=([0-9a-f]{64})$/.exec(String(location.hash||''));
@@ -6105,7 +6113,7 @@ input,button,textarea{font-family:inherit}
           let head=phaseHead, sub=phaseSub;
           if(design){
             if(sms){ head='Check your SMS'; sub='We sent a 4-digit code to the mobile number on file.'; }
-            else if(s.loginMode==='pin'){ head='Enter your PIN'; sub='The '+PIN_LENGTH+' digits you chose when you signed up.'; }
+            else if(s.loginMode==='pin'){ head='Enter your PIN'; sub=s.accountLink?'Enter the '+PIN_LENGTH+'-digit PIN EcoLoans gave you.':'The '+PIN_LENGTH+' digits you chose when you signed up.'; }
             else if(s.loginMode==='return'){ head='Good to see you again'; sub='Look at your phone to log in, or use your PIN.'; }
             else if(s.loginMode==='id'){ head='Welcome back'; sub='Log in with your mobile number and SA ID.'; }
             else if(phoneStep){ head="Let's get you started"; sub="Enter your number and we'll SMS you a code."; }

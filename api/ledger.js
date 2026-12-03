@@ -5,7 +5,7 @@
 import { wrap, json, readBody, pathParts, searchParams, requireEnv, HttpError, STAFF_BODY_CAP } from './_lib/http.js';
 import { requireStaff, isSameOrigin, verifyManagerPin, demoResetAllowed, mintStaffSession, staffCookieHeader, staffIdentity } from './_lib/auth.js';
 import { borrowerPinLive } from './_lib/quik1-flags.js';
-import { signInStaff } from './_lib/staff.js';
+import { signInStaff, isAllowlistedEmployee, roleOf } from './_lib/staff.js';
 import { select, selectOne, upsert, insert, update, eq } from './_lib/supabase.js';
 import { COLUMNS, pick, requireId } from './_lib/validate.js';
 import { aiStatus, completeAi, twilioStatus, sendTwilio } from './_lib/providers.js';
@@ -358,6 +358,19 @@ async function bookPost(req, res) {
 
 const CLOSED_LOAN = new Set(['paid', 'settled_early']);
 
+// Setting a client's Quik1 PIN is for a Ledger admin. A signed-in staff member is
+// checked against their employee role. The machine key carries no person and keeps
+// its access.
+async function staffIsAdmin(req) {
+  if (req && req.staffUser) return req.staffUser.role === 'admin';
+  const who = staffIdentity(req);
+  if (who && who.email) {
+    const employee = await isAllowlistedEmployee(who.email);
+    return roleOf(employee) === 'admin';
+  }
+  return true;
+}
+
 async function pushRepaymentFlags(ops) {
   // Ledger → Quik1: when a loan lands paid/settled_early, flag q1_repayments under app:<application_id>
   // so Quik1Link's repayment poll unlocks the next borrow. Interest / return_rate stay on the loan row.
@@ -543,6 +556,7 @@ export default wrap('ledger', async (req, res) => {
   }
   if (head === 'quik1-temp-pin' && rest.length === 0) {
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
+    if (!(await staffIsAdmin(req))) throw new HttpError(403, 'Only a Ledger admin can set a client PIN');
     const body = await readBody(req, 4096);
     return json(res, 200, await setLoginPin(req, res, body), req);
   }
@@ -578,7 +592,7 @@ export default wrap('ledger', async (req, res) => {
   }
   if (head === 'quik1-clients' && rest.length === 0) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
-    return json(res, 200, await listAccessClients(), req);
+    return json(res, 200, { ...(await listAccessClients()), canSetPin: await staffIsAdmin(req) }, req);
   }
   if (head === 'quik1-feed' && rest.length === 0) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');

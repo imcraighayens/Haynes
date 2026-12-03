@@ -26,6 +26,9 @@ test('the login column scrolls and keeps the design spacing', () => {
   assert.match(quik, /const Q1_ID_SIGNIN=false, Q1_SIGNUP_OPEN=false;/);
   assert.match(quik, /inviteCode:code, screen:'login', loginMode:'pin', pinPhase:'choose'/);
   assert.match(quik, /\.filter\(d=>Q1_ID_SIGNIN\|\|d\.k!=='id'\)/);
+  // A sign-in link from staff names the account and opens the PIN screen. It carries no PIN.
+  assert.match(quik, /\/\^#account=\(qb_\[0-9a-f\]\{32\}\)\$\//);
+  assert.match(quik, /else if\(acct\) this\.setState\(\{deviceRef:acct, accountLink:true, screen:'login', loginMode:'pin', pinPhase:'sign'/);
   assert.match(quik, /Invite code/);
   assert.match(quik, /New 4-number PIN\. Had an older PIN\? Ask EcoLoans staff to reset it\./);
   assert.equal(quik.includes('>Email me a link<'), false);

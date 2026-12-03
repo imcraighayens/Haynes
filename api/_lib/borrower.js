@@ -128,6 +128,13 @@ function inviteLink(req, code) {
   return `${origin}/quik1/#invite=${code}`;
 }
 
+// A link that tells a phone which Quik1 account it is signing in to. It carries no
+// secret: the PIN is still needed, and a new phone is only trusted inside the
+// 24-hour window staff open by setting a PIN or resetting the phone.
+function accountLink(req, accountRef) {
+  return inviteLink(req, 'x').replace(/#invite=x$/, '#account=' + accountRef);
+}
+
 function requireSessionSecret() {
   if (!sessionSecret()) throw new HttpError(503, 'Server not configured');
 }
@@ -1159,7 +1166,7 @@ export async function setLoginPin(req, res, body) {
     } catch (err) {
       if (!missingTable(err)) throw err;
     }
-    return { ok: true, pinStatus: 'Active' };
+    return { ok: true, pinStatus: 'Active', link: accountLink(req, borrower.id), linkUntil: deviceUntil };
   } catch (err) {
     if (err instanceof HttpError && err.status !== 502) throw err;
     if (schemaMissing(err)) throw migrationPending();
@@ -1330,13 +1337,14 @@ export async function resetBorrowerDevices(req, clientId) {
   });
   const address = borrower ? await clientEmail(client.id) : '';
   const emailLive = !!(borrower && canEmailNewDevice(req, address));
+  const linkUntil = borrower && !emailLive ? new Date(Date.now() + 24 * 3600 * 1000).toISOString() : null;
   if (borrower) {
     await revokeDevices(borrower.id, nowIso);
     await revokePasskeys(borrower.id, nowIso);
     await invalidateChallenges(borrower.id, nowIso);
     await revokeSessions(borrower.id, nowIso);
     await clearTempPinState(borrower.id, nowIso, {
-      device_reset_until: emailLive ? null : new Date(Date.now() + 24 * 3600 * 1000).toISOString()
+      device_reset_until: linkUntil
     });
   }
   const who = staffIdentity(req);
@@ -1358,7 +1366,9 @@ export async function resetBorrowerDevices(req, clientId) {
   } catch (err) {
     if (!missingTable(err)) throw err;
   }
-  return { ok: true, cleared: !!borrower };
+  return borrower
+    ? { ok: true, cleared: true, link: accountLink(req, borrower.id), linkUntil }
+    : { ok: true, cleared: false };
 }
 
 export async function logoutBorrower(req) {
