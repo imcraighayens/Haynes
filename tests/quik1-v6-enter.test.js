@@ -23,6 +23,9 @@ test('Active Loan shows a card per loan and top-up with real Ledger figures only
   const cards = quik.slice(quik.indexOf('loanCards:hasLoan'), quik.indexOf('quickMicOn') > 0 ? quik.indexOf("Status','Active']])}; })()") : undefined);
   assert.equal(cards.includes('84213'), false, 'no invented loan references on the loan cards');
   assert.match(quik, /if\(s\.bookMode\) return \{lpTitle:kind/);
+  // Next debit on the sheet is the loan's own Ledger due date, never a calculated one.
+  assert.match(quik, /\['Next debit',d\.due\?this\.fmtIso\(d\.due\):'Not scheduled'\]/);
+  assert.match(quik, /due:typeof l\.due_date==='string'\?l\.due_date:''/);
 });
 
 test('referral reward is 2% per approved friend', () => {

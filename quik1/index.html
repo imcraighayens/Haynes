@@ -3616,7 +3616,7 @@ input,button,textarea{font-family:inherit}
     const activeLoan=identified&&owed>0?{
         a:owed, total:owed, term:1, monthly:nextDebit>0?nextDebit:owed,
         draws:loans.filter(l=>num(l.outstanding_principal)>0).map(l=>({
-          a:num(l.principal), total:num(l.outstanding_principal), date:l.taken_at||'', ref:l.ref||'', term:1, rate:0
+          a:num(l.principal), total:num(l.outstanding_principal), date:l.taken_at||'', ref:l.ref||'', term:1, rate:0, due:typeof l.due_date==='string'?l.due_date:'', purpose:typeof l.purpose==='string'?l.purpose:''
         }))
       }:null;
       return {
@@ -5582,7 +5582,7 @@ input,button,textarea{font-family:inherit}
         ...(()=>{ const d=hasLoan&&s.loanPick!=null?draws[s.loanPick]:null; if(!d) return {lpTitle:'',lpRef:'',lpHead:'',lpAmount:'',lpRows:[]};
           const kind=s.loanPick===0?'Loan':'Top-up', rows=v=>v.filter(r=>r[1]!==''&&r[1]!=null).map(([k,v])=>({label:k,value:v}));
           if(s.bookMode) return {lpTitle:kind, lpRef:d.ref||'', lpHead:[kind,d.ref||''].filter(Boolean).join(' · '), lpAmount:this.money(d.total||d.a),
-            lpRows:rows([['Taken',this.q1Date(d.date)],['You borrowed',d.a?this.money(d.a):''],['Still to pay',this.money(d.total||0)],['Next debit',DUE],['Status','Active']])};
+            lpRows:rows([['Taken',this.q1Date(d.date)],['You borrowed',d.a?this.money(d.a):''],['Still to pay',this.money(d.total||0)],['Next debit',d.due?this.fmtIso(d.due):'Not scheduled'],...(d.purpose?[['Purpose',d.purpose]]:[]),['Status','Active']])};
           const t=d.term||lterm||1, pct=((d.rate!=null?d.rate:this.rate())*100).toFixed(0)+'%';
           return {lpTitle:kind, lpRef:d.ref||'', lpHead:[kind,d.ref||''].filter(Boolean).join(' · '), lpAmount:this.money(d.a),
             lpRows:rows([['Taken',this.q1Date(d.date)],['Charge at '+pct,this.money(d.total-d.a)],['Total to repay',this.money(d.total)],
