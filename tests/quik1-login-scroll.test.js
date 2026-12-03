@@ -22,6 +22,10 @@ test('the login column scrolls and keeps the design spacing', () => {
   assert.match(quik, /label:'PIN'/);
   assert.match(quik, /label:'Sign in'/);
   assert.match(quik, /label:'Sign up'/);
+  // Access is the staff-issued link plus a chosen PIN. ID sign-in and public sign-up are off for now.
+  assert.match(quik, /const Q1_ID_SIGNIN=false, Q1_SIGNUP_OPEN=false;/);
+  assert.match(quik, /inviteCode:code, screen:'login', loginMode:'pin', pinPhase:'choose'/);
+  assert.match(quik, /\.filter\(d=>Q1_ID_SIGNIN\|\|d\.k!=='id'\)/);
   assert.match(quik, /Invite code/);
   assert.match(quik, /New 4-number PIN\. Had an older PIN\? Ask EcoLoans staff to reset it\./);
   assert.equal(quik.includes('>Email me a link<'), false);
@@ -144,8 +148,12 @@ test('login controls scroll into view and click at 320x568 and 375x812', { skip,
         assert.equal(signUp.missing, undefined, JSON.stringify(signUp));
         assert.equal(signUp.clickable, true, JSON.stringify(signUp));
         assert.ok(signUp.bottom <= signUp.dockTop + 1, JSON.stringify(signUp));
-        await page.getByRole('button', { name: /New here/ }).click();
-        await pageWaitFor(page, () => /Tell us about you/.test(document.body.innerText), null, { timeoutMs: 8000 });
+        // Sign-up is greyed out for now: the link is marked off and a tap goes nowhere.
+        const signUpLink = page.getByRole('button', { name: /New here/ });
+        assert.equal(await signUpLink.getAttribute('aria-disabled'), 'true');
+        await signUpLink.dispatchEvent('click');
+        await page.waitForTimeout(400);
+        assert.equal(/Tell us about you/.test(await page.evaluate(() => document.body.innerText)), false);
 
         for (const step of [1, 2, 3]) {
           assert.equal(await page.evaluate(showPhase, { screen: 'signup', step }), true);

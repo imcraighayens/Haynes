@@ -17,6 +17,9 @@ import { authIpHash, deviceMatches, tempPinLimiter } from '../../api/_lib/borrow
 import { mintStaffSession, staffCookieHeader, STAFF_COOKIE } from '../../api/_lib/auth.js';
 import { decryptId, idHmac, phoneHmac, luhnOk } from '../../api/_lib/sa-id.js';
 
+// These suites cover ID-number sign-in, which is off unless this flag is on.
+process.env.QUIK1_ID_SIGNIN = '1';
+
 const UNLINKED = "This phone isn't linked yet. Please contact EcoLoans and we'll reset your access.";
 
 const SECRET = 'borrower-session-secret-for-tests-only';
