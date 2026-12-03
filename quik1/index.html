@@ -656,6 +656,7 @@ a{color:#0B0620}a:hover{color:#0B0620}
 @keyframes q-corner{0%,100%{transform:scale(1)}50%{transform:scale(.88)}}
 @keyframes q-draw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
 @keyframes q-bubble{0%{opacity:0;transform:translateY(10px) scale(.85)}100%{opacity:1;transform:none}}
+.q-bank-pop>*{flex-shrink:0}
 @keyframes q-rise{0%{transform:translateY(14px);opacity:0}30%{transform:translateY(0);opacity:1}70%{transform:translateY(0);opacity:1}100%{transform:translateY(-14px);opacity:0}}
 @keyframes q-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @keyframes q-glow{0%,100%{opacity:.85;filter:saturate(1)}50%{opacity:1;filter:saturate(1.35)}}
@@ -776,6 +777,58 @@ input,button,textarea{font-family:inherit}
     </sc-if>
 
     <!-- ── Toast ─────────────────────────────────────────────── -->
+    <sc-if value="{{ bankPopOn }}">
+      <div sc-camel-on-click="{{ onCloseBank }}" style="position:absolute;inset:0;z-index:96;background:rgba(6,7,10,.5);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);display:flex;align-items:center;justify-content:center;padding:22px;animation:q-fade .28s cubic-bezier(.33,1,.68,1) reverse both">
+        <div sc-camel-on-click="{{ stopClick }}" class="q-bank-pop" role="dialog" aria-modal="true" aria-label="Banking with us, coming soon" style="width:100%;max-width:390px;max-height:calc(100% - 44px);overflow-y:auto;scrollbar-width:none;background:var(--q-surface);color:var(--q-ink);border:1px solid rgba(var(--q-fg),.12);border-radius:28px;padding:20px;display:flex;flex-direction:column;gap:16px;box-shadow:0 2px 6px rgba(0,0,0,.18),0 24px 60px -12px rgba(0,0,0,.55),inset 0 1px 0 rgba(var(--q-fg),.08);animation:q-bubble .38s cubic-bezier(.22,1,.36,1) both">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="height:24px;padding:0 10px;border-radius:999px;background:#FDD10D;display:grid;place-items:center;font-size:11px;font-weight:800;letter-spacing:.08em;color:#0B0620">COMING SOON</span>
+            <button sc-camel-on-click="{{ onCloseBank }}" aria-label="Close" style="width:34px;height:34px;border-radius:50%;border:1px solid rgba(var(--q-fg),.2);background:rgba(var(--q-fg),.08);display:grid;place-items:center;cursor:pointer">
+              <svg sc-camel-view-box="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:var(--q-ink);stroke-width:2;stroke-linecap:round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg>
+            </button>
+          </div>
+          <div style="position:relative;height:150px;border-radius:22px;overflow:hidden;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(120% 90% at 0% 0%,rgba(255,255,255,.12) 0%,rgba(255,255,255,0) 50%),linear-gradient(150deg,#2A2F3A 0%,#0B0C10 100%);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 36px -14px rgba(0,0,0,.6);color:#FFFFFF">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <span style="width:34px;height:24px;border-radius:5px;background:linear-gradient(135deg,#E9D9A0 0%,#B89B4A 55%,#E3CF8E 100%)"></span>
+              <img src="assets/quik1-yellow.png" alt="Quik1" style="width:64px;height:auto;display:block">
+            </div>
+            <span style="font-size:17px;letter-spacing:.16em;color:rgba(255,255,255,.85)">•••• •••• •••• 2026</span>
+            <span style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.55)">Quik1 Card · tap to pay</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <span style="font-size:22px;font-weight:600;letter-spacing:-.03em">Banking with us is coming soon</span>
+            <span style="font-size:13.5px;line-height:1.5;color:rgba(var(--q-fg),.6)">A day-to-day account and the Quik1 card, right next to your credit, in one app.</span>
+          </div>
+          <div style="display:flex;flex-direction:column;border-radius:20px;overflow:hidden;border:1px solid rgba(var(--q-fg),.08);background:rgba(var(--q-fg),.04)">
+            <sc-for list="{{ bankFeatures }}" as="b" hint-placeholder-count="4">
+              <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid {{ b.sep }}">
+                <span style="flex:0 0 auto;width:32px;height:32px;border-radius:10px;background:rgba(253,209,13,.16);display:grid;place-items:center">
+                  <svg sc-camel-view-box="0 0 24 24" style="width:17px;height:17px;fill:none;stroke:var(--q-accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="{{ b.icon }}"></path></svg>
+                </span>
+                <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+                  <span style="font-size:14px;font-weight:600">{{ b.title }}</span>
+                  <span style="font-size:12px;line-height:1.35;color:rgba(var(--q-fg),.55)">{{ b.sub }}</span>
+                </span>
+              </div>
+            </sc-for>
+          </div>
+          <button sc-camel-on-click="{{ onBankWaitlist }}" style="width:100%;height:52px;border-radius:999px;border:0;background:{{ bankBtnBg }};cursor:pointer;font-size:15px;font-weight:700;color:{{ bankBtnInk }};transition:background .3s">{{ bankBtnLabel }}</button>
+          <span style="font-size:11px;line-height:1.5;text-align:center;color:rgba(var(--q-fg),.42)">Banking and card services will be provided in partnership with a licensed South African bank. Not yet available.</span>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ showFaceOffer }}">
+      <div class="q-face-offer" style="position:absolute;inset:0;z-index:50;display:grid;place-items:center;padding:0 24px;background:rgba(11,6,32,.32);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)">
+      <div role="dialog" aria-modal="true" aria-labelledby="q-face-title" style="width:100%;max-width:340px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;border:1px solid rgba(255,255,255,.16);border-radius:26px;padding:26px 22px;background:rgba(9,7,18,.9);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);box-shadow:0 22px 54px rgba(0,0,0,.4);animation:q-up .38s cubic-bezier(.33,1,.68,1)">
+        <span aria-hidden="true" style="width:52px;height:52px;border-radius:50%;background:rgba(253,209,13,.16);display:grid;place-items:center">
+          <svg sc-camel-view-box="0 0 24 24" style="width:26px;height:26px;fill:none;stroke:#FDD10D;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16M9 9.4v1.4M15 9.4v1.4M12 9.4v3.4l-1 .6M9.4 15.4a3.8 3.8 0 0 0 5.2 0"></path></svg>
+        </span>
+        <h2 id="q-face-title" style="margin:0;font-size:20px;font-weight:600;letter-spacing:-.02em;color:#FFFFFF">{{ faceOfferHead }}</h2>
+        <p style="margin:0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.75)">{{ faceOfferBody }}</p>
+        <button data-q-face-yes="1" sc-camel-on-click="{{ onEnrolFace }}" style="width:100%;padding:14px;border-radius:999px;border:0;background:#FDD10D;color:#0B0620;font-size:15px;font-weight:700;cursor:pointer">{{ faceOfferCta }}</button>
+        <button data-q-face-no="1" sc-camel-on-click="{{ onDismissFace }}" style="width:100%;min-height:44px;padding:10px;border:0;background:transparent;color:rgba(255,255,255,.65);font-size:14px;font-weight:500;cursor:pointer">Not now</button>
+      </div>
+      </div>
+    </sc-if>
     <sc-if value="{{ showToast }}">
       <div sc-camel-on-click="{{ onCloseToast }}" style="position:absolute;inset:0;z-index:30;display:grid;place-items:center;padding:0 24px;background:rgba(11,6,32,.32);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:{{ modalScrimAnim }}">
       <div style="display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;border:1px solid rgba(255,255,255,.16);border-radius:26px;padding:26px 22px;background:rgba(9,7,18,.9);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);box-shadow:0 22px 54px rgba(0,0,0,.42);animation:{{ modalCardAnim }}">
@@ -1850,9 +1903,9 @@ input,button,textarea{font-family:inherit}
             <sc-if value="{{ showIdEntry }}">
               <label style="display:flex;flex-direction:column;gap:7px">
                 <span style="font-size:13px;color:rgba(255,255,255,.6)">SA ID number</span>
-                <span class="q-pill" style="display:flex;align-items:center;gap:10px;height:60px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid {{ pinIdBd }}">
+                <span class="q-pill" data-q-idpill="1" sc-camel-on-click="{{ onIdTarget }}" style="display:flex;align-items:center;gap:10px;height:60px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid {{ pinIdBd }};cursor:pointer">
                   <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:19px;height:19px;fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M3.5 6.5h17v11h-17zM7 14.5c.4-1.3 1.3-2 2.5-2s2.1.7 2.5 2M9.5 10.6h.01M14.5 10h3.5M14.5 13.5h3.5"></path></svg>
-                  <input data-q-idpin="1" value="{{ liId }}" sc-camel-on-change="{{ onLiId }}" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="13" placeholder="13 digits" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;color:#FFFFFF;font-size:16px;letter-spacing:.06em">
+                  <input data-q-idpin="1" value="{{ liId }}" readonly inputmode="none" tabindex="-1" sc-camel-on-click="{{ onIdTarget }}" autocomplete="off" spellcheck="false" maxlength="13" placeholder="13 digits" style="caret-color:transparent;cursor:pointer;flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;color:#FFFFFF;font-size:16px;letter-spacing:.06em">
                   <sc-if value="{{ pinIdOk }}">
                     <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:18px;height:18px;fill:none;stroke:#3DDC84;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
                   </sc-if>
@@ -1866,9 +1919,9 @@ input,button,textarea{font-family:inherit}
                 <input value="{{ accountRefInput }}" sc-camel-on-change="{{ onAccountRef }}" autocomplete="off" spellcheck="false" placeholder="From your invite" style="height:52px;padding:0 18px;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#FFFFFF;font-size:15px">
               </label>
             </sc-if>
-            <div class="q-cells" style="display:flex;gap:10px">
+            <div class="q-cells" sc-camel-on-click="{{ onPinTarget }}" style="display:flex;gap:10px">
               <sc-for list="{{ otpCells }}" as="cell" hint-placeholder-count="{{ pinCellCount }}">
-                <div style="flex:1;height:60px;border-radius:16px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.18);display:grid;place-items:center;font-size:24px;font-weight:700;color:#FDD10D">{{ cell.char }}</div>
+                <div style="flex:1;height:60px;border-radius:16px;background:rgba(255,255,255,.07);border:1.5px solid {{ cell.bd }};display:grid;place-items:center;font-size:24px;font-weight:700;color:#FDD10D">{{ cell.char }}</div>
               </sc-for>
             </div>
             <div class="q-keys" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
@@ -2036,12 +2089,6 @@ input,button,textarea{font-family:inherit}
           </span>
           </button>
         </div>
-        <sc-if value="{{ showFaceOffer }}">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px">
-            <button sc-camel-on-click="{{ onEnrolFace }}" style="flex:1;height:40px;border-radius:999px;border:1px solid rgba(253,209,13,.55);background:transparent;color:#FDD10D;font-size:13px;font-weight:600;cursor:pointer">Use Face ID next time</button>
-            <button sc-camel-on-click="{{ onDismissFace }}" aria-label="Not now" style="flex:0 0 auto;height:40px;padding:0 12px;border:0;background:transparent;color:rgba(255,255,255,.6);font-size:13px;cursor:pointer">Not now</button>
-          </div>
-        </sc-if>
       </div>
     </sc-if>
 
@@ -2541,6 +2588,7 @@ input,button,textarea{font-family:inherit}
                   <svg sc-camel-view-box="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:{{ a.icon }};stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;animation:{{ a.iconAnim }}"><path d="{{ a.path }}"></path></svg>
                 </span>
                 <sc-if value="{{ a.wideOn }}"><span style="font-size:17px;font-weight:600;letter-spacing:-.01em;color:{{ a.ink }}">{{ a.label }}</span></sc-if>
+                <sc-if value="{{ a.soon }}"><span style="position:absolute;top:-7px;right:-4px;height:18px;padding:0 7px;border-radius:999px;background:#FDD10D;display:grid;place-items:center;font-size:9.5px;font-weight:800;letter-spacing:.06em;color:#0B0620;box-shadow:0 4px 10px rgba(253,209,13,.35)">SOON</span></sc-if>
               </button>
             </sc-for>
           </div>
@@ -3458,10 +3506,10 @@ input,button,textarea{font-family:inherit}
         if(!done.ok) throw new Error('no');
         const credentialId=att.id||att.rawId;
         localStorage.setItem('quik1.webauthn.v1', JSON.stringify({accountRef, credentialId}));
-        this.setState({pinBusy:false, biometricOffer:false});
+        this.setState({pinBusy:false, biometricOffer:false, sentNote:'Saved. Next time, sign in with '+(/iPhone|iPad/.test(navigator.userAgent||'')?'Face ID':'your fingerprint')+'.'});
       }).catch(err=>{
         const msg=err&&String(err.message||'').indexOf('not set up')>=0?'Biometric sign-in is not set up yet. Your PIN still works.':'Face ID was not saved. Your PIN still works.';
-        this.setState({pinBusy:false, biometricOffer:false, pinNote:msg});
+        this.setState({pinBusy:false, biometricOffer:false, sentNote:msg});
       });
     }
     unlockBiometric(){
@@ -4076,7 +4124,7 @@ input,button,textarea{font-family:inherit}
       }
       const ref=st.deviceRef||String(st.accountRefInput||'').trim();
       if(!/^qb_[0-9a-f]{32}$/.test(ref)){
-        if(Q1_ID_PIN||Q1_ID_SIGNIN) this.setState({otp:'', pinPhase:'idpin', pinNote:'Enter your ID number, then your PIN.'});
+        if(Q1_ID_PIN||Q1_ID_SIGNIN) this.setState({otp:'', pinPhase:'idpin',keyTarget:'', pinNote:'Enter your ID number, then your PIN.'});
         else this.setState({otp:'', pinNote:'This phone is not linked yet. Open the invite from your loan officer, or enter the account reference.'});
         return;
       }
@@ -4267,6 +4315,24 @@ input,button,textarea{font-family:inherit}
       return {a,t,interest,total,monthly:total/t};
     }
     _ccEl=React.createRef();
+    keyTarget(st){ if(st.pinPhase!=='idpin') return 'pin'; if(st.keyTarget) return st.keyTarget; return String(st.liId||'').replace(/\D/g,'').length<13?'id':'pin'; }
+    bankWaitSaved(){ try{ return localStorage.getItem('q1BankWait')==='1'; }catch(e){ return false; } }
+    joinBankWaitlist(){
+      const s=this.state;
+      if(s.bankWait||this.bankWaitSaved()) return this.setState({bankPop:false});
+      if(s.guest) return this.setState({bankPop:false,guestGate:'Sign in to join the banking waitlist.'});
+      const text='Please add me to the Quik1 Banking waitlist. This message does not move money.';
+      this.apiFetch('/messages',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','accept':'application/json'},body:JSON.stringify({body:text})})
+        .then(r=>{ if(!r.ok) throw new Error('no'); this.setState({bankWait:true,sentNote:'You are on the Quik1 Banking waitlist. We will let you know the moment it opens.'}); try{localStorage.setItem('q1BankWait','1');}catch(e){} })
+        .catch(()=>this.setState({bankPop:false,sentNote:'Could not join the waitlist. Try again.'}));
+    }
+    shareQuik1(){
+      const url='https://quik1.app/';
+      const text='Quik1: fast credit you can draw from your phone.';
+      if(navigator.share){ navigator.share({title:'Quik1',text,url}).catch(()=>{}); return; }
+      try{ navigator.clipboard.writeText(url); this.setState({sentNote:'Link copied. Share it with a friend.'}); }
+      catch(e){ this.setState({sentNote:'Share quik1.app with a friend.'}); }
+    }
     switchPanel(target,fromMenu){
       if(this.state.dockPeek){ clearTimeout(this._peekT); this.setState({dockPeek:false}); }
       if(this.state.screen===target) return;
@@ -4539,7 +4605,7 @@ input,button,textarea{font-family:inherit}
           v.authDockItems=[
             {k:'face',label:'Face ID',path:'M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16M9 9.4v1.4M15 9.4v1.4M12 9.4v3.4l-1 .6M9.4 15.4a3.8 3.8 0 0 0 5.2 0',go:()=>this.setState({screen:'login',loginMode:'return',otpMode:false,loginIntro:false,smsChallenge:false,pinPhase:'sign',faceFail:false,pinNote:'',idTab:false})},
             {k:'pin',label:'PIN',path:'M6 10.5V8a6 6 0 0 1 12 0v2.5M5 10.5h14v9.5H5zM9 15.2h.01M12 15.2h.01M15 15.2h.01',go:()=>{ this.setState({screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false,smsChallenge:false,idTab:false,pinPhase:this.pinStart(),pinFirst:'',pinNote:''}); }},
-            {k:'id',label:'Sign in',path:'M4.6 6.4h14.8v11.2H4.6zM8.4 11.2a1.6 1.6 0 1 0 0-.01M6.6 15.2a2.2 2.2 0 0 1 3.6 0M13 10h3.6M13 13.2h2.6',go:()=>this.setState(Q1_ID_SIGNIN?{screen:'login',loginMode:'id',otpMode:false,loginIntro:false,liError:'',smsChallenge:false,pinPhase:'sign'}:{screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false,smsChallenge:false,idTab:true,pinPhase:'idpin',pinFirst:'',pinNote:'',liId:''})},
+            {k:'id',label:'Sign in',path:'M4.6 6.4h14.8v11.2H4.6zM8.4 11.2a1.6 1.6 0 1 0 0-.01M6.6 15.2a2.2 2.2 0 0 1 3.6 0M13 10h3.6M13 13.2h2.6',go:()=>this.setState(Q1_ID_SIGNIN?{screen:'login',loginMode:'id',otpMode:false,loginIntro:false,liError:'',smsChallenge:false,pinPhase:'sign'}:{screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false,smsChallenge:false,idTab:true,pinPhase:'idpin',keyTarget:'',pinFirst:'',pinNote:'',liId:''})},
             {k:'signup',label:'Sign up',path:'M10 11a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2ZM3.4 20a6.6 6.6 0 0 1 13.2 0M19 8v6M16 11h6',go:()=>v.onIntroSignup&&v.onIntroSignup()}
           ].filter(d=>d.k!=='id'||Q1_ID_PIN||Q1_ID_SIGNIN).map(d=>{ const off=d.k==='signup'&&!Q1_SIGNUP_OPEN; const act=!off&&act0===d.k; const g0=d.go; return {...d,off,go:()=>{ if(off) return; clearTimeout(this._authT); this.setState({authTap:d.k}); this._authT=setTimeout(()=>this.setState({authTap:null}),1400); if(!act||(d.k==='signup'&&s.screen!=='signup')) g0(); },
             gap:act?'8px':'0px',labelW:act?'90px':'0px',labelO:act?1:0,pad:act?'18px':'13px',
@@ -5271,7 +5337,7 @@ input,button,textarea{font-family:inherit}
         phone:s.phone, phoneError:s.phoneError,
         onPhone:e=>this.setState({phone:e.target.value,phoneError:''}),
         pinCellCount:PIN_LENGTH,
-        otpCells:Array.from({length:PIN_LENGTH},(_,i)=>({char:s.otp[i]||''})),
+        otpCells:Array.from({length:PIN_LENGTH},(_,i)=>({char:s.otp[i]||'',bd:(this.keyTarget(s)==='pin'&&s.pinPhase==='idpin'&&i===s.otp.length)?'rgba(253,209,13,.7)':'rgba(255,255,255,.18)'})),
         keypad:['1','2','3','4','5','6','7','8','9','enter','0','⌫'].map(k=>{
           const isEnter=k==='enter', idOk=s.pinPhase!=='idpin'||String(s.liId||'').replace(/\D/g,'').length===13, ready=isEnter&&s.otp.length===PIN_LENGTH&&idOk&&!s.pinBusy;
           const submit=()=>{ const pin=this.state.otp; if(pin.length!==PIN_LENGTH||this.state.pinBusy) return;
@@ -5285,8 +5351,15 @@ input,button,textarea{font-family:inherit}
             size:isEnter?'15px':'19px', weight:isEnter?'600':'500', cursor:isEnter&&!ready?'default':'pointer',
             onClick:()=>{
               if(isEnter) return submit();
-              if(k==='⌫') return this.setState(st=>({otp:st.otp.slice(0,-1)}));
-              this.setState(st=>({otp:(st.otp+k).slice(0,PIN_LENGTH)}));
+              if(k==='⌫') return this.setState(st=>{
+                if(this.keyTarget(st)==='id') return {liId:String(st.liId||'').slice(0,-1),pinNote:''};
+                if(st.pinPhase==='idpin'&&!st.otp) return {keyTarget:'id',liId:String(st.liId||'').slice(0,-1),pinNote:''};
+                return {otp:st.otp.slice(0,-1)};
+              });
+              this.setState(st=>{
+                if(this.keyTarget(st)==='id'){ const id=(String(st.liId||'').replace(/\D/g,'')+k).slice(0,13); return id.length===13?{liId:id,keyTarget:'pin',pinNote:''}:{liId:id,pinNote:''}; }
+                return {otp:(st.otp+k).slice(0,PIN_LENGTH)};
+              });
             }
           };
         }),
@@ -5713,34 +5786,27 @@ input,button,textarea{font-family:inherit}
           const debitDays=this.debitWhenLabel();
           const dueSide=this.debitSideLabel();
           const name=(s.profile&&s.profile.name)||(s.bookMode?'Not linked':'');
+          const owingAmt=owedW, canTopUp=avW>0&&!wLocked, showOwing=hasLoan&&avW<=0;
           const cards=[
-            {k:'debit',tabLabel:'Next debit',tabValue:debitDays,line:name,big:!hasLoan?'R 0':s.hideAmounts?'R ••••':this.money(L.monthly||L.total),
-              side:dueSide,pct:growthPctVal,note:tierNoteVal,act:()=>hasLoan?this.setState({loanSheet:true}):nav.amount()},
-            {k:'available',tabLabel:'You owe',tabValue:s.hideAmounts?'R ••••':this.money(owedW),line:'Owed to Quik1',big:s.hideAmounts?'R ••••':this.money(owedW),
-              side:hasLoan?(dueSide==='—'?'No date on file':'Due '+dueSide):'Nothing owed',pct:owedPct,note:hasLoan?'Left to repay.':'Nothing owed.',act:()=>hasLoan?this.setState({loanSheet:true}):nav.amount()}
+            {k:'debit',tabLabel:'Next debit',tabValue:hasLoan?debitDays:'None due',line:name||'Next instalment',big:'',
+              side:hasLoan?(dueSide==='—'?'No date on file':dueSide):'No debit due',pct:growthPctVal,note:tierNoteVal,act:()=>hasLoan?nav.schedule():nav.amount()},
+            {k:'available',tabLabel:'Available',tabValue:s.hideAmounts?'R ••••':this.money(avW),line:showOwing?'Balance owing '+(s.hideAmounts?'R ••••':this.money(owingAmt)):'Credit limit '+(s.hideAmounts?'R ••••':this.money(bookLim)),big:'',
+              side:showOwing?blockLong:avPct+'% free',pct:avPct,note:canTopUp?'Tap Top up to draw more on your limit.':(hasLoan?blockLong:'Apply to open your facility.'),act:()=>nav.amount()}
           ];
-          cards.forEach(c=>{ if(s.hideAmounts){ c.cents=''; return; } const amt=c.k==='debit'?(hasLoan?(L.monthly||L.total):0):owedW; const p=this.moneyParts(amt); c.big=p[0]; c.cents=p[1]; });
+          cards.forEach(c=>{ if(s.hideAmounts){ c.big='R ••••'; c.cents=''; return; } const amt=c.k==='debit'?(hasLoan?(L.monthly||L.total||0):0):avW; const p=this.moneyParts(amt); c.big=p[0]; c.cents=p[1]; });
           return cards.map(c=>{ const f=c.k===front;
-            const base=c.k==='debit'?['#454B57','#2A2E37','rgba(253,209,13,.16)']:['#F4F5F8','#C9CFDA','rgba(255,255,255,.6)'];
-            const Y=c.k==='debit', D=!Y&&lightPal;
-            if(D) return {...c,z:f?2:1,top:f?'50px':'0px',tf:f?'none':'scale(.96)',
-              bg:f?'radial-gradient(120% 90% at 0% 0%,rgba(255,255,255,.10) 0%,rgba(255,255,255,0) 50%),linear-gradient(155deg,#3E4552 0%,#1C2029 100%)':'linear-gradient(180deg,#30353F 0%,#272B33 100%)',
-              ink:'#FFFFFF',mute:'rgba(255,255,255,.62)',emboss:'0 1px 0 rgba(0,0,0,.35)',bigInk:'#FFFFFF',bigShadow:'0 1px 0 rgba(0,0,0,.35)',
-              track:'rgba(255,255,255,.12)',barFill:'#FDD10D',isDebit:false,isAvail:true,
-              edge:f?'rgba(255,255,255,.12)':'rgba(255,255,255,.06)',chipW:f?'30px':'0px',chipM:f?'0px':'-10px',glow:f?'rgba(120,170,255,.14)':'rgba(0,0,0,0)',sheenX:f?'60%':'-60%',
-              shadow:f?'0 22px 40px -12px rgba(11,6,32,.45),inset 0 1px 0 rgba(255,255,255,.14)':'inset 0 1px 0 rgba(255,255,255,.06)',bodyOn:f?1:0,bodyY:f?'0px':'8px',
-              badgeBg:f?'rgba(253,209,13,.16)':'transparent',badgeInk:f?'#FDD10D':'#FFFFFF',availDark:true,availLight:false,
-              aria:f?c.tabLabel:'Show '+c.tabLabel,go:f?c.act:()=>this.setState({credFront:c.k})};
-            return {...c,availDark:false,availLight:!Y,z:f?2:1,top:f?'50px':'0px',tf:f?'none':'scale(.96)',
+            const base=c.k==='debit'?['#454B57','#2A2E37','rgba(253,209,13,.16)']:['#3E4552','#252A33','rgba(120,170,255,.14)'];
+            const Y=c.k==='debit';
+            return {...c,availDark:!Y,availLight:false,z:f?2:1,top:f?'50px':'0px',tf:f?'none':'scale(.96)',
               bg:Y?(f?'radial-gradient(120% 90% at 0% 0%,rgba(255,255,255,.45) 0%,rgba(255,255,255,0) 50%),linear-gradient(150deg,#FFE766 0%,#FDD10D 45%,#E8A800 100%)':'linear-gradient(180deg,#C9A50A 0%,#A88806 100%)')
-                :(f?('radial-gradient(120% 90% at 0% 0%,rgba(255,255,255,.9) 0%,rgba(255,255,255,0) 55%),linear-gradient(155deg,'+base[0]+' 0%,'+base[1]+' 100%)'):'linear-gradient(180deg,#D9DDE5 0%,#BFC5D0 100%)'),
-              ink:'#0B0620', mute:'rgba(11,6,32,.62)',
-              emboss:'0 1px 0 rgba(255,255,255,.5)', bigInk:'#0B0620', bigShadow:'0 1px 0 rgba(255,255,255,.55)',
-              track:'rgba(11,6,32,.14)', barFill:Y?'#0B0620':'#0000FE',
+                :(f?('radial-gradient(120% 90% at 0% 0%,rgba(255,255,255,.10) 0%,rgba(255,255,255,0) 50%),linear-gradient(155deg,'+base[0]+' 0%,'+base[1]+' 100%)'):'linear-gradient(180deg,#30353F 0%,#272B33 100%)'),
+              ink:Y?'#0B0620':'#FFFFFF', mute:Y?'rgba(11,6,32,.66)':'rgba(255,255,255,.62)',
+              emboss:Y?'0 1px 0 rgba(255,255,255,.45)':'0 1px 0 rgba(0,0,0,.35)', bigInk:Y?'#0B0620':'#FFFFFF', bigShadow:Y?'0 1px 0 rgba(255,255,255,.5)':'0 1px 0 rgba(0,0,0,.35)',
+              track:Y?'rgba(11,6,32,.14)':'rgba(255,255,255,.10)', barFill:Y?'#0B0620':'#FDD10D',
               isDebit:Y, isAvail:!Y,
-              edge:Y?'rgba(255,255,255,.35)':'rgba(255,255,255,.55)', chipW:f?'30px':'0px', chipM:f?'0px':'-10px', glow:Y?'rgba(255,255,255,.25)':(f?base[2]:'rgba(0,0,0,0)'), sheenX:f?'60%':'-60%',
+              edge:Y?'rgba(255,255,255,.35)':(f?'rgba(255,255,255,.12)':'rgba(255,255,255,.06)'), chipW:f?'30px':'0px', chipM:f?'0px':'-10px', glow:Y?'rgba(255,255,255,.25)':(f?base[2]:'rgba(0,0,0,0)'), sheenX:f?'60%':'-60%',
               shadow:f?'0 22px 40px -12px rgba(0,0,0,.6),0 -6px 20px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.14)':'inset 0 1px 0 rgba(255,255,255,.06)',bodyOn:f?1:0,bodyY:f?'0px':'8px',
-              badgeBg:f?'#0B0620':'transparent',badgeInk:f?'#FDD10D':'#0B0620',
+              badgeBg:Y?(f?'#0B0620':'transparent'):(f?'rgba(253,209,13,.14)':'transparent'),badgeInk:Y?(f?'#FDD10D':'#0B0620'):(f?'#FDD10D':'#FFFFFF'),
               aria:f?c.tabLabel:'Show '+c.tabLabel,
               go:f?c.act:()=>this.setState({credFront:c.k})}; });
         })(),
@@ -5753,14 +5819,15 @@ input,button,textarea{font-family:inherit}
         themeIcon:lightHome?'M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2Z':'M12 16.2a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4ZM12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4',
         onToggleTheme:()=>this.setState(st=>({homeLight:!(st.homeLight ?? (this.props.whiteBackground ?? false))})),
         homeActions:[
-          {label:wLocked?'Borrow locked':'Borrow',locked:wLocked,path:wLocked?'M7 10.6V8a5 5 0 0 1 10 0v2.6M5.6 10.6h12.8v9H5.6z':'M12 15V4.6M7.8 8.8 12 4.6l4.2 4.2M4.6 14.4v3.4a1.8 1.8 0 0 0 1.8 1.8h11.2a1.8 1.8 0 0 0 1.8-1.8v-3.4',sub:wLocked?'Unlocks after your repayment':('Up to '+(s.hideAmounts?'R ••••':this.money(this.headroom({...s,withdrawMode:true})))),go:()=>{ if(wLocked) return this.setState({sentNote:'Borrow unlocks once we confirm your repayment.'}); this.setState({topUpMode:hasLoan,withdrawMode:true}); nav.amount(); },on:!wLocked,wide:true},
-          {label:'History',path:'M3.6 12h3.6l2.4-5.4 3 10.8 2.4-5.4h5.4',go:()=>this.switchPanel('activity',false)}
-        ].map(a=>({...a,justify:a.wide?'flex-start':'center',padX:a.wide?'12px':'0',iconAnim:'none',span:a.wide?'span 3':'auto',wideOn:!!a.wide,sub:a.sub||'',enter:()=>{},leave:()=>{},bg:a.on?'linear-gradient(180deg,#FFE04A 0%,#FDD10D 100%)':(lightPal?'linear-gradient(180deg,#2E333D 0%,#1C2029 100%)':'linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.035) 100%)'),border:a.on?'#FDD10D':(lightPal?'#1C2029':'rgba(255,255,255,.08)'),shadow:a.on?'0 12px 28px rgba(253,209,13,.22),inset 0 1px 0 rgba(255,255,255,.5)':'inset 0 1px 0 rgba(255,255,255,.08)',chip:a.on?'#0B0620':'rgba(255,255,255,.08)',icon:a.on?'#FDD10D':'#FFFFFF',ink:a.on?'#0B0620':'rgba(255,255,255,.9)'})),
+          {label:wLocked?'Withdraw locked':'Withdraw',locked:wLocked,path:wLocked?'M7 10.6V8a5 5 0 0 1 10 0v2.6M5.6 10.6h12.8v9H5.6z':['M12 19V5M6.6 10.4 12 5l5.4 5.4','M4 7.4h13a1.4 1.4 0 0 1 1.4 1.4v5.4a1.4 1.4 0 0 1-1.4 1.4H4a1.4 1.4 0 0 1-1.4-1.4V8.8A1.4 1.4 0 0 1 4 7.4ZM10.5 13.4a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8ZM6 18.2h13.2a1.4 1.4 0 0 0 1.4-1.4v-5.6','M12 9.4c3.4 0 6.2-1.1 6.2-2.5S15.4 4.4 12 4.4 5.8 5.5 5.8 6.9 8.6 9.4 12 9.4ZM5.8 6.9v4.6c0 1.4 2.8 2.5 6.2 2.5s6.2-1.1 6.2-2.5V6.9M5.8 11.5v4.6c0 1.4 2.8 2.5 6.2 2.5s6.2-1.1 6.2-2.5v-4.6','M4.6 7.4h12.8a2 2 0 0 1 2 2v6.4a2 2 0 0 1-2 2H4.6a1.4 1.4 0 0 1-1.4-1.4V8.8a1.4 1.4 0 0 1 1.4-1.4ZM3.6 8.2 15 5.2l.9 2.2M15.4 12.6h1.8','M4.2 16.6 9 11.4l3.4 2.8 6.4-6.6M14.6 7.6h4.4v4.2','M12 20.4a8.4 8.4 0 1 0 0-16.8 8.4 8.4 0 0 0 0 16.8ZM9 16V8.4h2.6a2.4 2.4 0 0 1 0 4.8H9M11.6 13.2 14.8 16'][(s.menuIcon||0)%6],sub:'',go:()=>{ if(wLocked) return this.setState({sentNote:'Withdraw unlocks once we confirm your repayment.'}); this.setState({topUpMode:hasLoan,withdrawMode:true}); nav.amount(); },on:!wLocked,wide:true},
+          {label:'Top up',path:'M12 5v14M5 12h14',go:()=>{ if(wLocked) return this.setState({sentNote:'Top up unlocks once we confirm your repayment.'}); this.setState({topUpMode:true,withdrawMode:true}); nav.amount(); }}
+        ].map(a=>({...a,justify:a.wide?'flex-start':'center',padX:a.wide?'12px':'0',iconAnim:(a.wide&&!a.locked)?'q-rise 1.8s cubic-bezier(.4,0,.2,1) infinite':'none',span:a.wide?'span 3':'auto',wideOn:!!a.wide,sub:a.sub||'',enter:()=>{},leave:()=>{},bg:a.on?'linear-gradient(180deg,#FFE04A 0%,#FDD10D 100%)':(lightPal?'linear-gradient(180deg,#2E333D 0%,#1C2029 100%)':'linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.035) 100%)'),border:a.on?'#FDD10D':(lightPal?'#1C2029':'rgba(255,255,255,.08)'),shadow:a.on?'0 12px 28px rgba(253,209,13,.22),inset 0 1px 0 rgba(255,255,255,.5)':'inset 0 1px 0 rgba(255,255,255,.08)',chip:a.on?'#0B0620':'rgba(255,255,255,.08)',icon:a.on?'#FDD10D':'#FFFFFF',ink:a.on?'#0B0620':'rgba(255,255,255,.9)'})),
         homeActions2:[
           {label:'Repay',path:'M12 5v14M6.6 13.6 12 19l5.4-5.4',go:()=>nav.schedule()},
-          {label:'Contracts',path:'M5.4 7.2h13.2a1.6 1.6 0 0 1 1.6 1.6v7.4a1.6 1.6 0 0 1-1.6 1.6H5.4a1.6 1.6 0 0 1-1.6-1.6V8.8a1.6 1.6 0 0 1 1.6-1.6ZM12 14.4a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8Z',go:()=>this.switchPanel('loan',false)},
+          {label:'Banking with us',soon:true,path:'M4.6 6.4h14.8a1.8 1.8 0 0 1 1.8 1.8v8.6a1.8 1.8 0 0 1-1.8 1.8H4.6a1.8 1.8 0 0 1-1.8-1.8V8.2a1.8 1.8 0 0 1 1.8-1.8ZM2.8 10.2h18.4M6.4 14.6h3.2M15.6 13.6a2 2 0 0 1 0 2.8M17.4 12.4a3.8 3.8 0 0 1 0 5.2',go:()=>this.setState({bankPop:true})},
           {label:'Statement',path:'M7 3.6h7l4 4V20.4H7ZM14 3.6v4h4M10 12h5M10 15.4h3.4',go:()=>this.switchPanel('statements',false)},
-        ].map(a=>({...a,justify:a.wide?'flex-start':'center',padX:a.wide?'12px':'0',iconAnim:a.wide?'q-rise 1.8s cubic-bezier(.4,0,.2,1) infinite':'none',span:a.wide?'span 3':'auto',wideOn:!!a.wide,tipOn:(s.tileHover===a.label&&!a.wide)?1:0,tipY:s.tileHover===a.label?'0px':'4px',enter:()=>this.setState({tileHover:a.label}),leave:()=>this.setState(st=>st.tileHover===a.label?{tileHover:''}:null),bg:a.on?'linear-gradient(180deg,#FFE04A 0%,#FDD10D 100%)':(lightPal?'linear-gradient(180deg,#2E333D 0%,#1C2029 100%)':'linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.035) 100%)'),border:a.on?'#FDD10D':(lightPal?'#1C2029':'rgba(255,255,255,.08)'),shadow:a.on?'0 12px 28px rgba(253,209,13,.22),inset 0 1px 0 rgba(255,255,255,.5)':'inset 0 1px 0 rgba(255,255,255,.08)',chip:a.on?'#0B0620':'rgba(255,255,255,.08)',icon:a.on?'#FDD10D':'#FFFFFF',ink:a.on?'#0B0620':'rgba(255,255,255,.9)'})).map(a=>({...a,bg:lightPal?'linear-gradient(180deg,#3A3F4A 0%,#2A2E37 100%)':'linear-gradient(180deg,#3A3F4A 0%,#2B2F38 100%)',border:'rgba(255,255,255,.10)',chip:'rgba(255,255,255,.12)',shadow:'0 8px 18px -8px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.10)'})),
+          {label:'Share',path:'M8.6 13.4l6.8 3.9M15.4 6.7l-6.8 3.9M18 8a2.4 2.4 0 1 0 0-4.8A2.4 2.4 0 0 0 18 8ZM6 14.4a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8ZM18 20.8a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8Z',go:()=>this.shareQuik1()}
+        ].map(a=>({...a,justify:a.wide?'flex-start':'center',padX:a.wide?'12px':'0',iconAnim:a.wide?'q-rise 1.8s cubic-bezier(.4,0,.2,1) infinite':'none',span:a.wide?'span 3':'auto',wideOn:!!a.wide,tipOn:(s.tileHover===a.label&&!a.wide)?1:0,tipY:s.tileHover===a.label?'0px':'4px',enter:()=>this.setState({tileHover:a.label}),leave:()=>this.setState(st=>st.tileHover===a.label?{tileHover:''}:null),bg:a.on?'linear-gradient(180deg,#FFE04A 0%,#FDD10D 100%)':(lightPal?'linear-gradient(180deg,#2E333D 0%,#1C2029 100%)':'linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.035) 100%)'),border:a.on?'#FDD10D':(lightPal?'#1C2029':'rgba(255,255,255,.08)'),shadow:a.on?'0 12px 28px rgba(253,209,13,.22),inset 0 1px 0 rgba(255,255,255,.5)':'inset 0 1px 0 rgba(255,255,255,.08)',chip:a.on?'#0B0620':'rgba(255,255,255,.08)',icon:a.on?'#FDD10D':'#FFFFFF',ink:a.on?'#0B0620':'rgba(255,255,255,.9)'})).map(a=>({...a,bg:lightPal?'linear-gradient(180deg,#3A3F4A 0%,#2A2E37 100%)':'linear-gradient(180deg,#3A3F4A 0%,#2B2F38 100%)',border:'rgba(255,255,255,.10)',chip:'rgba(255,255,255,.12)',shadow:'0 8px 18px -8px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.10)'})).map(a=>a.soon?{...a,bg:'radial-gradient(130% 90% at 0% 0%,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 42%),linear-gradient(160deg,#5BEA9E 0%,#2EC872 48%,#178A4B 100%)',border:'transparent',shadow:'0 12px 26px -8px rgba(46,200,114,.55),inset 0 1.5px 0 rgba(255,255,255,.65),inset 0 -3px 8px rgba(10,80,40,.35)',chip:'rgba(255,255,255,.28)',icon:'#FFFFFF',ink:'#FFFFFF'}:a),
         dockOn:(s.quickOpen||s.aiOpen)?0:1, dockPe:(s.quickOpen||s.aiOpen)?'none':'auto',
         dockItems:[
           {k:'home',label:'Home',path:'M4.6 10.4 12 4.4l7.4 6V19a1.4 1.4 0 0 1-1.4 1.4H6A1.4 1.4 0 0 1 4.6 19Z',go:()=>{ const g=!!s.gridOpen; this.setState({gridOpen:false,menuOpen:false}); if(s.screen==='home'&&!SHEETS.includes(s.screen)) return; if(SHEETS.includes(s.screen)) return this.dismiss('panel',{screen:'home',menuOpen:false,panelPhase:''}); this.go('home'); }},
@@ -6262,12 +6329,14 @@ input,button,textarea{font-family:inherit}
         pinNoteTop:s.pinPhase==='idpin'?'':(s.pinNote||''),
         pinIdOk:/^\d{13}$/.test(s.liId||''),
         pinIdErr:s.pinPhase==='idpin'?(s.pinNote||''):'',
-        pinIdBd:(s.pinPhase==='idpin'&&s.pinNote)?'rgba(255,138,122,.6)':(/^\d{13}$/.test(s.liId||'')?'rgba(61,220,132,.55)':'rgba(255,255,255,.12)'),
+        pinIdBd:(s.pinPhase==='idpin'&&s.pinNote)?'rgba(255,138,122,.6)':(this.keyTarget(s)==='id'?'rgba(253,209,13,.7)':(/^\d{13}$/.test(s.liId||'')?'rgba(61,220,132,.55)':'rgba(255,255,255,.12)')),
+        onIdTarget:()=>this.setState({keyTarget:'id',pinNote:''}),
+        onPinTarget:()=>this.setState({keyTarget:'pin'}),
         pinNoteOn:!!s.pinNote&&s.pinPhase!=='email'&&s.pinPhase!=='staff',
         showPinBack:s.screen==='login'&&(s.pinPhase==='staff'||s.pinPhase==='unlinked'||(s.pinPhase==='idpin'&&this.pinStart(s)!=='idpin')),
         showUseId:false,
         showIdEntry:s.screen==='login'&&s.pinPhase==='idpin',
-        onUseId:()=>Q1_ID_SIGNIN&&this.setState({screen:'login',pinPhase:'idpin',otp:'',pinNote:'',liId:'',loginIntro:false}),
+        onUseId:()=>Q1_ID_SIGNIN&&this.setState({screen:'login',pinPhase:'idpin',keyTarget:'',otp:'',pinNote:'',liId:'',loginIntro:false}),
         signEmail:s.signEmail||'',
         onSignEmail:e=>this.setState({signEmail:String(e.target.value||'').slice(0,160), pinNote:''}),
         showMethods:false,
@@ -6286,7 +6355,23 @@ input,button,textarea{font-family:inherit}
         guestGate:s.guestGate||'',
         onGuestSignIn:()=>this.leaveGuest(),
         onGuestDismiss:()=>this.setState({guestGate:''}),
+        bankPopOn:!!s.bankPop,
+        onCloseBank:()=>this.setState({bankPop:false}),
+        bankBtnLabel:(s.bankWait||this.bankWaitSaved())?'You are on the waitlist':'Join the waitlist',
+        bankBtnBg:(s.bankWait||this.bankWaitSaved())?'rgba(var(--q-fg),.10)':'#FDD10D', bankBtnInk:(s.bankWait||this.bankWaitSaved())?'var(--q-ink)':'#0B0620',
+        onBankWaitlist:()=>this.joinBankWaitlist(),
+        bankFeatures:[
+          ['Everyday account','Get paid into Quik1 and see your money and credit together','M3.8 7.4h16.4v10.2a1.4 1.4 0 0 1-1.4 1.4H5.2a1.4 1.4 0 0 1-1.4-1.4ZM3.8 11h16.4M7.4 15h3'],
+          ['Quik1 card','Tap to pay in store and shop online','M6.4 4.6h11.2a1.6 1.6 0 0 1 1.6 1.6v11.6a1.6 1.6 0 0 1-1.6 1.6H6.4a1.6 1.6 0 0 1-1.6-1.6V6.2a1.6 1.6 0 0 1 1.6-1.6ZM8 8.2h3.6v3H8ZM14 9.4a3 3 0 0 1 0 4.2M15.8 8a5 5 0 0 1 0 7'],
+          ['Send and pay','Pay anyone, buy airtime, data and electricity','M5 12h13M12.5 5.5 19 12l-6.5 6.5'],
+          ['Instant payouts','Loan draws land in your Quik1 account in seconds','M13 3.6 5.4 13.4h6l-1 7 7.6-9.8h-6Z']
+        ].map(([title,sub,icon],i)=>({title,sub,icon,sep:i===0?'transparent':'rgba(var(--q-fg),.07)'})),
+        termsPopOn:!!s.termsPop,
         showFaceOffer:!!s.biometricOffer&&!s.guest&&!!s.platformAuth&&!!s.biometricLive,
+        ...(()=>{ const ios=/iPhone|iPad/.test((typeof navigator!=='undefined'&&navigator.userAgent)||''); const w=ios?'Face ID':'fingerprint';
+          return {faceOfferHead:ios?'Use Face ID next time?':'Use your fingerprint next time?',
+            faceOfferBody:'Sign in with '+w+' instead of typing your ID number and PIN. Your PIN still works.',
+            faceOfferCta:s.pinBusy?'Setting it up…':(ios?'Use Face ID':'Use fingerprint')}; })(),
         onEnrolFace:()=>this.enrolBiometric(),
         onDismissFace:()=>this.setState({biometricOffer:false}),
         showAccountRef:false,

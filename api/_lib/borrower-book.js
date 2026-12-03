@@ -8,6 +8,7 @@ import { consoleApplicationId, consoleSourceLabel, inboxSourceFilter, isInboxSou
 import { accountFromLoans, statementsFromLoans, publicProfile, unidentified } from './quik1-book.js';
 import { readSession } from './quik1-session.js';
 import { maskForBorrower } from './sa-id.js';
+import { logClientEvent, CLIENT_EVENT } from './activity.js';
 import { decodeDocument, uploadPrivate, signPrivate } from './storage.js';
 
 export const LOAN_COLS = 'id,ref,client_id,principal,status,schedule,instalment_amount,collection_fee,instalments_paid,paid_dates,purpose,issued_on,deleted_at';
@@ -228,6 +229,7 @@ export async function createWithdrawal(req, body) {
     meta: { kind: 'withdrawal', client: 'quik1', submittedAt: Date.now() }
   };
   await insert('applications', [row], { returning: false });
+  await logClientEvent({ type: CLIENT_EVENT.draw, client, amount, ref: row.ref, comment: purpose });
   return { id, ref: row.ref, status: 'new', amount, purpose };
 }
 
