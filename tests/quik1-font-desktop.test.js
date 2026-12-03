@@ -21,3 +21,7 @@ test('desktop shows the app for preview; only a sideways phone gets the guard', 
   assert.equal(/html\.q-desktop #q-guard,/.test(quik), false);
   assert.match(quik, /document\.addEventListener\('keydown'/);
 });
+
+test('a focused button keeps its own Enter on desktop', () => {
+  assert.match(quik, /if \(e\.key === 'Enter' && a && \(a\.tagName === 'BUTTON' \|\| a\.tagName === 'A' \|\| a\.getAttribute\('role'\) === 'button'\)\) return;/);
+});

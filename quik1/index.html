@@ -388,6 +388,8 @@ document.addEventListener('keydown', function (e) {
   if (!pad || !pad.getBoundingClientRect().width) return;
   var a = document.activeElement;
   if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && !a.readOnly) return;
+  // A focused button or link keeps its own Enter: only an unfocused pad submits.
+  if (e.key === 'Enter' && a && (a.tagName === 'BUTTON' || a.tagName === 'A' || a.getAttribute('role') === 'button')) return;
   var btn = null;
   if (/^[0-9]$/.test(e.key)) btn = [].find.call(pad.querySelectorAll('button'), function (b) { return b.textContent.trim() === e.key; });
   else if (e.key === 'Backspace') btn = pad.querySelector('button[aria-label="Delete"]');
