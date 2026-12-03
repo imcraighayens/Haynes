@@ -13,6 +13,7 @@ import { requireBorrower } from './borrower-book.js';
 import { startBorrowerSession, guardAuth } from './borrower.js';
 import { readKnownDevice, readSession } from './quik1-session.js';
 import { b64urlEncode } from './webauthn.js';
+import { logClientEvent, CLIENT_EVENT } from './activity.js';
 
 const CRED_ID = /^[A-Za-z0-9_-]{16,256}$/;
 const CHALLENGE_MS = 2 * 60 * 1000;
@@ -264,6 +265,7 @@ export async function registerCredential(req, body) {
       throw err;
     }
   }
+  await logClientEvent({ type: CLIENT_EVENT.faceOn, borrowerId: borrower.id, comment: 'Turned on Face ID or fingerprint sign-in on this phone' });
   return { ok: true };
 }
 

@@ -776,6 +776,19 @@ input,button,textarea{font-family:inherit}
     </sc-if>
 
     <!-- ── Toast ─────────────────────────────────────────────── -->
+    <sc-if value="{{ showFaceOffer }}">
+      <div class="q-face-offer" style="position:absolute;inset:0;z-index:50;display:grid;place-items:center;padding:0 24px;background:rgba(11,6,32,.32);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)">
+      <div role="dialog" aria-modal="true" aria-labelledby="q-face-title" style="width:100%;max-width:340px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;border:1px solid rgba(255,255,255,.16);border-radius:26px;padding:26px 22px;background:rgba(9,7,18,.9);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);box-shadow:0 22px 54px rgba(0,0,0,.4);animation:q-up .38s cubic-bezier(.33,1,.68,1)">
+        <span aria-hidden="true" style="width:52px;height:52px;border-radius:50%;background:rgba(253,209,13,.16);display:grid;place-items:center">
+          <svg sc-camel-view-box="0 0 24 24" style="width:26px;height:26px;fill:none;stroke:#FDD10D;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16M9 9.4v1.4M15 9.4v1.4M12 9.4v3.4l-1 .6M9.4 15.4a3.8 3.8 0 0 0 5.2 0"></path></svg>
+        </span>
+        <h2 id="q-face-title" style="margin:0;font-size:20px;font-weight:600;letter-spacing:-.02em;color:#FFFFFF">{{ faceOfferHead }}</h2>
+        <p style="margin:0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.75)">{{ faceOfferBody }}</p>
+        <button data-q-face-yes="1" sc-camel-on-click="{{ onEnrolFace }}" style="width:100%;padding:14px;border-radius:999px;border:0;background:#FDD10D;color:#0B0620;font-size:15px;font-weight:700;cursor:pointer">{{ faceOfferCta }}</button>
+        <button data-q-face-no="1" sc-camel-on-click="{{ onDismissFace }}" style="width:100%;min-height:44px;padding:10px;border:0;background:transparent;color:rgba(255,255,255,.65);font-size:14px;font-weight:500;cursor:pointer">Not now</button>
+      </div>
+      </div>
+    </sc-if>
     <sc-if value="{{ showToast }}">
       <div sc-camel-on-click="{{ onCloseToast }}" style="position:absolute;inset:0;z-index:30;display:grid;place-items:center;padding:0 24px;background:rgba(11,6,32,.32);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:{{ modalScrimAnim }}">
       <div style="display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;border:1px solid rgba(255,255,255,.16);border-radius:26px;padding:26px 22px;background:rgba(9,7,18,.9);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);box-shadow:0 22px 54px rgba(0,0,0,.42);animation:{{ modalCardAnim }}">
@@ -2036,12 +2049,6 @@ input,button,textarea{font-family:inherit}
           </span>
           </button>
         </div>
-        <sc-if value="{{ showFaceOffer }}">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px">
-            <button sc-camel-on-click="{{ onEnrolFace }}" style="flex:1;height:40px;border-radius:999px;border:1px solid rgba(253,209,13,.55);background:transparent;color:#FDD10D;font-size:13px;font-weight:600;cursor:pointer">Use Face ID next time</button>
-            <button sc-camel-on-click="{{ onDismissFace }}" aria-label="Not now" style="flex:0 0 auto;height:40px;padding:0 12px;border:0;background:transparent;color:rgba(255,255,255,.6);font-size:13px;cursor:pointer">Not now</button>
-          </div>
-        </sc-if>
       </div>
     </sc-if>
 
@@ -3458,10 +3465,10 @@ input,button,textarea{font-family:inherit}
         if(!done.ok) throw new Error('no');
         const credentialId=att.id||att.rawId;
         localStorage.setItem('quik1.webauthn.v1', JSON.stringify({accountRef, credentialId}));
-        this.setState({pinBusy:false, biometricOffer:false});
+        this.setState({pinBusy:false, biometricOffer:false, sentNote:'Saved. Next time, sign in with '+(/iPhone|iPad/.test(navigator.userAgent||'')?'Face ID':'your fingerprint')+'.'});
       }).catch(err=>{
         const msg=err&&String(err.message||'').indexOf('not set up')>=0?'Biometric sign-in is not set up yet. Your PIN still works.':'Face ID was not saved. Your PIN still works.';
-        this.setState({pinBusy:false, biometricOffer:false, pinNote:msg});
+        this.setState({pinBusy:false, biometricOffer:false, sentNote:msg});
       });
     }
     unlockBiometric(){
@@ -6287,6 +6294,10 @@ input,button,textarea{font-family:inherit}
         onGuestSignIn:()=>this.leaveGuest(),
         onGuestDismiss:()=>this.setState({guestGate:''}),
         showFaceOffer:!!s.biometricOffer&&!s.guest&&!!s.platformAuth&&!!s.biometricLive,
+        ...(()=>{ const ios=/iPhone|iPad/.test((typeof navigator!=='undefined'&&navigator.userAgent)||''); const w=ios?'Face ID':'fingerprint';
+          return {faceOfferHead:ios?'Use Face ID next time?':'Use your fingerprint next time?',
+            faceOfferBody:'Sign in with '+w+' instead of typing your ID number and PIN. Your PIN still works.',
+            faceOfferCta:s.pinBusy?'Setting it up…':(ios?'Use Face ID':'Use fingerprint')}; })(),
         onEnrolFace:()=>this.enrolBiometric(),
         onDismissFace:()=>this.setState({biometricOffer:false}),
         showAccountRef:false,

@@ -13,6 +13,7 @@ import { idHmac, phoneHmac, normaliseSaId, normaliseCell, hmacKey, fileBorrowerI
 import { borrowerBook, requireBorrower } from './borrower-book.js';
 import { staffIdentity, bearerToken } from './auth.js';
 import { borrowerPinLive } from './quik1-flags.js';
+import { logClientEvent, CLIENT_EVENT, WRONG_PIN_ALERT_AT } from './activity.js';
 import { apiRole } from './hosts.js';
 import { clientIp, authLimiter, createLimiter } from './ratelimit.js';
 import { borrowerEmailLive, emailSender } from './email.js';
@@ -596,6 +597,11 @@ async function noteFailure(borrower, kind, req) {
   await update('q1_borrowers', { id: borrower.id }, patch);
   borrower.failed_attempts = next;
   if (next >= maxPinAttempts()) {
+    await logClientEvent({ type: CLIENT_EVENT.locked, borrowerId: borrower.id, comment: next + ' wrong PIN tries. Quik1 is locked until staff set a new PIN.' });
+  } else if (next === WRONG_PIN_ALERT_AT) {
+    await logClientEvent({ type: CLIENT_EVENT.wrongPin, borrowerId: borrower.id, comment: next + ' wrong PIN tries in a row' });
+  }
+  if (next >= maxPinAttempts()) {
     borrower.locked_at = nowIso;
     lockedError();
   }
@@ -633,7 +639,7 @@ function deviceTtlMs() {
   return n * 24 * 3600 * 1000;
 }
 
-async function trustDevice(borrowerId, now = Date.now()) {
+async function trustDevice(borrowerId, now = Date.now(), { rotated = false } = {}) {
   const token = randomBytes(32).toString('hex');
   const id = 'qd_' + randomBytes(8).toString('hex');
   const nowIso = new Date(now).toISOString();
@@ -644,6 +650,8 @@ async function trustDevice(borrowerId, now = Date.now()) {
     last_seen_at: nowIso,
     expires_at: new Date(now + deviceTtlMs()).toISOString()
   }]);
+  // A refreshed token on a phone that is already trusted is not a new phone.
+  if (!rotated) await logClientEvent({ type: CLIENT_EVENT.newPhone, borrowerId, comment: 'Signed in on a phone not used before' });
   return { token, id };
 }
 
@@ -659,7 +667,7 @@ async function deviceRecognised(req, borrowerId) {
   if (!row.expires_at || new Date(row.expires_at).getTime() <= Date.now()) return '';
   const nowIso = new Date().toISOString();
   await update('q1_devices', { id: row.id }, { revoked_at: nowIso });
-  const next = await trustDevice(borrowerId);
+  const next = await trustDevice(borrowerId, Date.now(), { rotated: true });
   return next.token;
 }
 
