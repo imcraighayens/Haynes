@@ -1818,7 +1818,7 @@ input,button,textarea{font-family:inherit}
           </sc-if>
           <sc-if value="{{ loginStepHeadOn }}">
             <h1 style="margin:0;font-size:36px;font-weight:500;line-height:1.08;letter-spacing:-.035em;text-wrap:balance">{{ loginHead }}<span style="color:#FDD10D">.</span></h1>
-            <p style="margin:8px 0 0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.65);max-width:32ch;text-wrap:pretty">{{ loginSub }}</p>
+            <sc-if value="{{ loginSub }}"><p style="margin:8px 0 0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.65);max-width:32ch;text-wrap:pretty">{{ loginSub }}</p></sc-if>
           </sc-if>
         </div>
 
@@ -1932,11 +1932,10 @@ input,button,textarea{font-family:inherit}
               <button class="q-pin-back" sc-camel-on-click="{{ onSignInBack }}" style="align-self:flex-start;padding:2px 0;border:0;background:transparent;cursor:pointer;font-size:14px;font-weight:600;color:#FDD10D">Back</button>
             </sc-if>
             <sc-if value="{{ showIdEntry }}">
-              <label style="display:flex;flex-direction:column;gap:7px">
-                <span style="font-size:13px;color:rgba(255,255,255,.6)">SA ID number</span>
+              <label aria-label="SA ID number" style="display:flex;flex-direction:column;gap:7px">
                 <span class="q-pill" data-q-idpill="1" sc-camel-on-click="{{ onIdTarget }}" style="display:flex;align-items:center;gap:10px;height:60px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid {{ pinIdBd }};cursor:pointer">
                   <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:19px;height:19px;fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M3.5 6.5h17v11h-17zM7 14.5c.4-1.3 1.3-2 2.5-2s2.1.7 2.5 2M9.5 10.6h.01M14.5 10h3.5M14.5 13.5h3.5"></path></svg>
-                  <input data-q-idpin="1" value="{{ liId }}" readonly inputmode="none" tabindex="-1" sc-camel-on-click="{{ onIdTarget }}" autocomplete="off" spellcheck="false" maxlength="13" placeholder="13 digits" style="caret-color:transparent;cursor:pointer;flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;color:#FFFFFF;font-size:16px;letter-spacing:.06em">
+                  <input data-q-idpin="1" value="{{ liId }}" readonly inputmode="none" tabindex="-1" sc-camel-on-click="{{ onIdTarget }}" autocomplete="off" spellcheck="false" maxlength="13" placeholder="SA ID number" style="caret-color:transparent;cursor:pointer;flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;color:#FFFFFF;font-size:16px;letter-spacing:.06em">
                   <sc-if value="{{ pinIdOk }}">
                     <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:18px;height:18px;fill:none;stroke:#3DDC84;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
                   </sc-if>
@@ -4202,7 +4201,7 @@ input,button,textarea{font-family:inherit}
     }
     pinStart(st){
       const s=st||this.state;
-      if(/^qb_[0-9a-f]{32}$/.test(s.deviceRef||'')&&(s.accountLink||!Q1_ID_PIN)) return 'sign';
+      if(/^qb_[0-9a-f]{32}$/.test(s.deviceRef||'')) return 'sign';
       if(s.inviteCode) return 'choose';
       return (Q1_ID_PIN||Q1_ID_SIGNIN)?'idpin':'unlinked';
     }
@@ -6385,7 +6384,7 @@ input,button,textarea{font-family:inherit}
             loginIdSignStep:false,
             loginStepHeadOn:s.screen==='login'&&!intro,
             loginHead:head,
-            loginSub:sub,
+            loginSub:(s.pinPhase==='sign'||s.pinPhase==='idpin')?'':sub,
             faceReady:!!savedFace,
             faceSetup:!savedFace,
             biometricLabel:s.pinBusy?'Scanning your face…':(s.faceFail?'Face not recognised. Try again':'Sign in with Face ID'),

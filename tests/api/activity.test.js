@@ -62,7 +62,8 @@ test('the hooks are wired: draw, new phone (not a token refresh), wrong PINs, lo
   assert.equal((borrower.match(/trustDevice\(borrower\.id, Date\.now\(\), \{ newPhone: true \}\)/g) || []).length, 3);
   // A Face ID sign-in or a token refresh on a known phone does not.
   assert.match(borrower, /const device = await trustDevice\(borrower\.id, now\);/);
-  assert.match(borrower, /const next = await trustDevice\(borrowerId\);/);
+  // A known phone keeps its token: no trustDevice call, so no new-phone event.
+  assert.match(borrower, /expires_at: new Date\(now \+ deviceTtlMs\(\)\)\.toISOString\(\)\n  \}\);\n  return token;/);
   assert.match(borrower, /type: CLIENT_EVENT\.locked/);
   assert.match(borrower, /next === WRONG_PIN_ALERT_AT/);
   assert.match(read('api/_lib/borrower-book.js'), /logClientEvent\(\{ type: CLIENT_EVENT\.draw, client, amount, ref: row\.ref/);
