@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Quik1">
 <link rel="apple-touch-icon" href="/quik1/apple-touch-icon.png">
-<script type="module" src="/shared/pin-length.js"></script>
+<script type="module" src="/shared/pin-length.js?v=4"></script>
 <script>
 /* Installed iOS app: mark the document before first paint so the phone
    frame never letterboxes a Home Screen launch. */
@@ -161,107 +161,70 @@
   html.q-kb .q-chat {
     --q-sheet-radius: 30px 30px 0 0;
   }
-  /* The ID field makes the PIN screen taller. Between the short layout and the
-     844px design the dock would touch the last line, so it steps aside there,
-     as it already does on shorter phones. */
-  @media (min-height: 821px) and (max-height: 843px) {
-    .q-frame:has(input[data-q-idpin]) .q-auth-dock { display: none !important; }
-  }
-  /* Shorter than the 390x844 design. Type, gaps, the logo and the keys
-     scale with the viewport height. 844px and taller keep the inline sizes.
-     Tap targets stay at least 44px. Body copy stays at least 14px. */
-  @media (max-height: 820px) {
-    .q-frame:has(.q-auth-pad) .q-auth-dock,
+  /* Sign-in screens follow the v5 design: the logo, the heading and the pad
+     sit at the bottom of the screen, above the options dock. --q-u is how much
+     taller the screen is than 520px, the shortest screen the ID + PIN pad and
+     the dock fit on together. Sizes grow with it up to the 390x844 design. */
+  .q-frame { --q-u: 0px; }
+  @supports (height: 100dvh) { .q-frame { --q-u: calc(100dvh - 520px); } }
+  /* An error line takes the place of the helper line under the heading. */
+  .q-login:has(.q-pin-note) .q-login-head p { display: none !important; }
+  /* On the ID + PIN screen the dock's PIN item is the way back. */
+  .q-auth-pad:has(input[data-q-idpin]) .q-pin-back { display: none; }
+  /* The dock steps aside while the keyboard is open. */
+  html.q-kb .q-auth-dock { display: none; }
+  /* Shorter than the 390x844 design. Type, gaps, the logo, the boxes and the
+     keys scale with the screen height and keep the design's order and
+     borders. 821px and taller keep the inline sizes. Tap targets stay at
+     least 44px. Body copy stays at least 14px. The framed desktop preview is
+     the full design zoomed to fit, so these rules leave it alone. */
+  @media (max-height: 820px) and (max-width: 1023px), (max-height: 820px) and (pointer: coarse), (max-height: 820px) and (display-mode: standalone), (max-height: 820px) and (display-mode: fullscreen) {
     .q-frame:has(.q-signup) .q-auth-dock { display: none !important; }
-    .q-legal {
-      position: relative !important;
-      left: auto !important;
-      right: auto !important;
-      bottom: auto !important;
-      order: 4;
-      z-index: 45;
-      margin: 0;
-      padding: 6px 16px 14px !important;
-      font-size: 14px;
-      line-height: 1.25;
+    .q-frame:has(.q-step) .q-auth-dock {
+      padding-bottom: calc(clamp(10px, 10px + var(--q-u) * .1, 40px) + env(safe-area-inset-bottom)) !important;
     }
-    .q-frame:has(.q-signin) .q-legal { margin-bottom: 130px; }
-    .q-login:has(.q-auth-pad),
-    .q-login:has(.q-signin) {
-      gap: clamp(6px, 1.6vh, 22px) !important;
-      gap: clamp(6px, 1.6svh, 22px) !important;
-      gap: clamp(6px, 1.6dvh, 22px) !important;
+    .q-login:has(.q-step) {
+      gap: clamp(8px, 8px + var(--q-u) * .0467, 22px) !important;
       overflow: hidden !important;
       padding-top: 0 !important;
       padding-bottom: 0 !important;
-      padding-left: clamp(14px, 3vh, 26px) !important;
-      padding-left: clamp(14px, 3svh, 26px) !important;
-      padding-left: clamp(14px, 3dvh, 26px) !important;
-      padding-right: clamp(14px, 3vh, 26px) !important;
-      padding-right: clamp(14px, 3svh, 26px) !important;
-      padding-right: clamp(14px, 3dvh, 26px) !important;
     }
-    .q-login-head {
-      flex: 0 0 auto !important;
-      padding-top: clamp(8px, 2.4vh, 34px) !important;
-      padding-top: clamp(8px, 2.4svh, 34px) !important;
-      padding-top: clamp(8px, 2.4dvh, 34px) !important;
+    .q-login:has(.q-step) .q-login-head {
+      padding-top: calc(clamp(8px, 8px + var(--q-u) * .0867, 34px) + var(--q-safe-top, env(safe-area-inset-top, 0px))) !important;
       overflow: visible !important;
     }
-    .q-login-head img {
-      width: clamp(64px, 11vh, 96px) !important;
-      width: clamp(64px, 11svh, 96px) !important;
-      width: clamp(64px, 11dvh, 96px) !important;
-      margin-bottom: clamp(6px, 1.2vh, 16px) !important;
-      margin-bottom: clamp(6px, 1.2svh, 16px) !important;
-      margin-bottom: clamp(6px, 1.2dvh, 16px) !important;
+    .q-login:has(.q-step) .q-login-head img {
+      width: clamp(64px, 64px + var(--q-u) * .1067, 96px) !important;
+      margin-bottom: clamp(6px, 6px + var(--q-u) * .04, 18px) !important;
     }
-    .q-login-head h1 {
-      font-size: clamp(22px, 4.4vh, 36px) !important;
-      font-size: clamp(22px, 4.4svh, 36px) !important;
-      font-size: clamp(22px, 4.4dvh, 36px) !important;
+    .q-login:has(.q-step) .q-login-head h1 {
+      font-size: clamp(24px, 24px + var(--q-u) * .04, 36px) !important;
     }
-    .q-login-head p {
-      margin-top: clamp(4px, 0.8vh, 8px) !important;
-      margin-top: clamp(4px, 0.8svh, 8px) !important;
-      margin-top: clamp(4px, 0.8dvh, 8px) !important;
-      font-size: clamp(14px, 1.9vh, 15px) !important;
-      font-size: clamp(14px, 1.9svh, 15px) !important;
-      font-size: clamp(14px, 1.9dvh, 15px) !important;
-      line-height: 1.35 !important;
+    .q-login:has(.q-step) .q-login-head p {
+      margin-top: clamp(4px, 4px + var(--q-u) * .0134, 8px) !important;
+      font-size: clamp(14px, 14px + var(--q-u) * .0034, 15px) !important;
+      line-height: clamp(18.9px, 18.9px + var(--q-u) * .012, 22.5px) !important;
     }
-    .q-auth-pad, .q-signin {
-      gap: clamp(6px, 1.1vh, 16px) !important;
-      gap: clamp(6px, 1.1svh, 16px) !important;
-      gap: clamp(6px, 1.1dvh, 16px) !important;
-      padding-bottom: 0 !important;
+    .q-step {
+      gap: clamp(6px, 6px + var(--q-u) * .0334, 16px) !important;
+      padding-bottom: calc(clamp(78px, 78px + var(--q-u) * .2, 138px) + env(safe-area-inset-bottom)) !important;
       flex: 0 0 auto;
     }
-    .q-cells { gap: clamp(6px, 1vh, 10px) !important; gap: clamp(6px, 1svh, 10px) !important; gap: clamp(6px, 1dvh, 10px) !important; }
+    .q-cells { gap: clamp(6px, 6px + var(--q-u) * .0134, 10px) !important; }
     .q-cells > div {
-      height: clamp(44px, 7.2vh, 60px) !important;
-      height: clamp(44px, 7.2svh, 60px) !important;
-      height: clamp(44px, 7.2dvh, 60px) !important;
+      height: clamp(44px, 44px + var(--q-u) * .0534, 60px) !important;
     }
-    .q-keys { gap: clamp(4px, 0.9vh, 8px) !important; gap: clamp(4px, 0.9svh, 8px) !important; gap: clamp(4px, 0.9dvh, 8px) !important; }
+    .q-keys { gap: clamp(4px, 4px + var(--q-u) * .0134, 8px) !important; }
     .q-keys button {
-      height: clamp(44px, 6.5vh, 52px) !important;
-      height: clamp(44px, 6.5svh, 52px) !important;
-      height: clamp(44px, 6.5dvh, 52px) !important;
+      height: clamp(44px, 44px + var(--q-u) * .0267, 52px) !important;
       min-height: 44px;
-      font-size: clamp(16px, 2.4vh, 19px) !important;
-      font-size: clamp(16px, 2.4svh, 19px) !important;
-      font-size: clamp(16px, 2.4dvh, 19px) !important;
-    }
-    .q-auth-pad [data-q-pin-reset] {
-      font-size: 14px !important;
-      line-height: 1.25 !important;
+      font-size: clamp(16px, 16px + var(--q-u) * .01, 19px) !important;
     }
     .q-auth-pad button, .q-signin button { min-height: 44px; }
-    .q-signin label > span[style*="height:60px"] {
-      height: clamp(44px, 6.6vh, 60px) !important;
-      height: clamp(44px, 6.6svh, 60px) !important;
-      height: clamp(44px, 6.6dvh, 60px) !important;
+    .q-auth-pad label { gap: clamp(4px, 4px + var(--q-u) * .01, 7px) !important; }
+    .q-login:has(.q-id-err) .q-login-head p { display: none !important; }
+    .q-step .q-pill {
+      height: clamp(44px, 44px + var(--q-u) * .0534, 60px) !important;
     }
     .q-signin > button, .q-su-cta > button {
       height: clamp(48px, 7vh, 62px) !important;
@@ -343,6 +306,14 @@
       min-height: 44px;
     }
     .q-su-cta { padding: 6px 16px 8px !important; }
+  }
+  /* Too short for the pad and the dock together: the dock steps aside and
+     the Back link returns. */
+  @media (max-height: 519px) and (max-width: 1023px), (max-height: 519px) and (pointer: coarse), (max-height: 519px) and (display-mode: standalone), (max-height: 519px) and (display-mode: fullscreen) {
+    .q-frame:has(.q-step) .q-auth-dock { display: none !important; }
+    .q-login:has(.q-step) { overflow-y: auto !important; }
+    .q-step { padding-bottom: calc(10px + env(safe-area-inset-bottom)) !important; }
+    .q-auth-pad:has(input[data-q-idpin]) .q-pin-back { display: block; }
   }
 </style>
 <script>
@@ -1679,13 +1650,10 @@ input,button,textarea{font-family:inherit}
         <div aria-hidden="true" style="position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(90% 55% at 15% 8%,rgba(253,209,13,.16) 0%,rgba(253,209,13,0) 60%),linear-gradient(180deg,rgba(0,0,0,.3) 0%,rgba(0,0,0,.55) 50%,rgba(12,14,19,.92) 100%)"></div>
       </div>
       <div class="q-login" style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;position:relative;z-index:1;display:flex;flex-direction:column;gap:22px;background:transparent;color:#FFFFFF;padding:0 calc(26px + env(safe-area-inset-right)) calc(46px + env(safe-area-inset-bottom)) calc(26px + env(safe-area-inset-left));animation:q-in .34s cubic-bezier(.2,.8,.2,1)">
-        <div class="q-login-head" style="position:relative;z-index:1;flex:1 0 auto;display:flex;flex-direction:column;justify-content:{{ loginHeadJustify }};align-items:flex-start;text-align:left;padding-top:calc(34px + var(--q-safe-top, env(safe-area-inset-top, 0px)));overflow:visible">
-          <img src="9385ac18-1427-408b-b351-d86435f8c60f.png" alt="Quik1" style="width:96px;height:auto;display:block;margin-bottom:16px">
-          <span aria-hidden="true" style="display:block;align-self:stretch;width:auto;height:2px;margin:0 4px 18px 0;border-radius:2px;background:linear-gradient(90deg,#FDD10D 0%,rgba(253,209,13,.35) 70%,rgba(253,209,13,0) 100%)"></span>
+        <div class="q-login-head" style="position:relative;z-index:1;flex:1 0 auto;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;padding-top:calc(34px + var(--q-safe-top, env(safe-area-inset-top, 0px)));overflow:visible">
+          <img src="9385ac18-1427-408b-b351-d86435f8c60f.png" alt="Quik1" style="width:96px;height:auto;display:block;margin-bottom:18px">
           <sc-if value="{{ loginIntroStep }}" hint-placeholder-val="{{ true }}">
-            <h1 style="margin:0;font-size:46px;font-weight:500;line-height:1.05;letter-spacing:-.04em;text-wrap:balance">Are you short before payday<span style="color:#FDD10D">?</span> We've got you<span style="color:#FDD10D">.</span></h1>
-            <span aria-hidden="true" style="display:block;align-self:stretch;height:2px;margin:22px 4px 0 0;border-radius:2px;background:linear-gradient(90deg,#FDD10D 0%,rgba(253,209,13,.35) 70%,rgba(253,209,13,0) 100%)"></span>
-            <p style="margin:22px 0 0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.7);max-width:32ch;text-wrap:pretty">Borrow from R500 and pay it back on payday. One flat fee of {{ ratePct }}, and you'll know in minutes.</p>
+            <h1 style="margin:0;font-size:46px;font-weight:500;line-height:1.05;letter-spacing:-.04em;text-wrap:balance">Short before payday<span style="color:#FDD10D">?</span> We've got you<span style="color:#FDD10D">.</span></h1>
           </sc-if>
           <sc-if value="{{ loginStepHeadOn }}">
             <h1 style="margin:0;font-size:36px;font-weight:500;line-height:1.08;letter-spacing:-.035em;text-wrap:balance">{{ loginHead }}<span style="color:#FDD10D">.</span></h1>
@@ -1694,7 +1662,9 @@ input,button,textarea{font-family:inherit}
         </div>
 
         <sc-if value="{{ loginIntroStep }}" hint-placeholder-val="{{ true }}">
-          <div style="height:140px;flex:0 0 auto"></div>
+          <div class="q-intro" style="position:relative;z-index:1;display:flex;flex-direction:column;gap:16px;padding-bottom:92px;animation:q-up .44s cubic-bezier(.33,1,.68,1)">
+            <p style="margin:0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.7);max-width:32ch;text-wrap:pretty">Borrow from R500 and pay it back on payday. One flat fee, no hidden costs, and you'll know in minutes.</p>
+          </div>
         </sc-if>
 
         <sc-if value="{{ liToastOn }}">
@@ -1713,10 +1683,10 @@ input,button,textarea{font-family:inherit}
         </sc-if>
 
         <sc-if value="{{ loginIdStep }}">
-          <div class="q-signin" style="position:relative;z-index:1;display:flex;flex-direction:column;padding-bottom:166px;gap:14px;animation:q-up .44s cubic-bezier(.33,1,.68,1)">
+          <div class="q-signin q-step" style="position:relative;z-index:1;display:flex;flex-direction:column;padding-bottom:92px;gap:14px;animation:q-up .44s cubic-bezier(.33,1,.68,1)">
             <label style="display:flex;flex-direction:column;gap:7px">
               <span style="font-size:13px;color:rgba(255,255,255,.6)">Mobile number</span>
-              <span style="display:flex;align-items:center;gap:12px;height:60px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid {{ liPhoneBd }}">
+              <span class="q-pill" style="display:flex;align-items:center;gap:12px;height:60px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid {{ liPhoneBd }}">
                 <span style="font-size:16px;color:rgba(255,255,255,.5)">+27</span>
                 <span style="width:1px;height:20px;background:rgba(255,255,255,.14)"></span>
                 <input value="{{ liPhone }}" sc-camel-on-change="{{ onLiPhone }}" sc-camel-input-mode="numeric" sc-camel-max-length="9" placeholder="82 000 0000" sc-camel-auto-complete="tel" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;color:#FFFFFF;font-size:16px">
@@ -1724,7 +1694,7 @@ input,button,textarea{font-family:inherit}
             </label>
             <label style="display:flex;flex-direction:column;gap:7px">
               <span style="font-size:13px;color:rgba(255,255,255,.6)">SA ID number</span>
-              <span style="display:flex;align-items:center;height:60px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid {{ liIdBd }}">
+              <span class="q-pill" style="display:flex;align-items:center;height:60px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid {{ liIdBd }}">
                 <input value="{{ liId }}" sc-camel-on-change="{{ onLiId }}" sc-camel-input-mode="numeric" sc-camel-max-length="13" placeholder="13 digits" sc-camel-auto-complete="off" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;color:#FFFFFF;font-size:16px;letter-spacing:.06em">
               </span>
             </label>
@@ -1738,7 +1708,7 @@ input,button,textarea{font-family:inherit}
         </sc-if>
 
         <sc-if value="{{ loginReturnStep }}">
-          <div style="position:relative;z-index:1;display:flex;flex-direction:column;padding-bottom:128px;gap:14px;animation:q-up .44s cubic-bezier(.33,1,.68,1)">
+          <div class="q-step" style="position:relative;z-index:1;display:flex;flex-direction:column;padding-bottom:92px;gap:14px;animation:q-up .44s cubic-bezier(.33,1,.68,1)">
             <div style="display:flex;align-items:center;gap:12px">
               <span style="flex:0 0 auto;width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(255,255,255,.24);display:grid;place-items:center">
                 <svg sc-camel-view-box="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:#FDD10D;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"><path d="M7 10.5V8a5 5 0 0 1 10 0v2.5M5.8 10.5h12.4a1.6 1.6 0 0 1 1.6 1.6v6.3a1.6 1.6 0 0 1-1.6 1.6H5.8a1.6 1.6 0 0 1-1.6-1.6v-6.3a1.6 1.6 0 0 1 1.6-1.6Z"></path></svg>
@@ -1767,7 +1737,7 @@ input,button,textarea{font-family:inherit}
         </sc-if>
 
         <sc-if value="{{ loginPhoneStep }}" hint-placeholder-val="{{ true }}">
-          <div style="position:relative;z-index:1;display:flex;flex-direction:column;padding-bottom:128px;gap:16px;animation:q-up .44s cubic-bezier(.33,1,.68,1)">
+          <div class="q-step" style="position:relative;z-index:1;display:flex;flex-direction:column;padding-bottom:92px;gap:16px;animation:q-up .44s cubic-bezier(.33,1,.68,1)">
             <div style="display:flex;flex-direction:column;gap:7px">
               <label style="font-size:13px;color:rgba(255,255,255,.6)">Mobile number</label>
               <div style="display:flex;align-items:center;gap:12px;height:60px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)">
@@ -1793,17 +1763,24 @@ input,button,textarea{font-family:inherit}
         </sc-if>
 
                 <sc-if value="{{ loginOtpStep }}">
-          <div class="q-auth-pad" style="position:relative;z-index:1;display:flex;flex-direction:column;padding-bottom:158px;gap:16px;animation:q-up .44s cubic-bezier(.33,1,.68,1)">
-            <sc-if value="{{ pinNote }}">
-              <p style="margin:0;font-size:14px;line-height:1.45;color:#FF8A7A">{{ pinNote }}</p>
+          <div class="q-auth-pad q-step" style="position:relative;z-index:1;display:flex;flex-direction:column;padding-bottom:92px;gap:16px;animation:q-up .44s cubic-bezier(.33,1,.68,1)">
+            <sc-if value="{{ pinNoteTop }}">
+              <p class="q-pin-note" style="margin:0;font-size:14px;line-height:1.35;color:#FF8A7A;text-wrap:pretty">{{ pinNote }}</p>
             </sc-if>
             <sc-if value="{{ showPinBack }}">
-              <button sc-camel-on-click="{{ onSignInBack }}" style="align-self:flex-start;padding:2px 0;border:0;background:transparent;cursor:pointer;font-size:14px;font-weight:600;color:#FDD10D">Back</button>
+              <button class="q-pin-back" sc-camel-on-click="{{ onSignInBack }}" style="align-self:flex-start;padding:2px 0;border:0;background:transparent;cursor:pointer;font-size:14px;font-weight:600;color:#FDD10D">Back</button>
             </sc-if>
             <sc-if value="{{ showIdEntry }}">
-              <label style="display:flex;flex-direction:column;gap:4px">
+              <label style="display:flex;flex-direction:column;gap:7px">
                 <span style="font-size:13px;color:rgba(255,255,255,.6)">SA ID number</span>
-                <input data-q-idpin="1" value="{{ liId }}" sc-camel-on-change="{{ onLiId }}" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="13" placeholder="13 digits" style="height:44px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#FFFFFF;font-size:16px;letter-spacing:.04em">
+                <span class="q-pill" style="display:flex;align-items:center;gap:10px;height:60px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid {{ pinIdBd }}">
+                  <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:19px;height:19px;fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M3.5 6.5h17v11h-17zM7 14.5c.4-1.3 1.3-2 2.5-2s2.1.7 2.5 2M9.5 10.6h.01M14.5 10h3.5M14.5 13.5h3.5"></path></svg>
+                  <input data-q-idpin="1" value="{{ liId }}" sc-camel-on-change="{{ onLiId }}" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="13" placeholder="13 digits" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;color:#FFFFFF;font-size:16px;letter-spacing:.06em">
+                  <sc-if value="{{ pinIdOk }}">
+                    <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:18px;height:18px;fill:none;stroke:#3DDC84;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+                  </sc-if>
+                </span>
+                <sc-if value="{{ pinIdErr }}"><span class="q-id-err" role="alert" style="padding-left:22px;font-size:12.5px;line-height:1.45;color:#FF8A7A;text-wrap:pretty">{{ pinIdErr }}</span></sc-if>
               </label>
             </sc-if>
             <sc-if value="{{ showAccountRef }}">
@@ -1817,18 +1794,14 @@ input,button,textarea{font-family:inherit}
                 <div style="flex:1;height:60px;border-radius:16px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.18);display:grid;place-items:center;font-size:24px;font-weight:700;color:#FDD10D">{{ cell.char }}</div>
               </sc-for>
             </div>
-            <p data-q-pin-reset="1" style="margin:0;font-size:12.5px;line-height:1.35;color:rgba(255,255,255,.92);text-wrap:pretty">New 4-number PIN. Had an older PIN? Ask EcoLoans staff to reset it.</p>
             <div class="q-keys" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
               <sc-for list="{{ keypad }}" as="key" hint-placeholder-count="12">
                 <button sc-camel-on-click="{{ key.onClick }}" style="height:52px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#FFFFFF;font-size:19px;font-weight:500;cursor:pointer" style-active="background:rgba(253,209,13,.25)">{{ key.label }}</button>
               </sc-for>
             </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-              <button sc-camel-on-click="{{ onIntroSignup }}" aria-disabled="{{ signupOff }}" style="padding:6px 0;border:0;background:transparent;cursor:{{ signupCursor }};font-size:14px;color:{{ signupLead }}">New here? <span style="color:{{ signupInk }};font-weight:500">Sign up</span></button>
-              <sc-if value="{{ showBrowse }}" hint-placeholder-val="{{ true }}">
-                <button data-q-browse="1" sc-camel-on-click="{{ onBrowse }}" style="padding:6px 0;border:0;background:transparent;cursor:pointer;font-size:14px;font-weight:500;color:#FDD10D">Browse the app</button>
-              </sc-if>
-            </div>
+            <sc-if value="{{ showBrowse }}">
+              <button data-q-browse="1" sc-camel-on-click="{{ onBrowse }}" style="align-self:flex-end;padding:6px 0;border:0;background:transparent;cursor:pointer;font-size:14px;font-weight:500;color:#FDD10D">Browse the app</button>
+            </sc-if>
             <sc-if value="{{ showBioSetup }}">
               <p style="margin:0;font-size:13px;line-height:1.45;color:rgba(255,255,255,.72)">Biometric sign-in is not set up yet. Your PIN still works.</p>
             </sc-if>
@@ -2774,8 +2747,19 @@ input,button,textarea{font-family:inherit}
       </sc-if>
 
       <sc-if value="{{ showAuthDock }}">
-        <p class="q-legal" style="position:absolute;left:24px;right:24px;bottom:0;z-index:45;margin:0;padding:0 0 calc(18px + env(safe-area-inset-bottom));text-align:center;font-size:11px;line-height:1.5;color:rgba(255,255,255,.5);text-wrap:pretty">By continuing you agree to our Terms and Privacy Policy. All loans are subject to an affordability check.</p>
-        <div class="q-dock q-auth-dock" style="position:absolute;left:50%;transform:translateX(-50%);bottom:0;z-index:45;padding-bottom:calc(74px + env(safe-area-inset-bottom))">
+        <sc-if value="{{ loginIntroStep }}">
+          <div class="q-foot" style="position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));z-index:46;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;pointer-events:none">
+            <div style="display:flex;align-items:center;gap:8px;font-size:10.5px;font-weight:300;pointer-events:auto">
+              <a href="#terms" style="color:rgba(255,255,255,.55);text-decoration:none" style-hover="color:#FDD10D">Terms</a>
+              <span style="width:2px;height:2px;border-radius:50%;background:rgba(255,255,255,.3)"></span>
+              <a href="#privacy" style="color:rgba(255,255,255,.55);text-decoration:none" style-hover="color:#FDD10D">Privacy</a>
+              <span style="width:2px;height:2px;border-radius:50%;background:rgba(255,255,255,.3)"></span>
+              <a href="#paia" style="color:rgba(255,255,255,.55);text-decoration:none" style-hover="color:#FDD10D">PAIA</a>
+            </div>
+            <p style="margin:0;font-size:9.5px;font-weight:300;letter-spacing:.02em;color:rgba(255,255,255,.38)">© 2026 Quik1. Registered credit provider.</p>
+          </div>
+        </sc-if>
+        <div class="q-dock q-auth-dock" style="position:absolute;left:50%;transform:translateX(-50%);bottom:0;z-index:45;padding-bottom:calc(40px + env(safe-area-inset-bottom))">
         <div style="height:60px;padding:5px;border-radius:30px;background:var(--q-dock);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(var(--q-fg),.09);box-shadow:0 18px 40px rgba(0,0,0,.35);display:flex;align-items:center;gap:2px">
           <sc-for list="{{ authDockItems }}" as="d" hint-placeholder-count="4">
             <button sc-camel-on-click="{{ d.go }}" aria-label="{{ d.label }}" aria-disabled="{{ d.disabled }}" style="height:48px;display:flex;align-items:center;gap:{{ d.gap }};padding:0 {{ d.pad }};border-radius:999px;border:0;background:{{ d.bg }};box-shadow:{{ d.shadow }};cursor:{{ d.cursor }};color:{{ d.ink }};font-size:15px;font-weight:500;white-space:nowrap;-webkit-tap-highlight-color:transparent;will-change:padding;transition:background-color .5s cubic-bezier(.32,.72,0,1),padding .5s cubic-bezier(.32,.72,0,1),gap .5s cubic-bezier(.32,.72,0,1),box-shadow .5s cubic-bezier(.32,.72,0,1),color .4s ease,transform .18s cubic-bezier(.33,1,.68,1)" style-active="transform:scale(.94)">
@@ -2936,7 +2920,18 @@ input,button,textarea{font-family:inherit}
       var atRoot = path === '/' || path === '/index.html';
       var inQuik = atRoot || path === '/quik1' || path.indexOf('/quik1/') === 0;
       if (!inQuik) return;
-      navigator.serviceWorker.register(atRoot ? '/sw.js' : '/quik1/sw.js', { scope: atRoot ? '/' : '/quik1/' }).catch(function () {});
+      // When a newer worker takes over a page an older one was serving, the scripts already
+      // on the page may be old copies. Load once more, unless the client is already signed in.
+      var hadWorker = !!navigator.serviceWorker.controller, reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadWorker || reloaded) return;
+        if (document.querySelector('.q-dock:not(.q-auth-dock)')) return;
+        reloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register(atRoot ? '/sw.js' : '/quik1/sw.js', { scope: atRoot ? '/' : '/quik1/' })
+        .then(function (reg) { return reg && reg.update ? reg.update() : null; })
+        .catch(function () {});
     });
   }
 })();
@@ -3299,7 +3294,7 @@ input,button,textarea{font-family:inherit}
       clearInterval(this._bookPoll); clearInterval(this._appPoll);
       this.setState({
         guest:false, guestGate:'', screen:'login', customer:false, bookMode:false, ledgerAccount:null,
-        activeLoan:null, pinPhase:'sign', pinNote:'', otp:'', menuOpen:false, gridOpen:false,
+        activeLoan:null, pinPhase:this.pinStart(), pinNote:'', otp:'', menuOpen:false, gridOpen:false,
         profile:{name:'',idnum:'',email:'',mobile:'',bank:'',ref:''}
       });
     }
@@ -3942,7 +3937,7 @@ input,button,textarea{font-family:inherit}
       if(this.state.guest) return;
       this.setState({otp:'',pinBusy:true});
       const apply=payload=>{
-        this.setState(Object.assign({pinBusy:false,authing:false,screen:'home',customer:true,otp:'',pinNote:'',pinPhase:'sign',pinFirst:'',challengeId:''}, this.homeFromBook(payload)));
+        this.setState(Object.assign({pinBusy:false,authing:false,screen:'home',customer:true,otp:'',liId:'',pinNote:'',pinPhase:'sign',pinFirst:'',challengeId:''}, this.homeFromBook(payload)));
         if(payload&&payload.identified===true){
           this.startBookPoll();
           const raw=this.state.su&&this.state.su.idnum;
@@ -3972,7 +3967,7 @@ input,button,textarea{font-family:inherit}
       if(st.pinPhase==='idpin'){
         const id=String(st.liId||'').replace(/\D/g,'');
         if(id.length!==13){
-          this.setState({otp:'', pinNote:'Enter the 13 digits of your ID, then your PIN.'});
+          this.setState({otp:'', pinNote:'Enter your 13-digit SA ID first, then your PIN.'});
           return;
         }
         this.finishBorrower('/signin/id', {idNumber:id, pin:pin});
@@ -4012,7 +4007,7 @@ input,button,textarea{font-family:inherit}
     }
     pinStart(st){
       const s=st||this.state;
-      if(/^qb_[0-9a-f]{32}$/.test(s.deviceRef||'')) return 'sign';
+      if(/^qb_[0-9a-f]{32}$/.test(s.deviceRef||'')&&(s.accountLink||!Q1_ID_PIN)) return 'sign';
       if(s.inviteCode) return 'choose';
       return (Q1_ID_PIN||Q1_ID_SIGNIN)?'idpin':'unlinked';
     }
@@ -4456,14 +4451,14 @@ input,button,textarea{font-family:inherit}
         { const onAuth=!!s.splashDone&&(s.screen==='login'||s.screen==='signup');
         v.showAuthDock=onAuth;
         if(onAuth){
-          const cur=s.screen==='signup'?'signup':s.loginMode==='return'?'face':s.loginMode==='pin'?'pin':s.loginMode==='id'?'id':(Q1_SIGNUP_OPEN?'signup':'');
+          const cur=s.screen==='signup'?'signup':s.loginMode==='return'?'face':s.loginMode==='pin'?((s.idTab&&s.pinPhase==='idpin')?'id':'pin'):s.loginMode==='id'?'id':(Q1_SIGNUP_OPEN?'signup':'');
           const act0=s.authTap||cur;
           v.authDockItems=[
-            {k:'face',label:'Face ID',path:'M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16M9 9.4v1.4M15 9.4v1.4M12 9.4v3.4l-1 .6M9.4 15.4a3.8 3.8 0 0 0 5.2 0',go:()=>this.setState({screen:'login',loginMode:'return',otpMode:false,loginIntro:false,smsChallenge:false,pinPhase:'sign',faceFail:false,pinNote:''})},
-            {k:'pin',label:'PIN',path:'M6 10.5V8a6 6 0 0 1 12 0v2.5M5 10.5h14v9.5H5zM9 15.2h.01M12 15.2h.01M15 15.2h.01',go:()=>{ this.setState({screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false,smsChallenge:false,pinPhase:this.pinStart(),pinFirst:'',pinNote:''}); }},
-            {k:'id',label:'Sign in',path:'M4.6 6.4h14.8v11.2H4.6zM8.4 11.2a1.6 1.6 0 1 0 0-.01M6.6 15.2a2.2 2.2 0 0 1 3.6 0M13 10h3.6M13 13.2h2.6',go:()=>this.setState({screen:'login',loginMode:'id',otpMode:false,loginIntro:false,liError:'',smsChallenge:false,pinPhase:'sign'})},
+            {k:'face',label:'Face ID',path:'M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16M9 9.4v1.4M15 9.4v1.4M12 9.4v3.4l-1 .6M9.4 15.4a3.8 3.8 0 0 0 5.2 0',go:()=>this.setState({screen:'login',loginMode:'return',otpMode:false,loginIntro:false,smsChallenge:false,pinPhase:'sign',faceFail:false,pinNote:'',idTab:false})},
+            {k:'pin',label:'PIN',path:'M6 10.5V8a6 6 0 0 1 12 0v2.5M5 10.5h14v9.5H5zM9 15.2h.01M12 15.2h.01M15 15.2h.01',go:()=>{ this.setState({screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false,smsChallenge:false,idTab:false,pinPhase:this.pinStart(),pinFirst:'',pinNote:''}); }},
+            {k:'id',label:'Sign in',path:'M4.6 6.4h14.8v11.2H4.6zM8.4 11.2a1.6 1.6 0 1 0 0-.01M6.6 15.2a2.2 2.2 0 0 1 3.6 0M13 10h3.6M13 13.2h2.6',go:()=>this.setState(Q1_ID_SIGNIN?{screen:'login',loginMode:'id',otpMode:false,loginIntro:false,liError:'',smsChallenge:false,pinPhase:'sign'}:{screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false,smsChallenge:false,idTab:true,pinPhase:'idpin',pinFirst:'',pinNote:'',liId:''})},
             {k:'signup',label:'Sign up',path:'M10 11a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2ZM3.4 20a6.6 6.6 0 0 1 13.2 0M19 8v6M16 11h6',go:()=>v.onIntroSignup&&v.onIntroSignup()}
-          ].filter(d=>Q1_ID_SIGNIN||d.k!=='id').map(d=>{ const off=d.k==='signup'&&!Q1_SIGNUP_OPEN; const act=!off&&act0===d.k; const g0=d.go; return {...d,off,go:()=>{ if(off) return; clearTimeout(this._authT); this.setState({authTap:d.k}); this._authT=setTimeout(()=>this.setState({authTap:null}),1400); if(!act||(d.k==='signup'&&s.screen!=='signup')) g0(); },
+          ].filter(d=>d.k!=='id'||Q1_ID_PIN||Q1_ID_SIGNIN).map(d=>{ const off=d.k==='signup'&&!Q1_SIGNUP_OPEN; const act=!off&&act0===d.k; const g0=d.go; return {...d,off,go:()=>{ if(off) return; clearTimeout(this._authT); this.setState({authTap:d.k}); this._authT=setTimeout(()=>this.setState({authTap:null}),1400); if(!act||(d.k==='signup'&&s.screen!=='signup')) g0(); },
             gap:act?'8px':'0px',labelW:act?'90px':'0px',labelO:act?1:0,pad:act?'18px':'13px',
             labelX:act?'0px':'-6px',labelBlur:act?'0px':'3px',labelDelay:act?'.12s':'0s',
             bg:act?'#FDD10D':'transparent',ink:off?'rgba(255,255,255,.28)':act?'#0B0620':'rgba(255,255,255,.75)',
@@ -4592,7 +4587,7 @@ input,button,textarea{font-family:inherit}
           const fl=st.customer?RE_FLOW:NEW_FLOW, i=fl.indexOf(st.screen);
           if(i>0) return {screen:fl[i-1]};
           if(st.customer) return {screen:'home',withdrawMode:false};
-          return {screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false};
+          return {screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false,pinPhase:this.pinStart(st),pinNote:''};
         }),
         amount:()=>this.setState(st=>{
           const cap=Math.max(500,this.headroom(st));
@@ -4720,7 +4715,6 @@ input,button,textarea{font-family:inherit}
           if(!/^\d{13}$/.test(s.liId||'')){ this.setState({liError:'Your SA ID number has 13 digits.'}); return; }
           this.startSms('/signin/id', {phone:s.liPhone, idNumber:s.liId});
         },
-        loginHeadJustify:(s.screen==='login'&&s.loginMode==='new'&&!s.otpMode&&s.loginIntro!==false)?'center':'flex-end',
         loginOtpStep:s.screen==='login'&&(s.loginMode==='new'||s.loginMode==='pin')&&s.otpMode,
         inFlow:stepIdx>=0, isWho:s.screen==='who', isAmount:s.screen==='amount', isPurpose:s.screen==='purpose',
         isEligibility:s.screen==='eligibility', isDocs:s.screen==='docs', isKyc:s.screen==='kyc',
@@ -4929,7 +4923,7 @@ input,button,textarea{font-family:inherit}
   
         onReturning:()=>this.setState({screen:'login',loginMode:'return',otpMode:false,otp:'',loginIntro:false,smsChallenge:false,pinPhase:'sign'}),
         onOtherNumber:()=>this.setState({screen:'login',loginMode:'new',otpMode:false,otp:'',loginIntro:false,smsChallenge:false,pinPhase:'sign',phoneError:''}),
-        onUsePin:()=>this.setState({screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false,smsChallenge:false,pinPhase:'sign'}),
+        onUsePin:()=>this.setState({screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false,smsChallenge:false,idTab:false,pinPhase:this.pinStart(),pinFirst:'',pinNote:''}),
         otpTitle:'Enter your '+PIN_LENGTH+'-digit PIN',
         otpSub:'Enter the '+PIN_LENGTH+'-digit PIN you chose. It is not your ID number.',
         faceIdIcon:(()=>{ const E=React.createElement, Y='#FDD10D', on=!!s.authing;
@@ -5152,7 +5146,7 @@ input,button,textarea{font-family:inherit}
           this.apiFetch('/logout',{method:'POST',credentials:'same-origin'}).catch(()=>{});
           clearInterval(this._bookPoll); clearInterval(this._appPoll);
           this.dismiss('panel',{menuOpen:false,screen:'login',loginMode:'pin',otpMode:true,loginIntro:false,otp:'',
-            customer:false,activeLoan:null,bookMode:false,ledgerAccount:null,pinPhase:'sign',pinFirst:'',pinNote:'',
+            customer:false,activeLoan:null,bookMode:false,ledgerAccount:null,pinPhase:this.pinStart(),pinFirst:'',pinNote:'',liId:'',
             bookStatements:[],bookApplications:[],bookMessages:[],trackApp:null,
             chat:[{from:'them',text:'Sign in with the PIN from your loan officer to message the team.'}],
             profile:{name:'',idnum:'',email:'',mobile:'',bank:''}}); },
@@ -6102,7 +6096,7 @@ input,button,textarea{font-family:inherit}
           const sms=!!s.smsChallenge&&design;
           const intro=design&&s.loginMode==='new'&&!s.otpMode&&s.loginIntro!==false&&!sms;
           const phoneStep=design&&s.loginMode==='new'&&s.loginIntro===false&&!sms&&!s.otpMode;
-          const phaseHead=s.pinPhase==='current'?'Enter your current PIN':s.pinPhase==='unlinked'?"This phone isn't linked yet":s.pinPhase==='change'?'Choose a new PIN':s.pinPhase==='change2'?'Confirm your new PIN':s.pinPhase==='choose'?'Choose a PIN':s.pinPhase==='confirm'?'Confirm your PIN':s.pinPhase==='email'?'Check your email':s.pinPhase==='emailin'?'Email a link':s.pinPhase==='idpin'?'ID number and PIN':s.pinPhase==='idphone'?'ID and cellphone':s.pinPhase==='staff'?'Contact your loan officer':'Enter your PIN';
+          const phaseHead=s.pinPhase==='current'?'Enter your current PIN':s.pinPhase==='unlinked'?"This phone isn't linked yet":s.pinPhase==='change'?'Choose a new PIN':s.pinPhase==='change2'?'Confirm your new PIN':s.pinPhase==='choose'?'Choose a PIN':s.pinPhase==='confirm'?'Confirm your PIN':s.pinPhase==='email'?'Check your email':s.pinPhase==='emailin'?'Email a link':s.pinPhase==='idpin'?'Enter your ID and PIN':s.pinPhase==='idphone'?'ID and cellphone':s.pinPhase==='staff'?'Contact your loan officer':'Enter your PIN';
           const phaseSub=s.pinPhase==='current'
             ?'Enter the '+PIN_LENGTH+'-digit PIN you use now. Then choose a new one.'
             :s.pinPhase==='unlinked'
@@ -6120,7 +6114,7 @@ input,button,textarea{font-family:inherit}
             :s.pinPhase==='emailin'
             ?'If this email is on your account, we send one link to this phone. It expires and works once.'
             :s.pinPhase==='idpin'
-            ?'Type your SA ID number, then your '+PIN_LENGTH+'-digit PIN.'
+            ?'Your SA ID finds your account. Your '+PIN_LENGTH+'-digit PIN unlocks it.'
             :s.pinPhase==='idphone'
             ?'We match these to your loan file, then email a link. The ID and cellphone alone do not sign you in.'
             :s.pinPhase==='staff'
@@ -6159,6 +6153,10 @@ input,button,textarea{font-family:inherit}
           };
         })(),
         pinNote:s.pinNote||'',
+        pinNoteTop:s.pinPhase==='idpin'?'':(s.pinNote||''),
+        pinIdOk:/^\d{13}$/.test(s.liId||''),
+        pinIdErr:s.pinPhase==='idpin'?(s.pinNote||''):'',
+        pinIdBd:(s.pinPhase==='idpin'&&s.pinNote)?'rgba(255,138,122,.6)':(/^\d{13}$/.test(s.liId||'')?'rgba(61,220,132,.55)':'rgba(255,255,255,.12)'),
         pinNoteOn:!!s.pinNote&&s.pinPhase!=='email'&&s.pinPhase!=='staff',
         showPinBack:s.screen==='login'&&(s.pinPhase==='staff'||s.pinPhase==='unlinked'||(s.pinPhase==='idpin'&&this.pinStart(s)!=='idpin')),
         showUseId:false,
@@ -6188,7 +6186,6 @@ input,button,textarea{font-family:inherit}
         showAccountRef:false,
         accountRefInput:s.accountRefInput||'',
         onAccountRef:e=>this.setState({accountRefInput:String(e.target.value||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,40), pinNote:''}),
-        loginHeadJustify:(s.screen==='login'&&s.loginMode==='new'&&!s.otpMode&&s.loginIntro!==false&&!s.smsChallenge&&s.pinPhase==='sign')?'center':'flex-end',
 
         jumpList:jump.map(([k,label])=>{
           const on=s.screen===k;

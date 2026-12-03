@@ -19,7 +19,8 @@ test('quik1 pins /quik1/ before the runtime script and keeps the PIN sign-in cop
   assert.ok(quik.includes('x-dc{display:none!important}'));
   assert.match(quik, /Enter your PIN/);
   assert.match(quik, /PIN_LENGTH\+'-digit PIN you chose\. It is not your ID number\.'/);
-  assert.match(quik, /src="\/shared\/pin-length\.js"/);
+  // The query makes phones on the old offline worker fetch the file again instead of using a copy kept for good.
+  assert.match(quik, /src="\/shared\/pin-length\.js\?v=4"/);
   assert.doesNotMatch(quik, /first four digits of your ID number/);
 });
 

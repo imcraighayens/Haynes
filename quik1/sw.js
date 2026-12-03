@@ -1,6 +1,15 @@
 /* Quik1 app shell. Caches the page and its static files so the installed app can open offline.
    Never caches /api (including auth) and never precaches or stores the splash video. */
-const CACHE = 'quik1-shell-v2';
+// v3: v2 kept scripts for good once saved, so a phone could run an old PIN length
+// against a newer server. Changing the name drops every older copy on activate.
+const CACHE = 'quik1-shell-v3';
+
+// Code and the manifest must match the server, so they are fetched fresh and the
+// saved copy is only for when the phone is offline. Fonts and images have names
+// that change with their content, so the saved copy is used first.
+function isCode(url) {
+  return /\.(js|mjs|css|webmanifest)$/i.test(url.pathname);
+}
 
 function scopeBase() {
   return new URL('./', self.registration.scope);
@@ -108,6 +117,15 @@ async function fromCacheOrNetwork(req, url) {
       return fresh;
     } catch (e) {
       return (await cache.match(req)) || (await cache.match(scopeBase().href)) || Response.error();
+    }
+  }
+  if (isCode(url)) {
+    try {
+      const fresh = await fetch(req, { cache: 'no-cache' });
+      if (fresh.ok && fresh.type === 'basic') cache.put(req, fresh.clone());
+      return fresh;
+    } catch (e) {
+      return (await cache.match(req)) || Response.error();
     }
   }
   const hit = await cache.match(req);
