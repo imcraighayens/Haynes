@@ -1903,9 +1903,9 @@ input,button,textarea{font-family:inherit}
             <sc-if value="{{ showIdEntry }}">
               <label style="display:flex;flex-direction:column;gap:7px">
                 <span style="font-size:13px;color:rgba(255,255,255,.6)">SA ID number</span>
-                <span class="q-pill" style="display:flex;align-items:center;gap:10px;height:60px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid {{ pinIdBd }}">
+                <span class="q-pill" data-q-idpill="1" sc-camel-on-click="{{ onIdTarget }}" style="display:flex;align-items:center;gap:10px;height:60px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid {{ pinIdBd }};cursor:pointer">
                   <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:19px;height:19px;fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M3.5 6.5h17v11h-17zM7 14.5c.4-1.3 1.3-2 2.5-2s2.1.7 2.5 2M9.5 10.6h.01M14.5 10h3.5M14.5 13.5h3.5"></path></svg>
-                  <input data-q-idpin="1" value="{{ liId }}" sc-camel-on-change="{{ onLiId }}" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="13" placeholder="13 digits" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;color:#FFFFFF;font-size:16px;letter-spacing:.06em">
+                  <input data-q-idpin="1" value="{{ liId }}" readonly inputmode="none" tabindex="-1" sc-camel-on-click="{{ onIdTarget }}" autocomplete="off" spellcheck="false" maxlength="13" placeholder="13 digits" style="caret-color:transparent;cursor:pointer;flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;color:#FFFFFF;font-size:16px;letter-spacing:.06em">
                   <sc-if value="{{ pinIdOk }}">
                     <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:18px;height:18px;fill:none;stroke:#3DDC84;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
                   </sc-if>
@@ -1919,9 +1919,9 @@ input,button,textarea{font-family:inherit}
                 <input value="{{ accountRefInput }}" sc-camel-on-change="{{ onAccountRef }}" autocomplete="off" spellcheck="false" placeholder="From your invite" style="height:52px;padding:0 18px;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#FFFFFF;font-size:15px">
               </label>
             </sc-if>
-            <div class="q-cells" style="display:flex;gap:10px">
+            <div class="q-cells" sc-camel-on-click="{{ onPinTarget }}" style="display:flex;gap:10px">
               <sc-for list="{{ otpCells }}" as="cell" hint-placeholder-count="{{ pinCellCount }}">
-                <div style="flex:1;height:60px;border-radius:16px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.18);display:grid;place-items:center;font-size:24px;font-weight:700;color:#FDD10D">{{ cell.char }}</div>
+                <div style="flex:1;height:60px;border-radius:16px;background:rgba(255,255,255,.07);border:1.5px solid {{ cell.bd }};display:grid;place-items:center;font-size:24px;font-weight:700;color:#FDD10D">{{ cell.char }}</div>
               </sc-for>
             </div>
             <div class="q-keys" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
@@ -4124,7 +4124,7 @@ input,button,textarea{font-family:inherit}
       }
       const ref=st.deviceRef||String(st.accountRefInput||'').trim();
       if(!/^qb_[0-9a-f]{32}$/.test(ref)){
-        if(Q1_ID_PIN||Q1_ID_SIGNIN) this.setState({otp:'', pinPhase:'idpin', pinNote:'Enter your ID number, then your PIN.'});
+        if(Q1_ID_PIN||Q1_ID_SIGNIN) this.setState({otp:'', pinPhase:'idpin',keyTarget:'', pinNote:'Enter your ID number, then your PIN.'});
         else this.setState({otp:'', pinNote:'This phone is not linked yet. Open the invite from your loan officer, or enter the account reference.'});
         return;
       }
@@ -4315,6 +4315,7 @@ input,button,textarea{font-family:inherit}
       return {a,t,interest,total,monthly:total/t};
     }
     _ccEl=React.createRef();
+    keyTarget(st){ if(st.pinPhase!=='idpin') return 'pin'; if(st.keyTarget) return st.keyTarget; return String(st.liId||'').replace(/\D/g,'').length<13?'id':'pin'; }
     bankWaitSaved(){ try{ return localStorage.getItem('q1BankWait')==='1'; }catch(e){ return false; } }
     joinBankWaitlist(){
       const s=this.state;
@@ -4604,7 +4605,7 @@ input,button,textarea{font-family:inherit}
           v.authDockItems=[
             {k:'face',label:'Face ID',path:'M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16M9 9.4v1.4M15 9.4v1.4M12 9.4v3.4l-1 .6M9.4 15.4a3.8 3.8 0 0 0 5.2 0',go:()=>this.setState({screen:'login',loginMode:'return',otpMode:false,loginIntro:false,smsChallenge:false,pinPhase:'sign',faceFail:false,pinNote:'',idTab:false})},
             {k:'pin',label:'PIN',path:'M6 10.5V8a6 6 0 0 1 12 0v2.5M5 10.5h14v9.5H5zM9 15.2h.01M12 15.2h.01M15 15.2h.01',go:()=>{ this.setState({screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false,smsChallenge:false,idTab:false,pinPhase:this.pinStart(),pinFirst:'',pinNote:''}); }},
-            {k:'id',label:'Sign in',path:'M4.6 6.4h14.8v11.2H4.6zM8.4 11.2a1.6 1.6 0 1 0 0-.01M6.6 15.2a2.2 2.2 0 0 1 3.6 0M13 10h3.6M13 13.2h2.6',go:()=>this.setState(Q1_ID_SIGNIN?{screen:'login',loginMode:'id',otpMode:false,loginIntro:false,liError:'',smsChallenge:false,pinPhase:'sign'}:{screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false,smsChallenge:false,idTab:true,pinPhase:'idpin',pinFirst:'',pinNote:'',liId:''})},
+            {k:'id',label:'Sign in',path:'M4.6 6.4h14.8v11.2H4.6zM8.4 11.2a1.6 1.6 0 1 0 0-.01M6.6 15.2a2.2 2.2 0 0 1 3.6 0M13 10h3.6M13 13.2h2.6',go:()=>this.setState(Q1_ID_SIGNIN?{screen:'login',loginMode:'id',otpMode:false,loginIntro:false,liError:'',smsChallenge:false,pinPhase:'sign'}:{screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false,smsChallenge:false,idTab:true,pinPhase:'idpin',keyTarget:'',pinFirst:'',pinNote:'',liId:''})},
             {k:'signup',label:'Sign up',path:'M10 11a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2ZM3.4 20a6.6 6.6 0 0 1 13.2 0M19 8v6M16 11h6',go:()=>v.onIntroSignup&&v.onIntroSignup()}
           ].filter(d=>d.k!=='id'||Q1_ID_PIN||Q1_ID_SIGNIN).map(d=>{ const off=d.k==='signup'&&!Q1_SIGNUP_OPEN; const act=!off&&act0===d.k; const g0=d.go; return {...d,off,go:()=>{ if(off) return; clearTimeout(this._authT); this.setState({authTap:d.k}); this._authT=setTimeout(()=>this.setState({authTap:null}),1400); if(!act||(d.k==='signup'&&s.screen!=='signup')) g0(); },
             gap:act?'8px':'0px',labelW:act?'90px':'0px',labelO:act?1:0,pad:act?'18px':'13px',
@@ -5336,7 +5337,7 @@ input,button,textarea{font-family:inherit}
         phone:s.phone, phoneError:s.phoneError,
         onPhone:e=>this.setState({phone:e.target.value,phoneError:''}),
         pinCellCount:PIN_LENGTH,
-        otpCells:Array.from({length:PIN_LENGTH},(_,i)=>({char:s.otp[i]||''})),
+        otpCells:Array.from({length:PIN_LENGTH},(_,i)=>({char:s.otp[i]||'',bd:(this.keyTarget(s)==='pin'&&s.pinPhase==='idpin'&&i===s.otp.length)?'rgba(253,209,13,.7)':'rgba(255,255,255,.18)'})),
         keypad:['1','2','3','4','5','6','7','8','9','enter','0','⌫'].map(k=>{
           const isEnter=k==='enter', idOk=s.pinPhase!=='idpin'||String(s.liId||'').replace(/\D/g,'').length===13, ready=isEnter&&s.otp.length===PIN_LENGTH&&idOk&&!s.pinBusy;
           const submit=()=>{ const pin=this.state.otp; if(pin.length!==PIN_LENGTH||this.state.pinBusy) return;
@@ -5350,8 +5351,15 @@ input,button,textarea{font-family:inherit}
             size:isEnter?'15px':'19px', weight:isEnter?'600':'500', cursor:isEnter&&!ready?'default':'pointer',
             onClick:()=>{
               if(isEnter) return submit();
-              if(k==='⌫') return this.setState(st=>({otp:st.otp.slice(0,-1)}));
-              this.setState(st=>({otp:(st.otp+k).slice(0,PIN_LENGTH)}));
+              if(k==='⌫') return this.setState(st=>{
+                if(this.keyTarget(st)==='id') return {liId:String(st.liId||'').slice(0,-1),pinNote:''};
+                if(st.pinPhase==='idpin'&&!st.otp) return {keyTarget:'id',liId:String(st.liId||'').slice(0,-1),pinNote:''};
+                return {otp:st.otp.slice(0,-1)};
+              });
+              this.setState(st=>{
+                if(this.keyTarget(st)==='id'){ const id=(String(st.liId||'').replace(/\D/g,'')+k).slice(0,13); return id.length===13?{liId:id,keyTarget:'pin',pinNote:''}:{liId:id,pinNote:''}; }
+                return {otp:(st.otp+k).slice(0,PIN_LENGTH)};
+              });
             }
           };
         }),
@@ -5780,12 +5788,12 @@ input,button,textarea{font-family:inherit}
           const name=(s.profile&&s.profile.name)||(s.bookMode?'Not linked':'');
           const owingAmt=owedW, canTopUp=avW>0&&!wLocked, showOwing=hasLoan&&avW<=0;
           const cards=[
-            {k:'debit',tabLabel:'Balance owing',tabValue:s.hideAmounts?'R ••••':this.money(owingAmt),line:hasLoan?'What you owe today':'Nothing owing',big:s.hideAmounts?'R ••••':this.money(owingAmt),
-              side:hasLoan?(dueSide==='—'?'No date on file':'Debit '+dueSide):'No debit due',pct:growthPctVal,note:hasLoan?('Next debit '+(s.hideAmounts?'R ••••':this.money(L.monthly||L.total))+' · '+String(debitDays||'').toLowerCase()):'Nothing to collect',act:()=>hasLoan?this.setState({loanSheet:true}):nav.amount()},
-            {k:'available',tabLabel:'Available',tabValue:s.hideAmounts?'R ••••':this.money(avW),line:'Available to borrow',big:s.hideAmounts?'R ••••':this.money(avW),
-              side:showOwing?'Unlocks as you grow':(avW>0?'Ready to draw':''),pct:avPct,note:canTopUp?'Based on what you can afford right now. Tap Top up to draw.':(hasLoan?'Based on what you can afford right now. This grows as you repay.':'Ask for a draw and we will work out what you can afford.'),act:()=>nav.amount()}
+            {k:'debit',tabLabel:'Next debit',tabValue:hasLoan?debitDays:'None due',line:name||'Next instalment',big:'',
+              side:hasLoan?(dueSide==='—'?'No date on file':dueSide):'No debit due',pct:growthPctVal,note:tierNoteVal,act:()=>hasLoan?nav.schedule():nav.amount()},
+            {k:'available',tabLabel:'Available',tabValue:s.hideAmounts?'R ••••':this.money(avW),line:showOwing?'Balance owing '+(s.hideAmounts?'R ••••':this.money(owingAmt)):'Credit limit '+(s.hideAmounts?'R ••••':this.money(bookLim)),big:'',
+              side:showOwing?blockLong:avPct+'% free',pct:avPct,note:canTopUp?'Tap Top up to draw more on your limit.':(hasLoan?blockLong:'Apply to open your facility.'),act:()=>nav.amount()}
           ];
-          cards.forEach(c=>{ if(s.hideAmounts){ c.cents=''; return; } const amt=c.k==='debit'?owingAmt:avW; const p=this.moneyParts(amt); c.big=p[0]; c.cents=p[1]; });
+          cards.forEach(c=>{ if(s.hideAmounts){ c.big='R ••••'; c.cents=''; return; } const amt=c.k==='debit'?(hasLoan?(L.monthly||L.total||0):0):avW; const p=this.moneyParts(amt); c.big=p[0]; c.cents=p[1]; });
           return cards.map(c=>{ const f=c.k===front;
             const base=c.k==='debit'?['#454B57','#2A2E37','rgba(253,209,13,.16)']:['#3E4552','#252A33','rgba(120,170,255,.14)'];
             const Y=c.k==='debit';
@@ -5811,7 +5819,7 @@ input,button,textarea{font-family:inherit}
         themeIcon:lightHome?'M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2Z':'M12 16.2a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4ZM12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4',
         onToggleTheme:()=>this.setState(st=>({homeLight:!(st.homeLight ?? (this.props.whiteBackground ?? false))})),
         homeActions:[
-          {label:wLocked?'Withdraw locked':'Withdraw',locked:wLocked,path:wLocked?'M7 10.6V8a5 5 0 0 1 10 0v2.6M5.6 10.6h12.8v9H5.6z':'M12 19V5M6.6 10.4 12 5l5.4 5.4',sub:wLocked?'Unlocks after your repayment':('Up to '+(s.hideAmounts?'R ••••':this.money(this.headroom({...s,withdrawMode:true})))),go:()=>{ if(wLocked) return this.setState({sentNote:'Withdraw unlocks once we confirm your repayment.'}); this.setState({topUpMode:hasLoan,withdrawMode:true}); nav.amount(); },on:!wLocked,wide:true},
+          {label:wLocked?'Withdraw locked':'Withdraw',locked:wLocked,path:wLocked?'M7 10.6V8a5 5 0 0 1 10 0v2.6M5.6 10.6h12.8v9H5.6z':['M12 19V5M6.6 10.4 12 5l5.4 5.4','M4 7.4h13a1.4 1.4 0 0 1 1.4 1.4v5.4a1.4 1.4 0 0 1-1.4 1.4H4a1.4 1.4 0 0 1-1.4-1.4V8.8A1.4 1.4 0 0 1 4 7.4ZM10.5 13.4a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8ZM6 18.2h13.2a1.4 1.4 0 0 0 1.4-1.4v-5.6','M12 9.4c3.4 0 6.2-1.1 6.2-2.5S15.4 4.4 12 4.4 5.8 5.5 5.8 6.9 8.6 9.4 12 9.4ZM5.8 6.9v4.6c0 1.4 2.8 2.5 6.2 2.5s6.2-1.1 6.2-2.5V6.9M5.8 11.5v4.6c0 1.4 2.8 2.5 6.2 2.5s6.2-1.1 6.2-2.5v-4.6','M4.6 7.4h12.8a2 2 0 0 1 2 2v6.4a2 2 0 0 1-2 2H4.6a1.4 1.4 0 0 1-1.4-1.4V8.8a1.4 1.4 0 0 1 1.4-1.4ZM3.6 8.2 15 5.2l.9 2.2M15.4 12.6h1.8','M4.2 16.6 9 11.4l3.4 2.8 6.4-6.6M14.6 7.6h4.4v4.2','M12 20.4a8.4 8.4 0 1 0 0-16.8 8.4 8.4 0 0 0 0 16.8ZM9 16V8.4h2.6a2.4 2.4 0 0 1 0 4.8H9M11.6 13.2 14.8 16'][(s.menuIcon||0)%6],sub:'',go:()=>{ if(wLocked) return this.setState({sentNote:'Withdraw unlocks once we confirm your repayment.'}); this.setState({topUpMode:hasLoan,withdrawMode:true}); nav.amount(); },on:!wLocked,wide:true},
           {label:'Top up',path:'M12 5v14M5 12h14',go:()=>{ if(wLocked) return this.setState({sentNote:'Top up unlocks once we confirm your repayment.'}); this.setState({topUpMode:true,withdrawMode:true}); nav.amount(); }}
         ].map(a=>({...a,justify:a.wide?'flex-start':'center',padX:a.wide?'12px':'0',iconAnim:(a.wide&&!a.locked)?'q-rise 1.8s cubic-bezier(.4,0,.2,1) infinite':'none',span:a.wide?'span 3':'auto',wideOn:!!a.wide,sub:a.sub||'',enter:()=>{},leave:()=>{},bg:a.on?'linear-gradient(180deg,#FFE04A 0%,#FDD10D 100%)':(lightPal?'linear-gradient(180deg,#2E333D 0%,#1C2029 100%)':'linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.035) 100%)'),border:a.on?'#FDD10D':(lightPal?'#1C2029':'rgba(255,255,255,.08)'),shadow:a.on?'0 12px 28px rgba(253,209,13,.22),inset 0 1px 0 rgba(255,255,255,.5)':'inset 0 1px 0 rgba(255,255,255,.08)',chip:a.on?'#0B0620':'rgba(255,255,255,.08)',icon:a.on?'#FDD10D':'#FFFFFF',ink:a.on?'#0B0620':'rgba(255,255,255,.9)'})),
         homeActions2:[
@@ -6321,12 +6329,14 @@ input,button,textarea{font-family:inherit}
         pinNoteTop:s.pinPhase==='idpin'?'':(s.pinNote||''),
         pinIdOk:/^\d{13}$/.test(s.liId||''),
         pinIdErr:s.pinPhase==='idpin'?(s.pinNote||''):'',
-        pinIdBd:(s.pinPhase==='idpin'&&s.pinNote)?'rgba(255,138,122,.6)':(/^\d{13}$/.test(s.liId||'')?'rgba(61,220,132,.55)':'rgba(255,255,255,.12)'),
+        pinIdBd:(s.pinPhase==='idpin'&&s.pinNote)?'rgba(255,138,122,.6)':(this.keyTarget(s)==='id'?'rgba(253,209,13,.7)':(/^\d{13}$/.test(s.liId||'')?'rgba(61,220,132,.55)':'rgba(255,255,255,.12)')),
+        onIdTarget:()=>this.setState({keyTarget:'id',pinNote:''}),
+        onPinTarget:()=>this.setState({keyTarget:'pin'}),
         pinNoteOn:!!s.pinNote&&s.pinPhase!=='email'&&s.pinPhase!=='staff',
         showPinBack:s.screen==='login'&&(s.pinPhase==='staff'||s.pinPhase==='unlinked'||(s.pinPhase==='idpin'&&this.pinStart(s)!=='idpin')),
         showUseId:false,
         showIdEntry:s.screen==='login'&&s.pinPhase==='idpin',
-        onUseId:()=>Q1_ID_SIGNIN&&this.setState({screen:'login',pinPhase:'idpin',otp:'',pinNote:'',liId:'',loginIntro:false}),
+        onUseId:()=>Q1_ID_SIGNIN&&this.setState({screen:'login',pinPhase:'idpin',keyTarget:'',otp:'',pinNote:'',liId:'',loginIntro:false}),
         signEmail:s.signEmail||'',
         onSignEmail:e=>this.setState({signEmail:String(e.target.value||'').slice(0,160), pinNote:''}),
         showMethods:false,
