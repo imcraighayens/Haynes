@@ -60,7 +60,11 @@ const seed = {
   q1_otp_challenges: [],
   q1_auth_attempts: [],
   q1_temp_pin_sets: [],
-  audit_log: []
+  audit_log: [],
+  employees: [
+    { id: 'e_admin', name: 'Asha', email: 'asha@ecoloans.co.za', role: 'admin', active: true },
+    { id: 'e_agent', name: 'Bo', email: 'bo@ecoloans.co.za', role: 'agent', active: true }
+  ]
 };
 
 const fake = createFakePostgrest(seed);
@@ -99,6 +103,22 @@ async function call(handler, { method = 'GET', path = [], url, headers = {}, bod
 
 function staffHeaders() {
   return { authorization: 'Bearer ' + STAFF };
+}
+
+const ADMIN_EMAIL = 'asha@ecoloans.co.za';
+const AGENT_EMAIL = 'bo@ecoloans.co.za';
+
+function staffSessionHeaders(email, name) {
+  const minted = mintStaffSession(Date.now(), { email, displayName: name });
+  return {
+    origin: 'http://localhost',
+    'sec-fetch-site': 'same-origin',
+    cookie: STAFF_COOKIE + '=' + encodeURIComponent(minted.token)
+  };
+}
+
+function adminHeaders() {
+  return staffSessionHeaders(ADMIN_EMAIL, 'Asha');
 }
 
 function enableBorrowerEmail() {
@@ -1325,7 +1345,7 @@ describe('borrower auth', { concurrency: false }, () => {
     assert.equal(String(text).includes(pin), false);
   }
 
-  async function setLogin(clientId, pin = LOGIN_PIN, headers = staffHeaders()) {
+  async function setLogin(clientId, pin = LOGIN_PIN, headers = adminHeaders()) {
     return call(ledger, {
       method: 'POST', path: ['quik1-temp-pin'], headers, body: { clientId, pin, pinConfirm: pin }
     });
@@ -1358,7 +1378,7 @@ describe('borrower auth', { concurrency: false }, () => {
     ];
     for (const pin of weak) {
       const res = await call(ledger, {
-        method: 'POST', path: ['quik1-temp-pin'], headers: staffHeaders(),
+        method: 'POST', path: ['quik1-temp-pin'], headers: adminHeaders(),
         body: { clientId: CLIENT_A, pin, pinConfirm: pin }
       });
       assert.equal(res.statusCode, 400, pin + ' ' + res.body);
@@ -1366,7 +1386,7 @@ describe('borrower auth', { concurrency: false }, () => {
       assert.equal(fake.db.q1_borrowers.length, 0);
     }
     const mismatch = await call(ledger, {
-      method: 'POST', path: ['quik1-temp-pin'], headers: staffHeaders(),
+      method: 'POST', path: ['quik1-temp-pin'], headers: adminHeaders(),
       body: { clientId: CLIENT_A, pin: LOGIN_PIN, pinConfirm: PIN_NEXT }
     });
     assert.equal(mismatch.statusCode, 400);
@@ -1500,7 +1520,7 @@ describe('borrower auth', { concurrency: false }, () => {
       assert.equal(fake.db.q1_devices.every(d => d.revoked_at), true);
       const audit = fake.db.audit_log.find(a => a.type === 'borrower_temp_pin_set');
       assert.ok(audit);
-      assert.match(audit.by, /^key:[0-9a-f]{16}$/);
+      assert.equal(audit.by, ADMIN_EMAIL);
       assert.equal(audit.comment, 'q1_borrower=' + row.id);
       assert.equal(JSON.stringify(audit).includes(CLIENT_A), false);
       assert.equal(JSON.stringify(audit).includes('client_id'), false);
@@ -1564,6 +1584,41 @@ describe('borrower auth', { concurrency: false }, () => {
     assert.equal(same.statusCode, 200, same.body);
     assert.equal(fake.db.audit_log.some(a => a.type === 'borrower_temp_pin_set' && a.by === 'asha@ecoloans.co.za'), true);
     assertNoPin(same.body, LOGIN_PIN);
+  });
+
+  test('PIN set rejects the machine key and a non-admin, and an admin writes an audit row', async () => {
+    const before = fake.db.q1_borrowers.length;
+    const machine = await call(ledger, {
+      method: 'POST', path: ['quik1-temp-pin'], headers: staffHeaders(),
+      body: { clientId: CLIENT_A, pin: LOGIN_PIN, pinConfirm: LOGIN_PIN }
+    });
+    assert.equal(machine.statusCode, 403, machine.body);
+    assert.equal(machine.json().error, 'Only a Ledger admin can set a client PIN');
+    assert.equal(fake.db.q1_borrowers.length, before);
+    assert.equal(fake.db.audit_log.some(a => a.type === 'borrower_temp_pin_set'), false);
+    assert.equal(fake.db.q1_temp_pin_sets.length, 0);
+
+    const agent = await call(ledger, {
+      method: 'POST', path: ['quik1-temp-pin'], headers: staffSessionHeaders(AGENT_EMAIL, 'Bo'),
+      body: { clientId: CLIENT_A, pin: LOGIN_PIN, pinConfirm: LOGIN_PIN }
+    });
+    assert.equal(agent.statusCode, 403, agent.body);
+    assert.equal(agent.json().error, machine.json().error);
+    assert.deepEqual(agent.json(), machine.json());
+    assert.equal(fake.db.q1_borrowers.length, before);
+    assert.equal(fake.db.audit_log.some(a => a.type === 'borrower_temp_pin_set'), false);
+
+    const admin = await setLogin(CLIENT_A);
+    assert.equal(admin.statusCode, 200, admin.body);
+    assert.equal(admin.json().ok, true);
+    const audit = fake.db.audit_log.filter(a => a.type === 'borrower_temp_pin_set');
+    assert.equal(audit.length, 1);
+    assert.equal(audit[0].by, ADMIN_EMAIL);
+    assert.match(audit[0].by, /@/);
+    assert.equal(audit[0].by.startsWith('key:'), false);
+    assert.match(audit[0].comment, /^q1_borrower=qb_/);
+    assert.equal(JSON.stringify(audit[0]).includes(LOGIN_PIN), false);
+    assert.equal(JSON.stringify(audit[0]).includes(STAFF), false);
   });
 
   test('sign-in with a staff-set PIN is a normal session and does not force a PIN change', async () => {
