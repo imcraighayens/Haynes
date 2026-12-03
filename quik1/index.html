@@ -337,11 +337,58 @@
   }
 })();
 </script>
+<style>
+  /* Phone only, upright only. A computer sees "Open Quik1 on your phone";
+     a phone turned sideways sees "Turn your phone upright". Android installs
+     also lock portrait through the manifest; iOS ignores that, so this covers it. */
+  #q-guard { display: none; }
+  html.q-desktop #q-guard, html.q-sideways #q-guard {
+    display: flex; position: fixed; inset: 0; z-index: 2147483647;
+    flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    padding: 32px; text-align: center; background: #000000; color: #FFFFFF;
+    font-family: Lufga, Ubuntu, system-ui, sans-serif;
+  }
+  #q-guard img { width: 96px; height: auto; }
+  #q-guard h2 { margin: 6px 0 0; font-size: 26px; font-weight: 600; letter-spacing: -.03em; }
+  #q-guard p { margin: 0; max-width: 300px; font-size: 15px; line-height: 1.5; color: rgba(255,255,255,.65); }
+  #q-guard b { color: #FDD10D; font-weight: 600; }
+  #q-guard .q-sw, #q-guard .q-dt { display: none; }
+  html.q-desktop #q-guard .q-dt { display: contents; }
+  html.q-sideways:not(.q-desktop) #q-guard .q-sw { display: contents; }
+</style>
+<script>
+(function () {
+  var root = document.documentElement;
+  function touch() {
+    try {
+      return (navigator.maxTouchPoints || 0) > 0
+        || matchMedia('(pointer: coarse)').matches
+        || 'ontouchstart' in window;
+    } catch (e) { return true; }
+  }
+  function check() {
+    var isTouch = touch();
+    root.classList.toggle('q-desktop', !isTouch);
+    var w = window.innerWidth, h = window.innerHeight;
+    root.classList.toggle('q-sideways', isTouch && w > h && h < 520);
+  }
+  check();
+  window.addEventListener('resize', check);
+  window.addEventListener('orientationchange', check);
+  try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(function () {}); } catch (e) {}
+})();
+</script>
 <style>x-dc{display:none!important}</style>
 <script src="96aed023-8540-4384-bdbc-3bc317708b87.js"></script>
 <script type="module" src="keyboard-inset.js"></script>
 </head>
 <body>
+<div id="q-guard" role="alert" aria-live="polite">
+  <img src="/quik1/9385ac18-1427-408b-b351-d86435f8c60f.png" alt="Quik1">
+  <span class="q-dt"><h2>Open Quik1 on your phone</h2><p>Quik1 works on your phone only. Open <b>quik1.app</b> in your phone's browser.</p></span>
+  <span class="q-sw"><h2>Turn your phone upright</h2><p>Quik1 works with your phone held upright.</p></span>
+</div>
+
 <style>
 #q1-view-as[hidden]{display:none !important}
 #q1-view-as{position:fixed;z-index:90;left:12px;right:12px;top:calc(8px + var(--q-safe-top, env(safe-area-inset-top, 0px)));display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:14px;background:#0B0620;color:#fff;border:1px solid rgba(253,209,13,.5);font:600 12px/1.3 Ubuntu,sans-serif}
@@ -865,7 +912,7 @@ input,button,textarea{font-family:inherit}
       </sc-if>
 
       <sc-if value="{{ isLoan }}">
-        <div style="width:100%;flex:1;min-height:0;display:flex;flex-direction:column">
+        <div style="width:100%;flex:1;min-height:0;display:flex;flex-direction:column;position:relative">
             <div style="flex:0 0 auto;padding:2px 22px 14px;display:flex;align-items:center;gap:12px">
               <button sc-camel-on-click="{{ onCloseSheet }}" aria-label="Back" style="flex:0 0 auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:transform .18s cubic-bezier(.33,1,.68,1);border:1px solid rgba(253,209,13,.55);background:{{ backGlass }};backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px -8px rgba(0,0,0,.35)" style-active="transform:scale(.92)">
                 <svg sc-camel-view-box="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:var(--q-ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M19 12H6M11.5 5.5 5 12l6.5 6.5"></path></svg>
@@ -873,7 +920,6 @@ input,button,textarea{font-family:inherit}
               <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Active Loan</p>
             </div>
           <div style="flex:1;min-height:0;overflow-y:auto;padding:4px 22px 128px">
-            <p style="margin:10px 0 0;font-size:14px;line-height:1.5;color:rgba(var(--q-fg),.55)">{{ loanIntro }}</p>
             <button sc-camel-on-click="{{ onOpenTracker }}" style="margin-top:16px;width:100%;display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:20px;border:1px solid rgba(var(--q-fg),.12);background:var(--q-card);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 12px 24px -12px rgba(0,0,0,.45);cursor:pointer;text-align:left;transition:transform .2s cubic-bezier(.33,1,.68,1)" style-active="transform:scale(.98)">
               <span style="display:flex;align-items:center;gap:12px;width:100%">
                 <span style="flex:0 0 auto;width:36px;height:36px;border-radius:12px;background:rgba(253,209,13,.16);display:grid;place-items:center">
@@ -890,21 +936,28 @@ input,button,textarea{font-family:inherit}
                 <span style="display:block;height:100%;border-radius:999px;background:#FDD10D;width:{{ trkPct }}%;transition:width .8s cubic-bezier(.33,1,.68,1)"></span>
               </span>
             </button>
-            <div style="margin-top:18px;padding:4px 0 0">
+            <sc-if value="{{ hasLoanCards }}">
+              <p style="margin:18px 0 0;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(var(--q-fg),.5)">Your loans</p>
+              <div style="margin-top:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+                <sc-for list="{{ loanCards }}" as="c" hint-placeholder-count="2">
+                  <button sc-camel-on-click="{{ c.onOpen }}" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border-radius:18px;border:1px solid rgba(var(--q-fg),.12);background:var(--q-card);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 2px 4px rgba(0,0,0,.12),0 12px 24px -10px rgba(0,0,0,.45);cursor:pointer;text-align:left;font-family:inherit;transition:transform .2s cubic-bezier(.33,1,.68,1)" style-active="transform:scale(.97)">
+                    <span style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px">
+                      <span style="font-size:12px;color:rgba(var(--q-fg),.55)">{{ c.kind }}</span>
+                      <span style="width:6px;height:6px;border-radius:50%;background:#FDD10D"></span>
+                    </span>
+                    <span style="font-size:18px;font-weight:600;letter-spacing:-.02em;color:var(--q-ink)">{{ c.amount }}</span>
+                    <span style="font-size:12px;color:rgba(var(--q-fg),.55)">{{ c.meta }}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </sc-if>
+            <div style="margin-top:22px;padding:4px 0 0">
               <p style="margin:0;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(var(--q-fg),.5)">Outstanding balance</p>
               <p style="margin:8px 0 0;font-size:36px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--q-ink)">{{ balanceLabel }}</p>
               <div style="margin-top:18px;height:6px;border-radius:999px;background:rgba(var(--q-fg),.16);overflow:hidden">
                 <div style="height:100%;border-radius:999px;background:#FDD10D;width:{{ paidPct }}%;transition:width .8s cubic-bezier(.33,1,.68,1)"></div>
               </div>
               <p style="margin:10px 0 0;font-size:13px;color:rgba(var(--q-fg),.6)">{{ paidCopy }}</p>
-            </div>
-            <div style="margin-top:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
-              <sc-for list="{{ loanRows }}" as="r" hint-placeholder-count="6">
-                <div style="display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:18px;border:1px solid rgba(var(--q-fg),.12);background:var(--q-card);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 2px 4px rgba(0,0,0,.12),0 12px 24px -10px rgba(0,0,0,.45);transform:translateY(0);transition:transform .3s cubic-bezier(.34,1.56,.64,1),box-shadow .3s ease" style-hover="transform:translateY(-3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 8px rgba(0,0,0,.14),0 20px 34px -12px rgba(0,0,0,.5)">
-                  <span style="font-size:12px;color:rgba(var(--q-fg),.55)">{{ r.label }}</span>
-                  <span style="font-size:16px;font-weight:600;letter-spacing:-.02em;color:var(--q-ink)">{{ r.value }}</span>
-                </div>
-              </sc-for>
             </div>
             <div style="margin-top:14px;padding:14px 0 0;border-top:1px solid rgba(var(--q-fg),.10);display:flex;align-items:center;gap:12px">
               <span style="flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:{{ loanStatusDot }};box-shadow:0 0 0 4px {{ loanStatusHalo }};animation:{{ loanStatusPulse }}"></span>
@@ -915,6 +968,30 @@ input,button,textarea{font-family:inherit}
               </span>
             </div>
           </div>
+          <sc-if value="{{ loanPickOpen }}">
+            <div style="position:absolute;inset:0;z-index:60;display:flex;align-items:flex-end;padding:0 10px calc(10px + env(safe-area-inset-bottom))">
+              <div sc-camel-on-click="{{ onCloseLoanPick }}" style="position:absolute;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)"></div>
+              <div role="dialog" aria-label="Loan details" style="position:relative;width:100%;max-height:80%;overflow-y:auto;padding:20px 18px 18px;border-radius:26px;border:1px solid rgba(255,255,255,.12);background:#14161C;box-shadow:0 24px 48px -12px rgba(0,0,0,.7);color:#FFFFFF">
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+                  <div style="display:flex;flex-direction:column;gap:4px">
+                    <span style="font-size:12px;color:rgba(255,255,255,.55)">{{ lpHead }}</span>
+                    <span style="font-size:32px;font-weight:700;letter-spacing:-.04em;line-height:1">{{ lpAmount }}</span>
+                  </div>
+                  <button sc-camel-on-click="{{ onCloseLoanPick }}" aria-label="Close" style="flex:0 0 auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08)">
+                    <svg sc-camel-view-box="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:#FFFFFF;stroke-width:2.2;stroke-linecap:round"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+                  </button>
+                </div>
+                <div style="margin-top:18px;display:flex;flex-direction:column">
+                  <sc-for list="{{ lpRows }}" as="r" hint-placeholder-count="6">
+                    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,.08)">
+                      <span style="font-size:13px;color:rgba(255,255,255,.55)">{{ r.label }}</span>
+                      <span style="font-size:15px;font-weight:600;letter-spacing:-.01em;text-align:right">{{ r.value }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </div>
+          </sc-if>
         </div>
       </sc-if>
 
@@ -1189,8 +1266,8 @@ input,button,textarea{font-family:inherit}
             <div style="display:flex;align-items:flex-start;gap:12px">
               <div style="flex:1;min-width:0">
                 <p style="margin:0;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:rgba(var(--q-fg),.5)">Refer a friend</p>
-                <p style="margin:8px 0 0;font-size:22px;font-weight:500;letter-spacing:-.025em;color:var(--q-ink)">Get 10% off your next charge</p>
-                <p style="margin:6px 0 0;font-size:13px;line-height:1.5;color:rgba(var(--q-fg),.6);text-wrap:pretty">For every friend who signs up and repays their first loan. Up to 30% off.</p>
+                <p style="margin:8px 0 0;font-size:22px;font-weight:500;letter-spacing:-.025em;color:var(--q-ink)">Get 2% off your interest</p>
+                <p style="margin:6px 0 0;font-size:13px;line-height:1.5;color:rgba(var(--q-fg),.6);text-wrap:pretty">For every friend who signs up and is approved.</p>
               </div>
               <span style="flex:0 0 auto;width:48px;height:48px;border-radius:50%;background:rgba(253,209,13,.14);display:grid;place-items:center">
                 <svg sc-camel-view-box="0 0 24 24" style="width:22px;height:22px;fill:none;stroke:var(--q-accent);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"><path d="M9 11a3.4 3.4 0 1 0 0-6.8A3.4 3.4 0 0 0 9 11ZM2.8 19.6a6.2 6.2 0 0 1 12.4 0M17 8v6M14 11h6"></path></svg>
@@ -1796,7 +1873,7 @@ input,button,textarea{font-family:inherit}
             </div>
             <div class="q-keys" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
               <sc-for list="{{ keypad }}" as="key" hint-placeholder-count="12">
-                <button sc-camel-on-click="{{ key.onClick }}" style="height:52px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#FFFFFF;font-size:19px;font-weight:500;cursor:pointer" style-active="background:rgba(253,209,13,.25)">{{ key.label }}</button>
+                <button sc-camel-on-click="{{ key.onClick }}" aria-label="{{ key.aria }}" style="height:52px;border-radius:14px;border:1px solid {{ key.border }};background:{{ key.bg }};color:{{ key.ink }};font-size:{{ key.size }};font-weight:{{ key.weight }};cursor:{{ key.cursor }};font-family:inherit;transition:background .2s ease,color .2s ease" style-active="background:rgba(253,209,13,.25)">{{ key.label }}</button>
               </sc-for>
             </div>
             <sc-if value="{{ showBrowse }}">
@@ -2541,7 +2618,7 @@ input,button,textarea{font-family:inherit}
 
       <sc-if value="{{ alertsOpen }}">
         <div sc-camel-on-click="{{ onCloseAlerts }}" style="position:absolute;inset:0;z-index:33;background:rgba(11,6,32,.42);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:{{ modalScrimAnim }}">
-          <div sc-camel-on-click="{{ stopClick }}" style="position:absolute;left:14px;right:14px;top:74px;border-radius:26px;background:rgba(9,7,18,.94);border:1px solid rgba(var(--q-fg),.14);box-shadow:0 26px 66px rgba(0,0,0,.44);padding:18px;animation:{{ modalCardAnim }}">
+          <div sc-camel-on-click="{{ stopClick }}" style="position:absolute;left:14px;right:14px;top:74px;border-radius:26px;background:var(--q-surface);border:1px solid rgba(var(--q-fg),.14);box-shadow:0 26px 66px rgba(0,0,0,.44);padding:18px;animation:{{ modalCardAnim }}">
             <div style="display:flex;align-items:center;gap:12px">
               <span style="flex:1;min-width:0;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(var(--q-fg),.5)">Notifications</span>
               <button sc-camel-on-click="{{ onCloseAlerts }}" aria-label="Close" style="flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid rgba(var(--q-fg),.18);background:rgba(var(--q-fg),.08);display:grid;place-items:center;cursor:pointer">
@@ -2554,7 +2631,7 @@ input,button,textarea{font-family:inherit}
             <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
               <sc-for list="{{ alertList }}" as="a" hint-placeholder-count="2">
                 <button sc-camel-on-click="{{ a.onClick }}" style="text-align:left;display:flex;align-items:flex-start;gap:12px;padding:14px 15px;border-radius:18px;border:1px solid rgba(253,209,13,.32);background:rgba(253,209,13,.12);cursor:pointer;transition:background .3s cubic-bezier(.33,1,.68,1)" style-hover="background:rgba(253,209,13,.2)">
-                  <span style="flex:0 0 auto;width:8px;height:8px;margin-top:6px;border-radius:50%;background:#FDD10D"></span>
+                  <span style="flex:0 0 auto;width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--q-accent)"></span>
                   <span style="flex:1;min-width:0">
                     <span style="display:block;font-size:14.5px;font-weight:500;color:var(--q-ink)">{{ a.title }}</span>
                     <span style="display:block;margin-top:3px;font-size:12.5px;line-height:1.5;color:rgba(var(--q-fg),.6)">{{ a.body }}</span>
@@ -4230,6 +4307,11 @@ input,button,textarea{font-family:inherit}
       this._qrN=(this.state.aiChat||[]).length;
       this.askQ1(q);
     }
+    q1Date(v){
+      const t=String(v||'').trim(); if(!/^\d{4}-\d{2}-\d{2}/.test(t)) return t;
+      const d=new Date(t.slice(0,10)+'T12:00:00'); if(isNaN(d)) return t;
+      return d.toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'});
+    }
     speakQ1(txt){
       return;
       try{ const ss=window.speechSynthesis; if(!ss) return; ss.cancel();
@@ -4359,6 +4441,7 @@ input,button,textarea{font-family:inherit}
     go(s){
       if(this.state.dockPeek){ clearTimeout(this._peekT); this.setState({dockPeek:false}); }
       if(this.state.screen===s) return;
+      if(this.state.loanPick!=null) this.setState({loanPick:null});
       if(s==='home'&&this.state.withdrawMode) this.setState({withdrawMode:false});
       if(this.state.lockTipOff) this.setState({lockTipOff:false});
       const from=this.state.screen;
@@ -4483,7 +4566,7 @@ input,button,textarea{font-family:inherit}
           refCopyLabel:s.refCopied?'Copied':'Copy',
           onCopyRef:()=>{ try{ navigator.clipboard&&navigator.clipboard.writeText('Q1-'+fn.slice(0,6)); }catch(e){} this.setState({refCopied:true}); setTimeout(()=>this.setState({refCopied:false}),1600); },
           onShareRef:()=>{ const url='https://quik1.co.za/r/Q1-'+fn.slice(0,6); if(navigator.share){ navigator.share({title:'Quik1',text:'Get fast cash with Quik1',url}).catch(()=>{}); } else this.setState({sentNote:'Invite link copied: '+url}); },
-          refStats:[{value:String(refs),label:'Friends joined'},{value:Math.min(30,refs*10)+'%',label:'Discount earned'},{value:'30%',label:'Max discount'}]
+          refStats:[{value:String(refs),label:'Friends joined'},{value:(refs*2)+'%',label:'Discount earned'},{value:'2%',label:'Per friend'}]
         }); }
       v.showDock=!s.aiOpen&&!!s.splashDone&&!['login','signup','signupPending','estimate','deciding'].includes(s.screen)&&(!!s.customer||!!v.showTabBar);
       { const df=!!s.customer&&['amount','purpose'].includes(s.screen)&&!lt;
@@ -4540,8 +4623,8 @@ input,button,textarea{font-family:inherit}
         Object.assign(v,{dockFullOp:busy?0:on,dockFullPe:(busy||!on)?'none':(v.dockPe||'auto'),dockFullS:busy?.35:1,dockFullBlur:busy?'6px':'0px',
           showDockMini:!!(busy&&on),dockMiniOp:busy?on:0,dockMiniVis:(busy&&on)?'visible':'hidden',dockMiniPe:(busy&&on)?'auto':'none',dockMiniS:busy?1:.6,dockMiniR:busy?'0deg':'-90deg',
           onDockExpand:()=>{ clearTimeout(this._peekT); this.setState({dockPeek:true}); this._peekT=setTimeout(()=>this.setState({dockPeek:false}),5000); }}); }
-      { const hideX=!!s.calPay&&s.screen==='schedule'; v.panelCloseOp=hideX?0:1; v.panelClosePe=hideX?'none':'auto'; }
-      { const modal=!!s.loanSheet||!!s.infoKey||(!!s.manageOpen&&s.screen==='home')||!!v.lockTipOn||!!v.showToast||!!v.showDocError||!!v.showUpgrade||!!s.letter||!!s.agreement||!!s.mandatePop||(!!s.calPay&&s.screen==='schedule');
+      { const hideX=(!!s.calPay&&s.screen==='schedule')||(s.loanPick!=null&&s.screen==='loan'); v.panelCloseOp=hideX?0:1; v.panelClosePe=hideX?'none':'auto'; }
+      { const modal=!!s.loanSheet||(s.loanPick!=null&&s.screen==='loan')||!!s.infoKey||(!!s.manageOpen&&s.screen==='home')||!!v.lockTipOn||!!v.showToast||!!v.showDocError||!!v.showUpgrade||!!s.letter||!!s.agreement||!!s.mandatePop||(!!s.calPay&&s.screen==='schedule');
         if(modal){ v.showDock=false; v.showQ1=false; v.botBubbleOn=false; } }
       if(s.bookMode&&s.customer) Object.assign(v, this.bookScreen());
       else if(s.trackApp) Object.assign(v, this.trackerFrom(s.trackApp));
@@ -4790,7 +4873,7 @@ input,button,textarea{font-family:inherit}
         onCloseSheet:()=>{
           if(s.menuOpen) return this.switchPanel('home',true);
           clearTimeout(this._panelT);
-          this.dismiss('panel',{screen:'home',panelPhase:''});
+          this.dismiss('panel',{screen:'home',panelPhase:'',loanPick:null});
         },
         panelBackLabel:SHEETS.includes(s.screen)?'Back to menu':'Close',
         closeIconOn:SHEETS.includes(s.screen)?0:1,
@@ -5189,18 +5272,24 @@ input,button,textarea{font-family:inherit}
         onPhone:e=>this.setState({phone:e.target.value,phoneError:''}),
         pinCellCount:PIN_LENGTH,
         otpCells:Array.from({length:PIN_LENGTH},(_,i)=>({char:s.otp[i]||''})),
-        keypad:['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>({
-          label:k,
-          onClick:()=>{
-            if(!k) return;
-            if(k==='⌫') return this.setState(st=>({otp:st.otp.slice(0,-1)}));
-            this.setState(st=>{
-              const next=(st.otp+k).slice(0,PIN_LENGTH);
-              if(next.length===PIN_LENGTH) setTimeout(()=>{ if(this.state.smsChallenge) this.submitSmsCode(next); else this.submitBorrowerPin(next); }, 320);
-              return {otp:next};
-            });
-          }
-        })),
+        keypad:['1','2','3','4','5','6','7','8','9','enter','0','⌫'].map(k=>{
+          const isEnter=k==='enter', idOk=s.pinPhase!=='idpin'||String(s.liId||'').replace(/\D/g,'').length===13, ready=isEnter&&s.otp.length===PIN_LENGTH&&idOk&&!s.pinBusy;
+          const submit=()=>{ const pin=this.state.otp; if(pin.length!==PIN_LENGTH||this.state.pinBusy) return;
+            if(this.state.smsChallenge) this.submitSmsCode(pin); else this.submitBorrowerPin(pin); };
+          return {
+            label:isEnter?'Enter':k,
+            aria:isEnter?'Enter PIN':(k==='⌫'?'Delete':k),
+            bg:isEnter?(ready?'#FDD10D':'rgba(253,209,13,.10)'):'rgba(255,255,255,.05)',
+            ink:isEnter?(ready?'#0B0620':'rgba(253,209,13,.45)'):'#FFFFFF',
+            border:isEnter?(ready?'#FDD10D':'rgba(253,209,13,.28)'):'rgba(255,255,255,.14)',
+            size:isEnter?'15px':'19px', weight:isEnter?'600':'500', cursor:isEnter&&!ready?'default':'pointer',
+            onClick:()=>{
+              if(isEnter) return submit();
+              if(k==='⌫') return this.setState(st=>({otp:st.otp.slice(0,-1)}));
+              this.setState(st=>({otp:(st.otp+k).slice(0,PIN_LENGTH)}));
+            }
+          };
+        }),
   
         borrowerOptions:[
           {key:'person',title:'Just me',desc:'A personal quick loan against your salary or income.'},
@@ -5483,6 +5572,22 @@ input,button,textarea{font-family:inherit}
           ['Available now',this.money(available)],
           ['Charge on a new loan',ratePct]
         ].map(([k,v])=>({label:k,value:v})),
+        loanCards:hasLoan?draws.map((d,i)=>({
+          amount:this.money(s.bookMode?(d.total||d.a):d.a), date:this.q1Date(d.date), ref:d.ref||'',
+          kind:i===0?'Loan':'Top-up', meta:[this.q1Date(d.date),d.ref||''].filter(Boolean).join(' · '), onOpen:()=>this.setState({loanPick:i})
+        })):[],
+        hasLoanCards:hasLoan&&draws.length>0,
+        loanPickOpen:hasLoan&&s.loanPick!=null&&!!draws[s.loanPick],
+        onCloseLoanPick:()=>this.setState({loanPick:null}),
+        ...(()=>{ const d=hasLoan&&s.loanPick!=null?draws[s.loanPick]:null; if(!d) return {lpTitle:'',lpRef:'',lpHead:'',lpAmount:'',lpRows:[]};
+          const kind=s.loanPick===0?'Loan':'Top-up', rows=v=>v.filter(r=>r[1]!==''&&r[1]!=null).map(([k,v])=>({label:k,value:v}));
+          if(s.bookMode) return {lpTitle:kind, lpRef:d.ref||'', lpHead:[kind,d.ref||''].filter(Boolean).join(' · '), lpAmount:this.money(d.total||d.a),
+            lpRows:rows([['Taken',this.q1Date(d.date)],['You borrowed',d.a?this.money(d.a):''],['Still to pay',this.money(d.total||0)],['Next debit',DUE],['Status','Active']])};
+          const t=d.term||lterm||1, pct=((d.rate!=null?d.rate:this.rate())*100).toFixed(0)+'%';
+          return {lpTitle:kind, lpRef:d.ref||'', lpHead:[kind,d.ref||''].filter(Boolean).join(' · '), lpAmount:this.money(d.a),
+            lpRows:rows([['Taken',this.q1Date(d.date)],['Charge at '+pct,this.money(d.total-d.a)],['Total to repay',this.money(d.total)],
+              ['Term',t+(t===1?' month':' months')],[t>1?'Instalment':'Repayment',this.money(d.total/t)],['Due',DUE],
+              ...(d.purpose?[['Purpose',d.purpose]]:[]),['Status','Active']])}; })(),
         balanceLabel:this.money(balance), paidPct:L.total?Math.round((paid/L.total)*100):0,
         paidCopy:!hasLoan
           ? ('No loan open · you can borrow up to '+this.money(available)+' now')
@@ -6030,6 +6135,7 @@ input,button,textarea{font-family:inherit}
         onToggleVoice:()=>{ const on=s.aiVoiceOn===false; if(!on){ try{ window.speechSynthesis&&window.speechSynthesis.cancel(); }catch(e){} } this.setState({aiVoiceOn:on,aiSpeaking:false}); },
         micSupported:typeof window!=='undefined'&&!!(window.SpeechRecognition||window.webkitSpeechRecognition),
         onMic:()=>this.toggleMic(),
+        quickMicOn:!!s.quickOpen&&typeof window!=='undefined'&&!!(window.SpeechRecognition||window.webkitSpeechRecognition)&&(s.aiListening||!(s.aiDraft||'').trim()),
         micLabel:s.aiListening?'Stop listening':'Speak to Q1',
         micBg:s.aiListening?'#FDD10D':'rgba(255,255,255,.08)', micInk:s.aiListening?'#0B0620':'#FFFFFF',
         micAnim:s.aiListening?'q-mic-pulse 1.1s cubic-bezier(.33,1,.68,1) infinite':'none',

@@ -165,6 +165,12 @@ test('a new device with email off renders the unlinked copy', { skip: pw ? false
           button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         }, digit);
       }
+      // The PIN goes only when the client taps Enter (the bottom-left key).
+      await page.evaluate(() => {
+        const button = [...document.querySelectorAll('.q-keys button')].find(el => (el.textContent || '').trim() === 'Enter');
+        if (!button) throw new Error('missing Enter key');
+        button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
       await pageWaitFor(page, text => document.body.innerText.includes(text), copy, { timeoutMs: BOOT_TIMEOUT_MS });
       const shown = await page.evaluate(() => document.body.innerText);
       assert.equal(shown.includes(copy), true);

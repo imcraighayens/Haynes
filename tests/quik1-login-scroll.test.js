@@ -64,7 +64,8 @@ test('the login column scrolls and keeps the design spacing', () => {
   // One sign-in for everyone: the PIN screen asks for ID number + PIN. Only a phone that opened a staff link is asked for the PIN alone.
   assert.match(quik, /if\(\/\^qb_\[0-9a-f\]\{32\}\$\/\.test\(s\.deviceRef\|\|''\)&&\(s\.accountLink\|\|!Q1_ID_PIN\)\) return 'sign';/);
   assert.match(quik, /height:60px;border-radius:16px;background:rgba\(255,255,255,\.07\);border:1\.5px solid rgba\(255,255,255,\.18\);/);
-  assert.match(quik, /height:52px;border-radius:14px;border:1px solid rgba\(255,255,255,\.14\);/);
+  assert.match(quik, /height:52px;border-radius:14px;border:1px solid \{\{ key\.border \}\};/);
+  assert.match(quik, /border:isEnter\?\(ready\?'#FDD10D':'rgba\(253,209,13,\.28\)'\):'rgba\(255,255,255,\.14\)'/);
   assert.equal(quik.includes('New 4-number PIN'), false);
   assert.equal(quik.includes('data-q-pin-reset'), false);
   assert.equal(quik.includes('>Email me a link<'), false);
