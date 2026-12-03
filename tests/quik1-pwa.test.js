@@ -84,7 +84,10 @@ test('mobile and standalone fill the screen and the dock sits on the physical bo
   assert.match(quik, /inset:\s*0\s*!important/);
   assert.match(quik, /const framed=!s\.desktopView&&!standalone&&!coarse&&vw>=1024/);
   assert.match(quik, /appAspect:framed\?'390 \/ 844':'auto'/);
-  assert.doesNotMatch(quik, /bottom:calc\(40px \+ env\(safe-area-inset-bottom\)\)/);
+  // No dock is positioned off the bottom edge with its own `bottom:` offset. The sign-in dock's
+  // lift is padding inside the shared .q-dock rule, at the design's 40px.
+  assert.doesNotMatch(quik, /(?<!padding-)bottom:calc\(40px \+ env\(safe-area-inset-bottom\)\)/);
+  assert.match(quik, /class="q-dock q-auth-dock" style="position:absolute;left:50%;transform:translateX\(-50%\);bottom:0;z-index:45;padding-bottom:calc\(40px \+ env\(safe-area-inset-bottom\)\)"/);
   assert.match(quik, /class="q-dock" style="position:absolute;left:18px;z-index:45;padding-bottom:var\(--q-pad, env\(safe-area-inset-bottom\)\)/);
   assert.match(quik, /homePadBottom:'calc\(76px \+ env\(safe-area-inset-bottom\)\)'/);
   assert.match(quik, /touch-action:\s*pan-x pan-y/);

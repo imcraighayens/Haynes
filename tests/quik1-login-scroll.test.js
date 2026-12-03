@@ -1,5 +1,6 @@
-// Short phones scroll the login column. Headings and "New here? Sign up" stay
-// reachable, and sign-up plus the estimate scroll clear of the dock.
+// The sign-in screens follow the v5 design: logo, heading and pad sit at the
+// bottom above the 4-item dock. Headings, the ID field and the keys stay clear
+// of the dock on short phones, and sign-up plus the estimate scroll clear of it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,9 +16,14 @@ const pw = loadPlaywright();
 test('the login column scrolls and keeps the design spacing', () => {
   assert.match(quik, /class="q-login" style="[^"]*overflow-y:auto/);
   assert.equal(/class="q-login" style="[^"]*overflow:hidden/.test(quik), false);
-  assert.match(quik, /width:96px;height:auto;display:block;margin-bottom:16px/);
+  assert.match(quik, /width:96px;height:auto;display:block;margin-bottom:18px/);
   assert.match(quik, /font-size:36px;font-weight:500;line-height:1\.08;letter-spacing:-\.035em;text-wrap:balance">\{\{ loginHead \}\}/);
-  assert.match(quik, /Are you short before payday/);
+  // v5 landing copy, bottom-anchored, with the helper line in its own block above the dock.
+  assert.match(quik, />Short before payday<span style="color:#FDD10D">\?<\/span> We've got you</);
+  assert.equal(quik.includes('Are you short before payday'), false);
+  assert.match(quik, /class="q-login-head" style="[^"]*justify-content:flex-end;/);
+  assert.match(quik, /class="q-intro" style="[^"]*gap:16px;padding-bottom:92px;/);
+  assert.match(quik, /One flat fee, no hidden costs, and you'll know in minutes\./);
   assert.match(quik, /label:'Face ID'/);
   assert.match(quik, /label:'PIN'/);
   assert.match(quik, /label:'Sign in'/);
@@ -29,16 +35,38 @@ test('the login column scrolls and keeps the design spacing', () => {
   assert.match(quik, /return \(Q1_ID_PIN\|\|Q1_ID_SIGNIN\)\?'idpin':'unlinked';/);
   assert.match(quik, /pinPhase:this\.pinStart\(\),pinFirst:'',pinNote:''\}\); \}\}/);
   assert.match(quik, /this\.finishBorrower\('\/signin\/id', \{idNumber:id, pin:pin\}\);/);
-  // The dock sits clear of the terms line, and the terms line is off the bottom edge.
-  assert.match(quik, /q-auth-dock" style="[^"]*padding-bottom:calc\(74px \+ env\(safe-area-inset-bottom\)\)"/);
-  assert.match(quik, /class="q-legal" style="[^"]*padding:0 0 calc\(18px \+ env\(safe-area-inset-bottom\)\);/);
+  // The dock sits at the v5 height. The v5 footer sits under it on the landing screen only.
+  assert.match(quik, /q-auth-dock" style="[^"]*padding-bottom:calc\(40px \+ env\(safe-area-inset-bottom\)\)"/);
+  assert.match(quik, /<sc-if value="\{\{ loginIntroStep \}\}">\s*<div class="q-foot" style="[^"]*bottom:calc\(10px \+ env\(safe-area-inset-bottom\)\);z-index:46;/);
+  assert.match(quik, />Terms<\/a>[\s\S]{0,400}>Privacy<\/a>[\s\S]{0,400}>PAIA<\/a>/);
+  // No registration number is printed until the real one is confirmed. The design's NCRCP00000 is a placeholder.
+  assert.match(quik, /© 2026 Quik1\. Registered credit provider\.<\/p>/);
+  assert.equal(quik.includes('NCRCP00000'), false);
+  assert.equal(quik.includes('class="q-legal"'), false);
+  assert.equal(quik.includes('By continuing you agree'), false);
   assert.match(quik, /inviteCode:code, screen:'login', loginMode:'pin', pinPhase:'choose'/);
-  assert.match(quik, /\.filter\(d=>Q1_ID_SIGNIN\|\|d\.k!=='id'\)/);
+  // The dock has the design's four items. Sign in opens ID number + PIN, never ID + cellphone.
+  assert.match(quik, /\.filter\(d=>d\.k!=='id'\|\|Q1_ID_PIN\|\|Q1_ID_SIGNIN\)/);
+  assert.match(quik, /idTab:true,pinPhase:'idpin',pinFirst:'',pinNote:'',liId:''\}\)\},/);
   // A sign-in link from staff names the account and opens the PIN screen. It carries no PIN.
   assert.match(quik, /\/\^#account=\(qb_\[0-9a-f\]\{32\}\)\$\//);
   assert.match(quik, /else if\(acct\) this\.setState\(\{deviceRef:acct, accountLink:true, screen:'login', loginMode:'pin', pinPhase:'sign'/);
   assert.match(quik, /Invite code/);
-  assert.match(quik, /New 4-number PIN\. Had an older PIN\? Ask EcoLoans staff to reset it\./);
+  // The PIN pad is the v5 pad: boxes and keys, with the ID field in the design's pill above the boxes.
+  assert.match(quik, /class="q-auth-pad q-step" style="[^"]*padding-bottom:92px;gap:16px;/);
+  assert.match(quik, /<span class="q-pill" style="display:flex;align-items:center;gap:10px;height:60px;padding:0 22px;border-radius:999px;background:rgba\(255,255,255,\.06\);border:1px solid \{\{ pinIdBd \}\}">\s*<svg [^>]*>[\s\S]{0,260}<\/svg>\s*<input data-q-idpin="1"/);
+  // The design's ID field: grey border, green with a tick at 13 digits, red with the reason under it.
+  assert.match(quik, /pinIdBd:\(s\.pinPhase==='idpin'&&s\.pinNote\)\?'rgba\(255,138,122,\.6\)':\(\/\^\\d\{13\}\$\/\.test\(s\.liId\|\|''\)\?'rgba\(61,220,132,\.55\)':'rgba\(255,255,255,\.12\)'\),/);
+  assert.match(quik, /<sc-if value="\{\{ pinIdErr \}\}"><span class="q-id-err" role="alert" style="padding-left:22px;font-size:12\.5px;line-height:1\.45;color:#FF8A7A;/);
+  assert.match(quik, /s\.pinPhase==='idpin'\?'Enter your ID and PIN':/);
+  assert.match(quik, /'Your SA ID finds your account\. Your '\+PIN_LENGTH\+'-digit PIN unlocks it\.'/);
+  assert.match(quik, /pinNote:'Enter your 13-digit SA ID first, then your PIN\.'/);
+  // One sign-in for everyone: the PIN screen asks for ID number + PIN. Only a phone that opened a staff link is asked for the PIN alone.
+  assert.match(quik, /if\(\/\^qb_\[0-9a-f\]\{32\}\$\/\.test\(s\.deviceRef\|\|''\)&&\(s\.accountLink\|\|!Q1_ID_PIN\)\) return 'sign';/);
+  assert.match(quik, /height:60px;border-radius:16px;background:rgba\(255,255,255,\.07\);border:1\.5px solid rgba\(255,255,255,\.18\);/);
+  assert.match(quik, /height:52px;border-radius:14px;border:1px solid rgba\(255,255,255,\.14\);/);
+  assert.equal(quik.includes('New 4-number PIN'), false);
+  assert.equal(quik.includes('data-q-pin-reset'), false);
   assert.equal(quik.includes('>Email me a link<'), false);
 });
 
@@ -106,7 +134,7 @@ function place(label) {
   const dockStyle = dock ? getComputedStyle(dock) : null;
   const dockHidden = !dock || dockStyle.display === 'none' || dockStyle.visibility === 'hidden';
   const dockTop = dockHidden ? window.innerHeight : dock.getBoundingClientRect().top;
-  const nodes = [...document.querySelectorAll('h1,h2,button,input,[data-q-pin-reset]')];
+  const nodes = [...document.querySelectorAll('h1,h2,button,input')];
   const node = nodes.find((el) => {
     const text = (el.innerText || el.getAttribute('aria-label') || el.getAttribute('placeholder') || '').replace(/\s+/g, ' ').trim();
     return text === label || text.startsWith(label);
@@ -146,21 +174,37 @@ test('login controls scroll into view and click at 320x568 and 375x812', { skip,
         await pageWaitFor(page, () => /Enter your PIN/.test((document.querySelector('h1') || {}).textContent || ''), null, { timeoutMs: 8000 });
         const knownHead = await page.evaluate(place, 'Enter your PIN.');
         assert.equal(knownHead.fully, true, JSON.stringify(knownHead));
-        const resetLine = await page.evaluate(place, 'New 4-number PIN.');
-        assert.equal(resetLine.missing, undefined, JSON.stringify(resetLine));
-        assert.equal(resetLine.fully, true, JSON.stringify(resetLine));
+        assert.equal(await page.evaluate(() => document.querySelectorAll('.q-cells > div').length), 4);
+        for (const key of ['1', '0']) {
+          const keyBox = await page.evaluate(place, key);
+          assert.equal(keyBox.fully, true, JSON.stringify(keyBox));
+          assert.equal(keyBox.clickable, true, JSON.stringify(keyBox));
+        }
+        // The four-item dock stays on screen under the keys.
+        const dockState = await page.evaluate(() => {
+          const dock = document.querySelector('.q-auth-dock');
+          const box = dock.firstElementChild.getBoundingClientRect();
+          return { shown: getComputedStyle(dock).display !== 'none', items: [...dock.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')), bottom: box.bottom, vh: window.innerHeight };
+        });
+        assert.equal(dockState.shown, true);
+        assert.deepEqual(dockState.items, ['Face ID', 'PIN', 'Sign in', 'Sign up']);
+        assert.ok(dockState.bottom <= dockState.vh, JSON.stringify(dockState));
         assert.equal(knownHead.overflow === 'auto' || knownHead.overflow === 'scroll' || knownHead.overflow === 'visible' || knownHead.overflow === 'hidden', true, knownHead.overflow);
 
         assert.equal(await page.evaluate(showPhase, { screen: 'login', pinPhase: 'idpin', loginMode: 'pin' }), true);
-        await pageWaitFor(page, () => /ID number and PIN/.test((document.querySelector('h1') || {}).textContent || ''), null, { timeoutMs: 8000 });
-        const newHead = await page.evaluate(place, 'ID number and PIN.');
+        await pageWaitFor(page, () => !!document.querySelector('input[data-q-idpin]'), null, { timeoutMs: 8000 });
+        const newHead = await page.evaluate(place, 'Enter your ID and PIN.');
+        assert.equal(newHead.missing, undefined, JSON.stringify(newHead));
         assert.equal(newHead.fully, true, JSON.stringify(newHead));
-        const signUp = await page.evaluate(place, 'New here?');
-        assert.equal(signUp.missing, undefined, JSON.stringify(signUp));
-        assert.equal(signUp.clickable, true, JSON.stringify(signUp));
-        assert.ok(signUp.bottom <= signUp.dockTop + 1, JSON.stringify(signUp));
-        // Sign-up is greyed out for now: the link is marked off and a tap goes nowhere.
-        const signUpLink = page.getByRole('button', { name: /New here/ });
+        const idField = await page.evaluate(place, '13 digits');
+        assert.equal(idField.missing, undefined, JSON.stringify(idField));
+        assert.equal(idField.fully, true, JSON.stringify(idField));
+        assert.equal(idField.clickable, true, JSON.stringify(idField));
+        const lastKey = await page.evaluate(place, '0');
+        assert.equal(lastKey.fully, true, JSON.stringify(lastKey));
+        assert.equal(lastKey.clickable, true, JSON.stringify(lastKey));
+        // Sign-up is greyed out for now: the dock item is marked off and a tap goes nowhere.
+        const signUpLink = page.locator('.q-auth-dock button[aria-label="Sign up"]');
         assert.equal(await signUpLink.getAttribute('aria-disabled'), 'true');
         await signUpLink.dispatchEvent('click');
         await page.waitForTimeout(400);

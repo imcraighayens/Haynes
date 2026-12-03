@@ -731,7 +731,7 @@ describe('borrower sign-in methods', { concurrency: false }, () => {
     assert.match(page, /Enter that PIN again\. It is not taken from an ID number\./);
     assert.equal(page.includes('Same PIN again'), false);
     assert.equal(page.includes('data-q-authdock'), false);
-    assert.match(page, /Are you short before payday/);
+    assert.match(page, /Short before payday/);
     assert.match(page, /Face ID is not set up on this phone yet/);
     assert.equal(page.includes('demo bypass'), false);
     assert.equal(page.includes('quik1_faceid_cred'), false);

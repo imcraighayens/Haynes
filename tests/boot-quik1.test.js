@@ -10,7 +10,7 @@ import path from 'node:path';
 import { LEDGER_KEY, BOOT_TIMEOUT_MS, loadPlaywright, launchBrowser, withMockApi, pageWaitFor, isKnownPageError } from './_boot-helpers.js';
 import { QUIK1_PIN_LENGTH } from '../shared/pin-length.js';
 
-const INTRO_COPY = /Are you short before payday/;
+const INTRO_COPY = /Short before payday/;
 const SAMPLE_PIN = '2468';
 
 const pw = loadPlaywright();
