@@ -47,23 +47,23 @@ test('the login column scrolls and keeps the design spacing', () => {
   assert.match(quik, /inviteCode:code, screen:'login', loginMode:'pin', pinPhase:'choose'/);
   // The dock has the design's four items. Sign in opens ID number + PIN, never ID + cellphone.
   assert.match(quik, /\.filter\(d=>d\.k!=='id'\|\|Q1_ID_PIN\|\|Q1_ID_SIGNIN\)/);
-  assert.match(quik, /idTab:true,pinPhase:'idpin',pinFirst:'',pinNote:'',liId:''\}\)\},/);
+  assert.match(quik, /idTab:true,pinPhase:'idpin',keyTarget:'',pinFirst:'',pinNote:'',liId:''\}\)\},/);
   // A sign-in link from staff names the account and opens the PIN screen. It carries no PIN.
   assert.match(quik, /\/\^#account=\(qb_\[0-9a-f\]\{32\}\)\$\//);
   assert.match(quik, /else if\(acct\) this\.setState\(\{deviceRef:acct, accountLink:true, screen:'login', loginMode:'pin', pinPhase:'sign'/);
   assert.match(quik, /Invite code/);
   // The PIN pad is the v5 pad: boxes and keys, with the ID field in the design's pill above the boxes.
   assert.match(quik, /class="q-auth-pad q-step" style="[^"]*padding-bottom:92px;gap:16px;/);
-  assert.match(quik, /<span class="q-pill" style="display:flex;align-items:center;gap:10px;height:60px;padding:0 22px;border-radius:999px;background:rgba\(255,255,255,\.06\);border:1px solid \{\{ pinIdBd \}\}">\s*<svg [^>]*>[\s\S]{0,260}<\/svg>\s*<input data-q-idpin="1"/);
+  assert.match(quik, /<span class="q-pill" data-q-idpill="1" sc-camel-on-click="\{\{ onIdTarget \}\}" style="display:flex;align-items:center;gap:10px;height:60px;padding:0 22px;border-radius:999px;background:rgba\(255,255,255,\.06\);border:1px solid \{\{ pinIdBd \}\};cursor:pointer">\s*<svg [^>]*>[\s\S]{0,260}<\/svg>\s*<input data-q-idpin="1"/);
   // The design's ID field: grey border, green with a tick at 13 digits, red with the reason under it.
-  assert.match(quik, /pinIdBd:\(s\.pinPhase==='idpin'&&s\.pinNote\)\?'rgba\(255,138,122,\.6\)':\(\/\^\\d\{13\}\$\/\.test\(s\.liId\|\|''\)\?'rgba\(61,220,132,\.55\)':'rgba\(255,255,255,\.12\)'\),/);
+  assert.match(quik, /pinIdBd:\(s\.pinPhase==='idpin'&&s\.pinNote\)\?'rgba\(255,138,122,\.6\)':\(this\.keyTarget\(s\)==='id'\?'rgba\(253,209,13,\.7\)':\(\/\^\\d\{13\}\$\/\.test\(s\.liId\|\|''\)\?'rgba\(61,220,132,\.55\)':'rgba\(255,255,255,\.12\)'\)\),/);
   assert.match(quik, /<sc-if value="\{\{ pinIdErr \}\}"><span class="q-id-err" role="alert" style="padding-left:22px;font-size:12\.5px;line-height:1\.45;color:#FF8A7A;/);
   assert.match(quik, /s\.pinPhase==='idpin'\?'Enter your ID and PIN':/);
   assert.match(quik, /'Your SA ID finds your account\. Your '\+PIN_LENGTH\+'-digit PIN unlocks it\.'/);
   assert.match(quik, /pinNote:'Enter your 13-digit SA ID first, then your PIN\.'/);
   // One sign-in for everyone: the PIN screen asks for ID number + PIN. Only a phone that opened a staff link is asked for the PIN alone.
   assert.match(quik, /if\(\/\^qb_\[0-9a-f\]\{32\}\$\/\.test\(s\.deviceRef\|\|''\)&&\(s\.accountLink\|\|!Q1_ID_PIN\)\) return 'sign';/);
-  assert.match(quik, /height:60px;border-radius:16px;background:rgba\(255,255,255,\.07\);border:1\.5px solid rgba\(255,255,255,\.18\);/);
+  assert.match(quik, /height:60px;border-radius:16px;background:rgba\(255,255,255,\.07\);border:1\.5px solid \{\{ cell\.bd \}\};/);
   assert.match(quik, /height:52px;border-radius:14px;border:1px solid \{\{ key\.border \}\};/);
   assert.match(quik, /border:isEnter\?\(ready\?'#FDD10D':'rgba\(253,209,13,\.28\)'\):'rgba\(255,255,255,\.14\)'/);
   assert.equal(quik.includes('New 4-number PIN'), false);
@@ -242,4 +242,10 @@ test('login controls scroll into view and click at 320x568 and 375x812', { skip,
       if (host.server.closeAllConnections) host.server.closeAllConnections();
     });
   }
+});
+
+test('the ID box uses the on-screen keypad, never the phone keyboard', () => {
+  const quik = fs.readFileSync(path.join(root, 'quik1', 'index.html'), 'utf8');
+  assert.match(quik, /<input data-q-idpin="1" value="\{\{ liId \}\}" readonly inputmode="none"/);
+  assert.match(quik, /if\(this\.keyTarget\(st\)==='id'\)\{ const id=/);
 });

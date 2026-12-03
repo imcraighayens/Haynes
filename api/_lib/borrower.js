@@ -13,6 +13,7 @@ import { idHmac, phoneHmac, normaliseSaId, normaliseCell, hmacKey, fileBorrowerI
 import { borrowerBook, requireBorrower } from './borrower-book.js';
 import { staffIdentity, bearerToken } from './auth.js';
 import { borrowerPinLive } from './quik1-flags.js';
+import { logClientEvent, CLIENT_EVENT, WRONG_PIN_ALERT_AT } from './activity.js';
 import { apiRole } from './hosts.js';
 import { clientIp, authLimiter, createLimiter } from './ratelimit.js';
 import { borrowerEmailLive, emailSender } from './email.js';
@@ -596,6 +597,11 @@ async function noteFailure(borrower, kind, req) {
   await update('q1_borrowers', { id: borrower.id }, patch);
   borrower.failed_attempts = next;
   if (next >= maxPinAttempts()) {
+    await logClientEvent({ type: CLIENT_EVENT.locked, borrowerId: borrower.id, comment: next + ' wrong PIN tries. Quik1 is locked until staff set a new PIN.' });
+  } else if (next === WRONG_PIN_ALERT_AT) {
+    await logClientEvent({ type: CLIENT_EVENT.wrongPin, borrowerId: borrower.id, comment: next + ' wrong PIN tries in a row' });
+  }
+  if (next >= maxPinAttempts()) {
     borrower.locked_at = nowIso;
     lockedError();
   }
@@ -633,7 +639,7 @@ function deviceTtlMs() {
   return n * 24 * 3600 * 1000;
 }
 
-async function trustDevice(borrowerId, now = Date.now()) {
+async function trustDevice(borrowerId, now = Date.now(), { newPhone = false } = {}) {
   const token = randomBytes(32).toString('hex');
   const id = 'qd_' + randomBytes(8).toString('hex');
   const nowIso = new Date(now).toISOString();
@@ -644,6 +650,9 @@ async function trustDevice(borrowerId, now = Date.now()) {
     last_seen_at: nowIso,
     expires_at: new Date(now + deviceTtlMs()).toISOString()
   }]);
+  // Only the paths that let a phone in for the first time say so. A refreshed
+  // token, or a Face ID sign-in on a phone already trusted, is not a new phone.
+  if (newPhone) await logClientEvent({ type: CLIENT_EVENT.newPhone, borrowerId, comment: 'Signed in on a phone not used before' });
   return { token, id };
 }
 
@@ -786,7 +795,7 @@ export async function redeemInvite(req, body, res) {
   }
   await revokeDevices(borrower.id, nowIso);
   await fileBorrowerIdKey(borrower.id, row.client_id);
-  const device = await trustDevice(borrower.id);
+  const device = await trustDevice(borrower.id, Date.now(), { newPhone: true });
   const { minted, accountRef } = await openSession(borrower);
   return { accountRef, cookies: authCookies(minted, accountRef, req, device.token) };
   } catch (err) {
@@ -990,7 +999,7 @@ export async function consumeEmailLink(req, body) {
 
 async function finishVerified(req, borrower) {
   await clearTempPinState(borrower.id, new Date().toISOString());
-  const device = await trustDevice(borrower.id);
+  const device = await trustDevice(borrower.id, Date.now(), { newPhone: true });
   const { minted, accountRef } = await openSession(borrower);
   const secure = requestIsSecure(req);
   return {
@@ -1282,7 +1291,7 @@ export async function signInWithPin(req, borrower, pin, opts) {
       }, { device_reset_until: null, updated_at: nowIso });
     }
     if (claimed.length) {
-      const trusted = await trustDevice(borrower.id);
+      const trusted = await trustDevice(borrower.id, Date.now(), { newPhone: true });
       const { minted, accountRef: ref } = await openSession(borrower);
       return { accountRef: ref, cookies: authCookies(minted, ref, req, trusted.token) };
     }
