@@ -727,7 +727,8 @@ describe('borrower sign-in methods', { concurrency: false }, () => {
     assert.equal(page.includes("label:'New user'"), false);
     assert.match(page, /const onAuth=!!s\.splashDone&&\(s\.screen==='login'\|\|s\.screen==='signup'\)/);
     assert.match(page, /grid-template-columns:repeat\(3,1fr\);gap:8px/);
-    assert.match(page, /height:52px;border-radius:14px;[^"]*font-size:19px/);
+    assert.match(page, /height:52px;border-radius:14px;[^"]*font-size:\{\{ key\.size \}\}/);
+    assert.match(page, /size:isEnter\?'15px':'19px'/);
     assert.match(page, /Enter that PIN again\. It is not taken from an ID number\./);
     assert.equal(page.includes('Same PIN again'), false);
     assert.equal(page.includes('data-q-authdock'), false);
