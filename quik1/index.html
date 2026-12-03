@@ -4703,6 +4703,17 @@ input,button,textarea{font-family:inherit}
       { const modal=!!s.loanSheet||(s.loanPick!=null&&s.screen==='loan')||!!s.infoKey||(!!s.manageOpen&&s.screen==='home')||!!v.lockTipOn||!!v.showToast||!!v.showDocError||!!v.showUpgrade||!!s.letter||!!s.agreement||!!s.mandatePop||(!!s.calPay&&s.screen==='schedule');
         if(modal){ v.showDock=false; v.showQ1=false; v.botBubbleOn=false; } }
       if(s.bookMode&&s.customer) Object.assign(v, this.bookScreen());
+      // Statements in Ledger mode: every flag and the statement picker come from the Ledger list,
+      // not from the design's locally built months (empty once loans are settled).
+      if(s.bookMode&&s.customer){
+        const SL=(v.statementList||[]).map(m=>Object.assign({listDate:m.range||'',loanAmt:(m.meta&&m.meta[0]&&m.meta[0].value)||'',aria:'Statement '+(m.period||'')},m));
+        const pick=Math.min(s.stmtPick||0,Math.max(0,SL.length-1));
+        const onLedger=()=>this.setState({stmtPop:false,sentNote:'Statements stay on the ledger. This phone does not download a bank file.'});
+        Object.assign(v,{statementList:SL,hasStatements:SL.length>0,noStatements:SL.length===0,stmtPopEmpty:SL.length===0,
+          stmtPopList:SL.map((m,i)=>({period:m.period,listDate:m.listDate,loanAmt:m.loanAmt,pick:()=>this.setState({stmtPick:i}),
+            sep:i===0?'transparent':'rgba(var(--q-fg),.07)',bg:i===pick?'rgba(253,209,13,.10)':'transparent',ring:i===pick?'#FDD10D':'rgba(var(--q-fg),.3)',dot:i===pick?1:0})),
+          onStmtDownload:onLedger,onStmtEmail:onLedger});
+      }
       else if(s.trackApp) Object.assign(v, this.trackerFrom(s.trackApp));
       return v;
     }
@@ -6289,7 +6300,7 @@ onAiSend:()=>{ const q=String(this.state.aiDraft||'').trim(); if(q) this.askQ1(q
           if(e.preventDefault) e.preventDefault();
           const q=(this.state.aiDraft||'').trim();
           if(!q) return;
-          this.quickAsk(q);
+          this.askQuick(q);
         },
         onQuickSend:()=>{
           const q=(this.state.aiDraft||'').trim();

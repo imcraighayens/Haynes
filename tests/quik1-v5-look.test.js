@@ -50,3 +50,11 @@ test('Quik1 is phone-only and stays upright', () => {
 test('Q1 does not speak replies out loud', () => {
   assert.match(quik, /speakQ1\(txt\)\{\n\s*return;/);
 });
+
+test('Ledger statements drive the statement flags and picker; keyboard quick-ask shows its answer', () => {
+  assert.match(quik, /hasStatements:SL\.length>0,noStatements:SL\.length===0,stmtPopEmpty:SL\.length===0/);
+  assert.match(quik, /onStmtDownload:onLedger,onStmtEmail:onLedger/);
+  const key = quik.slice(quik.indexOf('onQuickKey:e=>'), quik.indexOf('onQuickSend:'));
+  assert.match(key, /this\.askQuick\(q\)/);
+  assert.doesNotMatch(key, /this\.quickAsk\(q\)/);
+});
