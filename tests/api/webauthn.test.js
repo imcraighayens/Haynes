@@ -7,6 +7,7 @@ import { publicLimiter, authLimiter } from '../../api/_lib/ratelimit.js';
 import { verifyPin } from '../../api/_lib/pin.js';
 import { b64urlEncode, cborEncode, sha256 } from '../../api/_lib/webauthn.js';
 import { rpIdForHost } from '../../api/_lib/borrower-webauthn.js';
+import { mintStaffSession, STAFF_COOKIE } from '../../api/_lib/auth.js';
 
 const SECRET = 'borrower-session-secret-for-tests-only';
 const STAFF = 'ledger-test-key';
@@ -32,7 +33,10 @@ function seed(withWebauthn) {
     q1_otp_challenges: [],
     q1_auth_attempts: [],
     q1_temp_pin_sets: [],
-    audit_log: []
+    audit_log: [],
+    employees: [
+      { id: 'e_admin', name: 'Asha', email: 'asha@ecoloans.co.za', role: 'admin', active: true }
+    ]
   };
   if (withWebauthn) {
     base.q1_webauthn_credentials = [];
@@ -76,6 +80,15 @@ async function call(handler, { method = 'GET', path = [], headers = {}, body, ho
 
 function staffHeaders() {
   return { authorization: 'Bearer ' + STAFF };
+}
+
+function adminHeaders() {
+  const minted = mintStaffSession(Date.now(), { email: 'asha@ecoloans.co.za', displayName: 'Asha' });
+  return {
+    origin: 'http://localhost',
+    'sec-fetch-site': 'same-origin',
+    cookie: STAFF_COOKIE + '=' + encodeURIComponent(minted.token)
+  };
 }
 
 function cookieHeader(res) {
@@ -429,7 +442,7 @@ describe('borrower webauthn', { concurrency: false }, () => {
     const sessions = fake.db.q1_sessions.length;
     assert.equal(fake.db.q1_webauthn_credentials[0].revoked_at == null, true);
     const set = await call(ledger, {
-      method: 'POST', path: ['quik1-temp-pin'], headers: staffHeaders(),
+      method: 'POST', path: ['quik1-temp-pin'], headers: adminHeaders(),
       body: { clientId: CLIENT_A, pin: '8642', pinConfirm: '8642' }
     });
     assert.equal(set.statusCode, 200, set.body);

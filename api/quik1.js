@@ -32,8 +32,9 @@ const ENV = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'];
 const DOC_BODY_CAP = 2 * 1024 * 1024;
 const REF_BASE = 1085; // the local Quik1Link numbered applications from AP-1085
 const DEFAULT_REVIEWER = 'applications@ecoloans.co.za';
-const PENDING_STATUS = 'Pending review';
-const PENDING_NOTE = 'Your sign-up is in review. We will be in touch once a person has decided.';
+// Public sign-up is closed. Every accepted POST gets this body. It does not
+// echo the request, so one caller cannot learn whether another person exists.
+const SIGNUP_CLOSED = { status: 'Closed', decidedAt: null, by: null, note: '' };
 // Extra fields from the app record we keep (whitelisted) under meta.raw for staff context.
 // SA ID numbers are not accepted here, even under another key.
 const RAW_KEYS = ['source', 'status', 'employment', 'payday', 'estIncome', 'estExpenses'];
@@ -129,28 +130,13 @@ async function getApplication(req, res, id) {
 }
 
 // ---- signups --------------------------------------------------------------------------------------
+// The sign-up screen is off. This route stays so an old app still gets an answer,
+// and that answer is the same for every body that has a name. Nothing is written
+// to q1_signups, and nothing is sent by SMS or email. Staff give access with an invite.
 async function postSignup(req, res, body) {
-  const name = cleanText(body.name, 120);
+  const name = cleanText(body && body.name, 120);
   if (!name) throw new HttpError(400, 'name is required');
-  const id = wellFormedClientId(body.id, 'su') || newId('su');
-  // Pending until a person decides. An SA ID number in the body is ignored so an older
-  // app build still gets this screen instead of a 400. The number is not stored.
-  const row = {
-    id,
-    status: PENDING_STATUS,
-    name,
-    phone: cleanPhone(body.phone) || null,
-    email: cleanEmail(body.email) || null,
-    employment: cleanText(body.employment, 80) || null,
-    employer: cleanText(body.employer, 120) || null,
-    income: Math.max(0, num(body.income, 0)),
-    payday: cleanText(body.payday, 40) || null,
-    reviewer: DEFAULT_REVIEWER,
-    note: PENDING_NOTE,
-    meta: { submittedAt: toMs(body.submittedAt) || Date.now(), client: 'quik1' }
-  };
-  await upsert('q1_signups', [row], 'id', { ignoreDuplicates: true, returning: false });
-  json(res, 201, { id, status: row.status, decidedAt: null, by: null, note: row.note }, req);
+  json(res, 200, SIGNUP_CLOSED, req);
 }
 
 async function getSignup(req, res, id) {

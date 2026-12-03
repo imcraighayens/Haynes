@@ -1286,7 +1286,12 @@ export async function signInWithPin(req, borrower, pin, opts) {
       const { minted, accountRef: ref } = await openSession(borrower);
       return { accountRef: ref, cookies: authCookies(minted, ref, req, trusted.token) };
     }
-    if (!borrowerEmailLive(req)) deviceNotLinked();
+    if (!borrowerEmailLive(req)) {
+      // ID + PIN: a correct PIN on a phone that is not linked must look like a wrong PIN.
+      // The account-link sign-in still uses the distinct device_not_linked answer.
+      if (opts && opts.unlinkedAsPinFailure) rejectPin();
+      deviceNotLinked();
+    }
   }
   return offerVerification(req, borrower);
 }
