@@ -890,12 +890,12 @@ input,button,textarea{font-family:inherit}
 
     <!-- ── Outstanding loan sheet ────────────────────────────── -->
     <sc-if value="{{ loanSheetOpen }}">
-      <div sc-camel-on-click="{{ onCloseLoanSheet }}" style="position:absolute;inset:0;z-index:31;background:rgba(0,0,0,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:flex-end;animation:{{ modalScrimAnim }}">
-        <div sc-camel-on-click="{{ stopClick }}" style="width:100%;max-height:92%;overflow-y:auto;background:linear-gradient(180deg,#0B0A0F 0%,#000000 100%);border:1px solid rgba(255,255,255,.14);border-radius:28px 28px 0 0;padding:22px 22px calc(44px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;animation:{{ modalCardAnim }}">
+      <div sc-camel-on-click="{{ onCloseLoanSheet }}" style="position:absolute;inset:0;z-index:31;background:rgba(11,6,32,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:flex-end;animation:{{ modalScrimAnim }}">
+        <div sc-camel-on-click="{{ stopClick }}" style="width:100%;max-height:92%;overflow-y:auto;background:#141019;border:1px solid rgba(255,255,255,.14);border-radius:28px 28px 0 0;padding:22px 22px calc(44px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;animation:{{ modalCardAnim }}">
           <div style="display:flex;align-items:flex-start;gap:12px">
             <div style="flex:1;min-width:0">
               <p style="margin:0;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.6)">Outstanding loan</p>
-              <p style="margin:6px 0 0;font-size:36px;font-weight:700;letter-spacing:-.035em;line-height:1;color:#FFFFFF">{{ balanceLabel }}</p>
+              <p style="margin:6px 0 0;font-size:30px;font-weight:700;letter-spacing:-.035em;line-height:1;color:#FFFFFF">{{ balanceLabel }}</p>
               <p style="margin:7px 0 0;font-size:13.5px;color:rgba(255,255,255,.6)">{{ loanSheetRef }}</p>
             </div>
             <button sc-camel-on-click="{{ onCloseLoanSheet }}" aria-label="Close" style="flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);display:grid;place-items:center;cursor:pointer">
@@ -903,7 +903,7 @@ input,button,textarea{font-family:inherit}
             </button>
           </div>
 
-          <div style="display:flex;flex-direction:column;gap:0">
+          <div style="display:flex;flex-direction:column;gap:2px">
             <sc-for list="{{ loanSheetRows }}" as="r" hint-placeholder-count="6">
               <div sc-camel-on-click="{{ r.onClick }}" role="{{ r.role }}" style="display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid {{ r.bd }};background:{{ r.bg }};font-size:15px;color:rgba(255,255,255,.62);cursor:{{ r.cursor }};transition:background .25s">
                 <sc-if value="{{ r.alert }}"><span style="flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#FF5A4F;box-shadow:0 0 0 4px rgba(255,90,79,.18);animation:q-pulse 1.4s ease-in-out infinite"></span></sc-if>
@@ -952,10 +952,10 @@ input,button,textarea{font-family:inherit}
               <sc-if value="{{ noPhoto }}" hint-placeholder-val="{{ true }}">{{ avatarLetters }}</sc-if>
             </span>
             <img src="9385ac18-1427-408b-b351-d86435f8c60f.png" alt="Quik1" style="flex:0 0 auto;width:88px;height:auto;display:block;margin-right:auto">
-            <button sc-camel-on-click="{{ onOpenAlerts }}" aria-label="Notifications" style="position:relative;flex:0 0 auto;width:53px;height:53px;border-radius:50%;border:1px solid rgba(var(--q-fg),.16);background:#1A1A1A;display:grid;place-items:center;cursor:pointer">
+            <button sc-camel-on-click="{{ onOpenAlerts }}" aria-label="Notifications" style="position:relative;flex:0 0 auto;width:53px;height:53px;border-radius:50%;border:1px solid rgba(var(--q-fg),.16);background:var(--q-btn);display:grid;place-items:center;cursor:pointer">
               <svg sc-camel-view-box="0 0 24 24" style="width:21px;height:21px;fill:none;stroke:var(--q-ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"><path d="M18 16.4V11a6 6 0 1 0-12 0v5.4L4.6 18.4h14.8L18 16.4ZM10.2 21.2a2 2 0 0 0 3.6 0"></path></svg>
               <sc-if value="{{ hasAlerts }}">
-                <span style="position:absolute;top:-2px;right:-2px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#FF3B30;border:2px solid #000000;display:grid;place-items:center;font-size:12px;font-weight:700;color:#FFFFFF">{{ alertCount }}</span>
+                <span style="position:absolute;top:-2px;right:-2px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#FDD10D;border:2px solid #000000;display:grid;place-items:center;font-size:12px;font-weight:700;color:#0B0620">{{ alertCount }}</span>
               </sc-if>
             </button>
             <button sc-camel-on-click="{{ onPanelBack }}" aria-label="{{ panelBackLabel }}" style="position:relative;flex:0 0 auto;width:53px;height:53px;border-radius:50%;border:0;background:#FDD10D;box-shadow:inset 0 1px 0 rgba(var(--q-fg),.28);display:grid;place-items:center;cursor:pointer;transition:background .3s cubic-bezier(.33,1,.68,1)" style-hover="background:#E9BF06">
@@ -1173,7 +1173,7 @@ input,button,textarea{font-family:inherit}
       <sc-if value="{{ isSchedule }}">
         <div style="position:relative;width:100%;flex:1;min-height:0;display:flex;flex-direction:column">
             <div style="flex:0 0 auto;padding:2px 22px 14px">
-              <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Calendar</p>
+              <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Repayments</p>
             </div>
           <div style="flex:1;min-height:0;overflow:hidden;padding:2px 18px 112px;display:flex;flex-direction:column;gap:10px">
             <div style="flex:0 0 auto;border-radius:24px;background:var(--q-card);border:1px solid rgba(var(--q-fg),.10);box-shadow:0 14px 30px -14px rgba(0,0,0,.45);padding:12px 12px 10px">
@@ -1236,7 +1236,7 @@ input,button,textarea{font-family:inherit}
           </div>
 
           <sc-if value="{{ infoOpen }}">
-            <div sc-camel-on-click="{{ onCloseInfo }}" style="position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;animation:q-in .2s cubic-bezier(.22,1,.36,1)">
+            <div sc-camel-on-click="{{ onCloseInfo }}" style="position:absolute;inset:0;z-index:40;background:rgba(6,7,10,.45);display:flex;align-items:center;animation:q-fade .28s cubic-bezier(.33,1,.68,1) reverse both;backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);justify-content:center;padding:24px">
               <div style="width:100%;background:#141019;border:1px solid rgba(var(--q-fg),.14);border-radius:28px 28px 0 0;padding:22px 22px calc(44px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px">
                 <div style="display:flex;align-items:flex-start;gap:12px">
                   <p style="flex:1;min-width:0;margin:0;font-size:20px;font-weight:600;letter-spacing:-.025em;color:var(--q-ink)">{{ infoTitle }}</p>
@@ -1499,7 +1499,7 @@ input,button,textarea{font-family:inherit}
       <sc-if value="{{ isProfile }}">
         <div style="width:100%;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--q-page)">
           <div style="flex:0 0 auto;padding:2px 22px 10px">
-            <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Profile</p>
+            <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Settings</p>
           </div>
           <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:6px 18px 124px;display:flex;flex-direction:column;gap:22px">
 
@@ -1539,7 +1539,7 @@ input,button,textarea{font-family:inherit}
                   <label style="display:flex;flex-direction:column;gap:3px;padding:11px 16px;border-top:1px solid {{ f.sep }};cursor:{{ f.cursor }}">
                     <span style="font-size:11.5px;color:rgba(var(--q-fg),.6)">{{ f.label }}</span>
                     <span style="display:flex;align-items:center;gap:10px">
-                      <input value="{{ f.value }}" sc-camel-on-change="{{ f.onChange }}" sc-camel-read-only="{{ f.readOnly }}" style="flex:1;min-width:0;height:24px;padding:0;border:0;outline:none;background:transparent;font-size:16px;font-weight:500;color:{{ f.ink }}">
+                      <input value="{{ f.value }}" sc-camel-on-change="{{ f.onChange }}" sc-camel-read-only="{{ f.readOnly }}" style="flex:1;min-width:0;height:24px;padding:0;border:0;outline:none;background:transparent;font-size:15.5px;font-weight:500;color:{{ f.ink }}">
                       <sc-if value="{{ f.readOnly }}">
                         <svg sc-camel-view-box="0 0 24 24" style="flex:0 0 auto;width:15px;height:15px;fill:none;stroke:rgba(var(--q-fg),.4);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M7 10.6V8a5 5 0 0 1 10 0v2.6M5.6 10.6h12.8v9H5.6z"></path></svg>
                       </sc-if>
@@ -1670,7 +1670,7 @@ input,button,textarea{font-family:inherit}
               Chat on WhatsApp
             </a>
             <div style="display:flex;align-items:center;gap:10px;border:1.5px solid rgba(var(--q-fg),.18);border-radius:999px;padding:6px 6px 6px 20px">
-              <input value="{{ draft }}" sc-camel-on-change="{{ onDraft }}" placeholder="Ask a question" style="flex:1;min-width:0;border:0;outline:none;background:transparent;font-size:16px;color:var(--q-ink)">
+              <input value="{{ draft }}" sc-camel-on-change="{{ onDraft }}" placeholder="Ask a question" style="flex:1;min-width:0;border:0;outline:none;background:transparent;font-size:15px;color:var(--q-ink)">
               <button sc-camel-on-click="{{ onSend }}" style="flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:0;background:#FDD10D;display:grid;place-items:center;cursor:pointer">
                 <svg sc-camel-view-box="0 0 24 24" style="width:19px;height:19px;fill:none;stroke:#0B0620;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12h13M12.5 5.5 19 12l-6.5 6.5"></path></svg>
               </button>
@@ -2003,7 +2003,7 @@ input,button,textarea{font-family:inherit}
             <span style="flex:0 0 auto;font-size:12px;font-weight:600;color:#8FA0FF">Help</span>
           </button>
           <div>
-            <h2 style="margin:2px 0 0;font-size:28px;font-weight:500;letter-spacing:-.035em;line-height:1.08">{{ suTitle }}</h2>
+            <h2 style="margin:4px 0 0;font-size:32px;font-weight:500;letter-spacing:-.035em;line-height:1.08">{{ suTitle }}</h2>
             <p style="margin:8px 0 0;font-size:14.5px;line-height:1.5;color:rgba(255,255,255,.6);text-wrap:pretty">{{ suSub }}</p>
           </div>
         </div>
@@ -2012,7 +2012,7 @@ input,button,textarea{font-family:inherit}
           <sc-for list="{{ suFields }}" as="f" hint-placeholder-count="4">
             <label style="display:flex;flex-direction:column;gap:7px">
               <span style="font-size:13px;color:rgba(255,255,255,.6)">{{ f.label }}</span>
-              <span style="display:flex;align-items:center;gap:12px;height:50px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid {{ f.border }};transition:border-color .3s">
+              <span style="display:flex;align-items:center;gap:12px;height:58px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid {{ f.border }};transition:border-color .3s">
                 <sc-if value="{{ f.prefix }}"><span style="font-size:16px;color:rgba(255,255,255,.6)">{{ f.prefix }}</span><span style="width:1px;height:20px;background:rgba(255,255,255,.14)"></span></sc-if>
                 <input value="{{ f.value }}" sc-camel-on-change="{{ f.onChange }}" type="{{ f.type }}" sc-camel-input-mode="{{ f.mode }}" sc-camel-max-length="{{ f.max }}" placeholder="{{ f.ph }}" sc-camel-auto-complete="off" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;color:#FFFFFF;font-size:16px;letter-spacing:{{ f.ls }}">
               </span>
@@ -2109,7 +2109,7 @@ input,button,textarea{font-family:inherit}
           <button sc-camel-on-click="{{ onOpenAlerts }}" aria-label="Notifications" style="position:relative;flex:0 0 auto;width:46px;height:46px;border-radius:50%;border:1px solid {{ hdrBtnBd }};background:{{ hdrBtnBg }};box-shadow:{{ hdrFloat }};transform:translateY(-3px);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:grid;place-items:center;cursor:pointer;transition:background .3s cubic-bezier(.33,1,.68,1)" style-hover="background:rgba(255,255,255,.12)">
             <svg sc-camel-view-box="0 0 24 24" style="width:21px;height:21px;fill:none;stroke:{{ hdrIconInk }};stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"><path d="M18 16.4V11a6 6 0 1 0-12 0v5.4L4.6 18.4h14.8L18 16.4ZM10.2 21.2a2 2 0 0 0 3.6 0"></path></svg>
             <sc-if value="{{ hasAlerts }}">
-              <span style="position:absolute;top:-2px;right:-2px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#FF3B30;border:2px solid {{ hdrEdge }};display:grid;place-items:center;font-size:12px;font-weight:700;color:#FFFFFF">{{ alertCount }}</span>
+              <span style="position:absolute;top:-2px;right:-2px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#FDD10D;border:2px solid {{ hdrEdge }};display:grid;place-items:center;font-size:12px;font-weight:700;color:#0B0620">{{ alertCount }}</span>
             </sc-if>
           </button>
           <button sc-camel-on-click="{{ onHeaderMenu }}" aria-label="{{ hdrMenuLabel }}" style="position:relative;flex:0 0 auto;width:50px;height:50px;border-radius:50%;border:0;background:#FDD10D;box-shadow:0 4px 10px rgba(253,209,13,.25),0 18px 36px -6px rgba(253,209,13,.4),inset 0 1px 0 rgba(255,255,255,.5);transform:translateY(-3px);display:grid;place-items:center;cursor:pointer;transition:background .3s cubic-bezier(.33,1,.68,1)" style-hover="background:#E9BF06">
@@ -2162,9 +2162,9 @@ input,button,textarea{font-family:inherit}
 
         <!-- Amount -->
         <sc-if value="{{ isAmount }}">
-          <div style="flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding:4px 24px {{ flowPadBottom }};animation:{{ pageAnim }}">
-            <h2 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-.035em;line-height:1.05;color:{{ fInk }}">{{ amountTitle }}<span style="color:#FDD10D">{{ amountTitleMark }}</span></h2>
-            <p style="margin:6px 0 0;font-size:13px;line-height:1.4;color:{{ fMute }}">{{ amountSub }}</p>
+          <div style="flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding:10px 24px {{ flowPadBottom }};animation:{{ pageAnim }}">
+            <h2 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-.035em;line-height:1.05;color:{{ fInk }}">{{ amountTitle }}<span style="color:#FDD10D">{{ amountTitleMark }}</span></h2>
+            <p style="margin:10px 0 0;font-size:14px;line-height:1.5;color:{{ fMute }}">{{ amountSub }}</p>
             <sc-if value="{{ limitBlocked }}">
               <div style="margin-top:26px;background:{{ fCard }};border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:12px">
                 <p style="margin:0;font-size:16px;font-weight:500;letter-spacing:-.02em;color:{{ fInk }}">{{ blockedTitle }}</p>
@@ -2595,8 +2595,8 @@ input,button,textarea{font-family:inherit}
         <div style="flex:0 0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
             <sc-for list="{{ homeActions }}" as="a" hint-placeholder-count="4">
               <button sc-camel-on-click="{{ a.go }}" sc-camel-on-mouse-enter="{{ a.enter }}" sc-camel-on-mouse-leave="{{ a.leave }}" sc-camel-on-focus="{{ a.enter }}" sc-camel-on-blur="{{ a.leave }}" aria-label="{{ a.label }}" style="position:relative;grid-column:{{ a.span }};height:64px;display:flex;align-items:center;justify-content:{{ a.justify }};gap:14px;padding:0 {{ a.padX }};border-radius:22px;border:1px solid {{ a.border }};background:{{ a.bg }};box-shadow:{{ a.shadow }};cursor:pointer;color:{{ a.ink }};-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.33,1,.68,1),filter .2s ease,background .3s cubic-bezier(.33,1,.68,1)" style-hover="filter:brightness(1.06)" style-active="transform:scale(.97)">
-                <span style="flex:0 0 auto;width:40px;height:40px;border-radius:50%;background:{{ a.chip }};display:grid;place-items:center;overflow:hidden">
-                  <svg sc-camel-view-box="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:{{ a.icon }};stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="{{ a.path }}"></path></svg>
+                <span style="width:40px;height:40px;border-radius:50%;background:{{ a.chip }};display:grid;place-items:center;overflow:hidden">
+                  <svg sc-camel-view-box="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:{{ a.icon }};stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;animation:{{ a.iconAnim }}"><path d="{{ a.path }}"></path></svg>
                 </span>
                 <sc-if value="{{ a.wideOn }}">
                   <span style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left">
@@ -2664,7 +2664,7 @@ input,button,textarea{font-family:inherit}
               <sc-if value="{{ aiTyping }}">
                 <div style="align-self:flex-start;display:flex;align-items:flex-start;gap:10px;animation:q-think-in .3s cubic-bezier(.22,1,.36,1) both">
                   <span style="position:relative;flex:0 0 auto;width:36px;height:36px;border-radius:50%;background:#FDD10D;display:grid;place-items:center">{{ botFace }}<span style="position:absolute;inset:-4px;border-radius:50%;border:2px solid transparent;border-top-color:#0000FE;border-right-color:rgba(40,60,255,.45);filter:drop-shadow(0 0 4px rgba(40,60,255,.8));animation:q-think-spin .9s linear infinite"></span></span>
-                  <div style="display:flex;flex-direction:column;gap:8px;border-radius:16px;padding:12px 16px 13px;background:rgba(40,60,255,.12);border:1px solid rgba(40,60,255,.35)">
+                  <div style="display:flex;flex-direction:column;gap:8px;border-radius:18px 18px 18px 6px;padding:12px 16px 13px;background:rgba(var(--q-fg),.08)">
                     <div style="display:flex;gap:5px">
                       <span style="width:7px;height:7px;border-radius:50%;background:#FDD10D;animation:q-dot 1.4s ease-in-out infinite"></span>
                       <span style="width:7px;height:7px;border-radius:50%;background:#FDD10D;animation:q-dot 1.4s ease-in-out .18s infinite"></span>
@@ -2855,7 +2855,7 @@ input,button,textarea{font-family:inherit}
             <sc-if value="{{ menuIsGrid }}" hint-placeholder-val="{{ true }}">
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;animation:q-up .3s cubic-bezier(.22,1,.36,1)">
               <sc-for list="{{ gridItems }}" as="g" hint-placeholder-count="9">
-                <button sc-camel-on-click="{{ g.go }}" aria-label="{{ g.aria }}" style="position:relative;height:88px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:12px 12px 11px;border-radius:20px;border:1px solid rgba(255,255,255,.10);background:linear-gradient(180deg,#3A3F4A 0%,#2B2F38 100%);box-shadow:0 10px 20px -10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.10);cursor:pointer;color:#FFFFFF;text-align:left;transition:transform .2s cubic-bezier(.33,1,.68,1),filter .25s" style-hover="filter:brightness(1.12)" style-active="transform:scale(.95)">
+                <button sc-camel-on-click="{{ g.go }}" aria-label="{{ g.aria }}" style="position:relative;height:88px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:12px 12px 11px;border-radius:20px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,#2B2F38 0%,#15181E 100%);box-shadow:0 8px 18px -10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);cursor:pointer;color:#FFFFFF;text-align:left;transition:transform .2s cubic-bezier(.33,1,.68,1),filter .25s,background .25s" style-hover="filter:brightness(1.12)" style-active="transform:scale(.95)">
                   <sc-if value="{{ g.isCal }}">
                     <span aria-hidden="true" style="position:absolute;inset:0;border-radius:inherit;overflow:hidden;display:flex;flex-direction:column">
                       <span style="height:18px;flex:0 0 auto;background:rgba(253,209,13,.16);border-bottom:1px solid rgba(253,209,13,.25);display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-size:10.5px;font-weight:700;letter-spacing:.1em;color:#FDD10D">
@@ -2870,7 +2870,7 @@ input,button,textarea{font-family:inherit}
                     </span>
                   </sc-if>
                   <sc-if value="{{ g.notCal }}" hint-placeholder-val="{{ true }}">
-                  <span style="width:36px;height:36px;border-radius:12px;background:rgba(253,209,13,.16);display:grid;place-items:center">
+                  <span style="width:36px;height:36px;border-radius:12px;background:rgba(253,209,13,.18);display:grid;place-items:center">
                     <svg sc-camel-view-box="0 0 24 24" style="width:19px;height:19px;fill:none;stroke:#FDD10D;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="{{ g.path }}"></path></svg>
                   </span>
                   </sc-if>
@@ -2885,14 +2885,14 @@ input,button,textarea{font-family:inherit}
             </div>
             </sc-if>
             <sc-if value="{{ menuIsList }}">
-            <div style="display:flex;flex-direction:column;padding:0 6px;animation:q-up .3s cubic-bezier(.22,1,.36,1)">
+            <div style="display:flex;flex-direction:column;animation:q-up .3s cubic-bezier(.22,1,.36,1);background:rgba(var(--q-fg),.04);border:1px solid {{ gridTileBd }};border-radius:20px;overflow:hidden">
               <sc-for list="{{ gridItems }}" as="g" hint-placeholder-count="9">
                 <button sc-camel-on-click="{{ g.go }}" style="flex:0 0 auto;text-align:left;display:flex;align-items:center;gap:14px;padding:10px 0;border:0;border-bottom:1px solid rgba(var(--q-fg),.10);background:transparent;cursor:pointer;font-size:22px;font-weight:500;letter-spacing:-.03em;color:{{ gridInk }};transition:color .3s cubic-bezier(.33,1,.68,1)" style-active="opacity:.6">
                   <svg sc-camel-view-box="0 0 24 24" style="flex:0 0 auto;width:23px;height:23px;fill:none;stroke:{{ gridInk }};stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:.9"><path d="{{ g.path }}"></path></svg>
                   <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ g.label }}</span>
                   <sc-if value="{{ g.isCal }}"><span style="flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;border-radius:999px;background:{{ g.calPillBg }};font-size:12.5px;font-weight:700;letter-spacing:0;color:{{ g.calListInk }}"><span style="width:22px;height:22px;border-radius:6px;overflow:hidden;background:#FFFFFF;display:flex;flex-direction:column"><span style="height:7px;background:#FF3B30"></span><span style="flex:1;display:grid;place-items:center;font-size:11px;line-height:1;color:#0B0620">{{ g.calDay }}</span></span>{{ g.calLeft }}</span></sc-if>
                   <sc-if value="{{ g.hasBadge }}">
-                    <span style="flex:0 0 auto;min-width:24px;height:24px;padding:0 8px;border-radius:999px;background:#FDD10D;display:grid;place-items:center;font-size:13px;font-weight:700;color:#0B0620">{{ g.badge }}</span>
+                    <span style="flex:0 0 auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#FF5A4F;display:grid;place-items:center;font-size:11px;font-weight:700;color:#FFFFFF">{{ g.badge }}</span>
                   </sc-if>
                 </button>
               </sc-for>
@@ -3018,7 +3018,7 @@ input,button,textarea{font-family:inherit}
           <button sc-camel-on-click="{{ onQuickToggle }}" sc-camel-on-mouse-enter="{{ onBotEnter }}" sc-camel-on-mouse-leave="{{ onBotLeave }}" sc-camel-on-focus="{{ onBotEnter }}" sc-camel-on-blur="{{ onBotLeave }}" aria-label="Ask Q1" style="position:relative;flex:0 0 auto;width:40px;height:40px;margin:0 4px;border-radius:50%;border:0;background:#0000FE;box-shadow:0 0 10px #0000FE,0 0 22px rgba(40,60,255,.85),0 0 44px rgba(40,60,255,.55),inset 0 1px 0 rgba(var(--q-fg),.35);display:grid;place-items:center;cursor:pointer;animation:{{ quickPulse }};transition:box-shadow .3s cubic-bezier(.33,1,.68,1)" style-hover="box-shadow:0 0 14px #0000FE,0 0 30px rgba(60,80,255,.95),0 0 60px rgba(60,80,255,.65),inset 0 1px 0 rgba(var(--q-fg),.35)">
             <span style="position:absolute;inset:0;border-radius:50%;background:#2A3BFF;animation:{{ quickHalo }};pointer-events:none"></span>
             <span style="position:relative;display:grid;place-items:center;transform:rotate({{ quickIconSpin }});transition:transform .48s cubic-bezier(.22,1,.36,1),opacity .34s cubic-bezier(.33,1,.68,1);opacity:{{ quickBotOn }}">{{ botFace }}</span>
-            <svg sc-camel-view-box="0 0 24 24" style="position:absolute;width:24px;height:24px;fill:none;stroke:#0B0620;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;opacity:{{ quickSendOn }};transition:opacity .34s cubic-bezier(.33,1,.68,1)">
+            <svg sc-camel-view-box="0 0 24 24" style="position:absolute;width:22px;height:22px;fill:none;stroke:#FFFFFF;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:{{ quickSendOn }};transition:opacity .3s cubic-bezier(.33,1,.68,1),transform .35s cubic-bezier(.22,1,.36,1);transform:scale(calc(.6 + .4 * {{ quickSendOn }}))">
               <path d="M5 12h13M12.5 5.5 19 12l-6.5 6.5"></path>
             </svg>
           </button>
@@ -4610,7 +4610,7 @@ input,button,textarea{font-family:inherit}
   
     renderVals(){
       const v=this._rv(), s=this.state;
-      const extra=[{label:'Statements',path:'M6.2 4.4h11.6a1.8 1.8 0 0 1 1.8 1.8v13.4l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6-2.4-1.6-2.2 1.6V6.2a1.8 1.8 0 0 1 1.8-1.8ZM9 8.6h6M9 12.2h6',onClick:()=>this.switchPanel('statements',false)},{label:'Profile',path:'M12 12a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2ZM5.2 19.6a6.8 6.8 0 0 1 13.6 0',onClick:()=>this.switchPanel('profile',false)}];
+      const extra=[{label:'Statements',path:'M6.2 4.4h11.6a1.8 1.8 0 0 1 1.8 1.8v13.4l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6-2.4-1.6-2.2 1.6V6.2a1.8 1.8 0 0 1 1.8-1.8ZM9 8.6h6M9 12.2h6',onClick:()=>this.switchPanel('statements',false)},{label:'Settings',path:'M12 12a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2ZM5.2 19.6a6.8 6.8 0 0 1 13.6 0',onClick:()=>this.switchPanel('profile',false)}];
       v.gridItems=(v.menuItems||[]).concat(extra).map(m=>({label:m.label,path:m.path,hasBadge:!!m.hasBadge,badge:m.badge||'',go:()=>{ this.setState({gridOpen:false}); setTimeout(()=>{ m.onClick&&m.onClick(); this.setState({menuOpen:false}); },60); }}));
       const lt=(s.homeLight ?? (this.props.whiteBackground ?? false))&&s.screen==='home';
       Object.assign(v,{gridScrim:lt?'rgba(11,6,32,.18)':'rgba(0,0,0,.45)',gridSheetBg:'var(--q-surface)',gridBd:'rgba(var(--q-fg),.07)',gridShadow:lt?'0 24px 60px rgba(11,6,32,.3)':'0 24px 60px rgba(0,0,0,.65),inset 0 1px 0 rgba(var(--q-fg),.06)',gridTileBg:'var(--q-tile)',gridTileBd:'rgba(var(--q-fg),.10)',gridInk:'var(--q-ink)',gridMute:'rgba(var(--q-fg),.5)',gridIconBg:'rgba(253,209,13,.16)'});
