@@ -1,4 +1,4 @@
-// Quik1: v6 loan cards, the Enter key, and the phone-only / upright guard.
+// Quik1: v5 look, the Enter key, and the phone-only / upright guard.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -17,19 +17,26 @@ test('the empty keypad key is Enter and a full PIN no longer sends itself', () =
   assert.match(quik, /ready=isEnter&&s\.otp\.length===PIN_LENGTH&&idOk&&!s\.pinBusy/);
 });
 
-test('Active Loan shows a card per loan and top-up with real Ledger figures only', () => {
-  assert.match(quik, /<sc-if value="\{\{ hasLoanCards \}\}">/);
-  assert.match(quik, /<sc-if value="\{\{ loanPickOpen \}\}">/);
-  const cards = quik.slice(quik.indexOf('loanCards:hasLoan'), quik.indexOf('quickMicOn') > 0 ? quik.indexOf("Status','Active']])}; })()") : undefined);
-  assert.equal(cards.includes('84213'), false, 'no invented loan references on the loan cards');
-  assert.match(quik, /if\(s\.bookMode\) return \{lpTitle:kind/);
-  // Next debit on the sheet is the loan's own Ledger due date, never a calculated one.
-  assert.match(quik, /\['Next debit',d\.due\?this\.fmtIso\(d\.due\):'Not scheduled'\]/);
-  assert.match(quik, /due:typeof l\.due_date==='string'\?l\.due_date:''/);
+test('Active Loan (v5) shows the Ledger loan rows, with no invented figures', () => {
+  assert.match(quik, /<sc-for list="\{\{ loanRows \}\}" as="r"/);
+  // In Ledger mode the rows come from bookScreen(): next due is the Ledger's own date.
+  assert.match(quik, /\['Next due',dueLabel\]/);
+  assert.match(quik, /const dueLabel=due\?this\.fmtIso\(due\):'Not scheduled'/);
 });
 
-test('referral reward is 2% per approved friend', () => {
-  assert.match(quik, />Get 2% off your interest</);
+test('home matches v5: balance owing, available, banking teaser and share', () => {
+  assert.match(quik, /tabLabel:'Balance owing'/);
+  assert.match(quik, /line:'Available to borrow'/);
+  assert.match(quik, /label:'Banking with us',soon:true/);
+  assert.match(quik, /label:'Share'/);
+  assert.match(quik, /label:wLocked\?'Withdraw locked':'Withdraw',locked:wLocked/);
+  assert.equal(quik.includes('Thandi'), false, 'no demo customer name');
+  assert.equal(quik.includes('NCRCP00000'), false, 'no placeholder NCR number');
+});
+
+test('referral reward is 2% per approved friend, up to 10%', () => {
+  assert.match(quik, /Get 2% off your interest/);
+  assert.match(quik, /refDiscount\(\)\{ return Math\.min\(10,2\*this\.refCount\(\)\); \}/);
   assert.equal(quik.includes('Up to 30% off'), false);
 });
 

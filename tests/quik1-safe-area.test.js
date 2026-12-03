@@ -29,7 +29,8 @@ test('safe-area variables pad the top chrome and the dock keeps the bottom inset
   }
   assert.match(quik, /drawerHeadTop:'calc\(34px \+ var\(--q-safe-top, env\(safe-area-inset-top, 0px\)\)\)'/);
   const backs = quik.match(/<span style="display:block;white-space:nowrap;line-height:1;letter-spacing:0">Back<\/span>/g);
-  assert.equal(backs && backs.length, 2, 'both Back labels are nowrap spans so iOS does not overlap the glyphs');
+  // v5: the sign-up Back pill keeps its nowrap label; the flow header uses an arrow button.
+  assert.ok(backs && backs.length >= 1, 'Back labels are nowrap spans so iOS does not overlap the glyphs');
   assert.match(quik, /class="q-dock" style="position:absolute;left:18px;z-index:45;padding-bottom:var\(--q-pad, env\(safe-area-inset-bottom\)\)/);
   assert.match(quik, /homePadBottom:'calc\(76px \+ env\(safe-area-inset-bottom\)\)'/);
 });
@@ -129,7 +130,7 @@ test('register and home headers sit at or below a 59px top inset at 390x844', { 
     assert.equal(register.nowrap, 'nowrap');
 
     assert.equal(await openHome(page), true);
-    await pageWaitFor(page, () => /Home/.test(document.body.innerText) && /Borrow/.test(document.body.innerText), null, { timeoutMs: 10000 });
+    await pageWaitFor(page, () => /Home/.test(document.body.innerText) && /Withdraw/.test(document.body.innerText), null, { timeoutMs: 10000 });
     const home = await page.evaluate((viewportHeight) => {
       const header = document.querySelector('[data-q-safe-header="home"]');
       const row = header.firstElementChild;

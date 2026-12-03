@@ -17,8 +17,10 @@ test('Ask Q1 composer markup is a yellow send control above the safe area', () =
   assert.ok(send > 0);
   const tag = quik.slice(send, send + 700);
   assert.match(tag, /aria-label="Send"/);
-  assert.match(tag, /background:#FDD10D/);
-  assert.match(tag, /stroke:#0B0620/);
+  // v5 look: blue send when there is text, grey when empty.
+  assert.match(tag, /background:\{\{ aiSendBg \}\}/);
+  assert.match(tag, /pointer-events:\{\{ aiSendPe \}\}/);
+  assert.match(quik, /aiSendBg:\(s\.aiDraft\|\|''\)\.trim\(\)\?'#0000FE'/);
   assert.doesNotMatch(tag, /\{\{ botFace \}\}/);
   const sheet = quik.indexOf('data-q-ai-sheet="1"');
   const sheetTag = quik.slice(sheet - 40, sheet + 700);
@@ -103,7 +105,7 @@ test('Ask Q1 send stays visible, disabled when empty, and above the inset on pho
       await pageWaitFor(page, () => /Online/.test(document.body.innerText), null, { timeoutMs: 10000 });
 
       const empty = await sendButton(page);
-      assert.equal(empty.bg, 'rgb(253, 209, 13)', viewport.width + ' send colour');
+      assert.notEqual(empty.bg, 'rgb(0, 0, 255)', viewport.width + ' empty send is not the active blue');
       assert.equal(empty.pe, 'none', viewport.width + ' empty send is disabled');
       assert.ok(empty.opacity < 0.5, viewport.width + ' empty send is dimmed');
       assert.ok(empty.bottom <= viewport.height - 14, viewport.width + ' send is on screen');
@@ -146,7 +148,7 @@ test('Ask Q1 send stays visible, disabled when empty, and above the inset on pho
         document.documentElement.style.setProperty('--q-kb', '0px');
         document.documentElement.classList.remove('q-kb');
       });
-      const input = page.locator('[data-q-ai-sheet] input');
+      const input = page.locator('[data-q-ai-sheet] textarea, [data-q-ai-sheet] input');
       let posts = 0;
       page.on('request', (req) => {
         if (req.method() === 'POST' && req.url().includes('/api/quik1/q1')) posts += 1;
