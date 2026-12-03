@@ -13,6 +13,9 @@ const pw = loadPlaywright();
 
 const viewports = [
   { width: 320, height: 568 },
+  { width: 320, height: 600 },
+  { width: 320, height: 640 },
+  { width: 320, height: 700 },
   { width: 360, height: 640 },
   { width: 375, height: 667 },
   { width: 375, height: 812 },
@@ -110,7 +113,7 @@ function atRest() {
     }
     const floor = window.innerHeight <= 820 || el.closest('.q-keys');
     if ((el.tagName === 'BUTTON' || el.tagName === 'INPUT') && box.height < minTap) minTap = box.height;
-    if (floor && (el.tagName === 'BUTTON' || el.tagName === 'INPUT') && box.height < 44) bad.push(label + ' ' + Math.round(box.height) + 'px');
+    if (floor && !el.classList.contains('q-slop') && (el.tagName === 'BUTTON' || el.tagName === 'INPUT') && box.height < 44) bad.push(label + ' ' + Math.round(box.height) + 'px');
   }
   const scroll = document.querySelector('[data-q-signup-scroll]');
   const cta = document.querySelector('.q-su-cta button');
@@ -120,6 +123,27 @@ function atRest() {
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     ctaHit = !!(hit && (hit === cta || cta.contains(hit))) && box.bottom <= window.innerHeight + 0.5 && box.top >= 0;
   }
+  const keys = [...document.querySelectorAll('.q-keys button')].map((el) => {
+    const box = el.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return {
+      label: (el.innerText || el.getAttribute('aria-label') || 'key').trim().slice(0, 8),
+      w: box.width,
+      h: box.height,
+      hit: !!(hit && (hit === el || el.contains(hit)))
+    };
+  });
+  const ctaBox = cta ? cta.getBoundingClientRect() : null;
+  const formControls = () => [...document.querySelectorAll('[data-q-signup-scroll] input, [data-q-signup-scroll] button')].filter((el) => {
+    const box = el.getBoundingClientRect();
+    return box.width > 4 && box.height > 4;
+  }).filter((el) => el.getBoundingClientRect().bottom > ctaBox.top + 0.5).map((el) => ((el.innerText || el.getAttribute('placeholder') || el.tagName) + '').replace(/\s+/g, ' ').trim().slice(0, 28));
+  const coveredAtRest = ctaBox ? formControls() : [];
+  if (scroll) scroll.scrollTop = scroll.scrollHeight;
+  const coveredAtEnd = ctaBox ? formControls() : [];
+  if (scroll) scroll.scrollTop = 0;
   const key = document.querySelector('.q-keys button');
   return {
     bad: bad.slice(0, 8),
@@ -127,7 +151,87 @@ function atRest() {
     formOverflow: scroll ? Math.round(scroll.scrollHeight - scroll.clientHeight) : 0,
     ctaHit,
     keyH: key ? Math.round(key.getBoundingClientRect().height) : 0,
-    minTap: minTap === 999 ? 0 : Math.round(minTap)
+    minTap: minTap === 999 ? 0 : Math.round(minTap),
+    keys,
+    coveredAtRest,
+    coveredAtEnd
+  };
+}
+
+function readFit() {
+  const text = (el) => el ? Math.round(parseFloat(getComputedStyle(el).fontSize) * 10) / 10 : 0;
+  const fonts = {
+    terms: text(document.querySelector('.q-legal')),
+    reset: text(document.querySelector('[data-q-pin-reset]')),
+    badge: text(document.querySelector('.q-badge')),
+    step: text(document.querySelector('.q-kicker')),
+    help: text(document.querySelector('.q-help')),
+    label: text(document.querySelector('[data-q-signup-scroll] label > span')),
+    check: text(document.querySelector('[data-q-signup-scroll] button[style*="flex-start"] > span:last-child, [data-q-signup-scroll] button[style*="flex-start"] span:last-child')),
+    sub: text(document.querySelector('.q-login-head p')),
+    h1: text(document.querySelector('.q-login-head h1')),
+    intro: text(document.querySelector('.q-intro-title')),
+    h2: text(document.querySelector('.q-su-head h2')),
+    key: text(document.querySelector('.q-keys button'))
+  };
+  const link = [...document.querySelectorAll('button')].find((el) => /New here/.test(el.innerText || ''));
+  const legal = document.querySelector('.q-legal');
+  let signUp = null;
+  if (link && legal) {
+    const box = link.getBoundingClientRect();
+    const foot = legal.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    const slop = getComputedStyle(link, '::before');
+    signUp = {
+      above: box.bottom <= foot.top + 0.5 && box.top >= -0.5 && box.bottom <= window.innerHeight + 0.5,
+      hit: !!(hit && (hit === link || link.contains(hit))),
+      bottom: Math.round(box.bottom),
+      foot: Math.round(foot.top),
+      gap: Math.round(foot.top - box.bottom),
+      visualW: Math.round(box.width),
+      visualH: Math.round(box.height),
+      slopW: Math.round(parseFloat(slop.width)),
+      slopH: Math.round(parseFloat(slop.height))
+    };
+  }
+  function hitRect(el) {
+    const box = el.getBoundingClientRect();
+    if (box.width < 4 || box.height < 4) return null;
+    const width = Math.max(box.width, 44);
+    const height = Math.max(box.height, 44);
+    const cx = box.left + box.width / 2;
+    const lift = window.innerHeight >= 821 && el.closest('.q-pad-links') ? 6 : 0;
+    const cy = box.top + box.height / 2 - lift;
+    return { left: cx - width / 2, right: cx + width / 2, top: cy - height / 2, bottom: cy + height / 2, cx, cy, label: (el.innerText || el.getAttribute('aria-label') || 'key').replace(/\s+/g, ' ').trim().slice(0, 24), el };
+  }
+  const areas = [...document.querySelectorAll('.q-slop, .q-keys button')].map(hitRect).filter(Boolean);
+  const missed = [];
+  const overlap = [];
+  for (const area of areas) {
+    for (const dx of [-21, 0, 21]) {
+      for (const dy of [-21, 0, 21]) {
+        const x = area.cx + dx;
+        const y = area.cy + dy;
+        if (x < 1 || y < 1 || x > window.innerWidth - 1 || y > window.innerHeight - 1) continue;
+        if (x < area.left + 1 || x > area.right - 1 || y < area.top + 1 || y > area.bottom - 1) continue;
+        const hit = document.elementFromPoint(x, y);
+        if (!(hit && (hit === area.el || area.el.contains(hit)))) missed.push(area.label);
+      }
+    }
+  }
+  for (let i = 0; i < areas.length; i++) {
+    for (let j = i + 1; j < areas.length; j++) {
+      const a = areas[i];
+      const b = areas[j];
+      const cross = a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+      if (cross) overlap.push(a.label + ' / ' + b.label);
+    }
+  }
+  return {
+    fonts,
+    signUp,
+    missed: [...new Set(missed)].slice(0, 6),
+    overlap: overlap.slice(0, 6)
   };
 }
 
@@ -137,12 +241,20 @@ test('login and sign-up controls are tappable at rest on phone sizes', { skip, t
   const host = await startHost();
   const browser = await pw.chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const shortfalls = [];
+  const fonts = {};
   try {
     for (const viewport of viewports) {
       const page = await browser.newPage({ viewport, isMobile: true, hasTouch: true });
       try {
         await page.goto(host.origin + '/quik1/', { waitUntil: 'domcontentloaded' });
         await pageWaitFor(page, () => !!document.querySelector('#dc-root'), null, { timeoutMs: 20000 });
+        const smallScreen = viewport.width <= 360 || viewport.height <= 600;
+        assert.equal(await page.evaluate(showScreen, { screen: 'login', loginIntro: true, loginMode: 'new', otpMode: false, pinPhase: 'sign' }), true);
+        await page.waitForTimeout(300);
+        const intro = await page.evaluate(readFit);
+        assert.ok(intro.fonts.sub >= 15, viewport.width + ' intro body ' + intro.fonts.sub);
+        if (smallScreen) assert.ok(intro.fonts.intro >= 22, viewport.width + ' intro heading ' + intro.fonts.intro);
+        if (viewport.width === 390 && viewport.height === 844) assert.equal(intro.fonts.intro, 46, '390 intro heading ' + intro.fonts.intro);
         for (const screen of screens) {
           assert.equal(await page.evaluate(showScreen, screen.state), true, screen.name);
           await page.waitForTimeout(500);
@@ -155,12 +267,59 @@ test('login and sign-up controls are tappable at rest on phone sizes', { skip, t
               shortfalls.push({ step: screen.signup, viewport: viewport.width + 'x' + viewport.height, px: result.formOverflow });
             }
           }
-          if (screen.keys && viewport.width === 320 && viewport.height === 568) {
-            assert.ok(result.keyH >= 44, 'key ' + result.keyH);
-            console.log('KEY_320 ' + result.keyH);
+          const checkKeys = screen.keys && ((viewport.width === 320 && viewport.height === 568) || (viewport.width === 375 && viewport.height === 812));
+          if (checkKeys) {
+            assert.equal(result.keys.length, 12, screen.name + ' keys');
+            for (const key of result.keys) {
+              assert.ok(key.w >= 44 && key.h >= 44, screen.name + ' ' + key.label + ' ' + key.w + 'x' + key.h);
+              assert.equal(key.hit, true, screen.name + ' ' + key.label + ' missed');
+            }
+            if (viewport.width === 320) console.log('KEY_320 ' + Math.min(...result.keys.map((key) => key.h)));
+          }
+          const shortSignup = screen.signup && (
+            (viewport.width === 320 && (viewport.height === 568 || viewport.height === 600))
+            || (viewport.width === 390 && viewport.height === 844)
+            || (viewport.width === 375 && viewport.height === 812)
+          );
+          if (shortSignup) {
+            assert.deepEqual(result.coveredAtRest, [], 'step ' + screen.signup + ' under Continue at rest ' + JSON.stringify(result.coveredAtRest));
+            assert.deepEqual(result.coveredAtEnd, [], 'step ' + screen.signup + ' under Continue when scrolled ' + JSON.stringify(result.coveredAtEnd));
           }
           if (viewport.width === 390 && viewport.height === 844 && screen.keys) {
             assert.equal(result.keyH, 52, '390 key size changed');
+          }
+          const sized = viewport.width === 320
+            || (viewport.width === 375 && (viewport.height === 667 || viewport.height === 812))
+            || (viewport.width === 390 && viewport.height === 844);
+          if (sized && (screen.name === 'id-pin' || screen.name === 'signup-1' || screen.name === 'signup-2' || screen.name === 'signup-3' || screen.name === 'sign-in')) {
+            const fit = await page.evaluate(readFit);
+            const slot = viewport.width + 'x' + viewport.height;
+            fonts[slot] = fonts[slot] || {};
+            for (const name of Object.keys(fit.fonts)) {
+              if (fit.fonts[name]) fonts[slot][name] = fit.fonts[name];
+            }
+            assert.deepEqual(fit.missed, [], screen.name + ' hit area ' + slot + ' ' + JSON.stringify(fit.missed));
+            assert.deepEqual(fit.overlap, [], screen.name + ' hit overlap ' + slot + ' ' + JSON.stringify(fit.overlap));
+            if (screen.name === 'id-pin') {
+              assert.ok(fit.fonts.sub >= 15, slot + ' subtitle ' + fit.fonts.sub);
+              assert.ok(fit.fonts.key >= 16, slot + ' key digit ' + fit.fonts.key);
+              assert.ok(fit.signUp.slopW >= 44 && fit.signUp.slopH >= 44, slot + ' hit ' + JSON.stringify(fit.signUp));
+              if (viewport.width === 320 && (viewport.height === 568 || viewport.height === 600)) {
+                assert.equal(fit.signUp.above, true, 'Sign up under the Terms ' + JSON.stringify(fit.signUp));
+                assert.equal(fit.signUp.hit, true, 'Sign up is not the hit target ' + JSON.stringify(fit.signUp));
+                console.log('SIGNUP_LINK ' + slot + ' ' + JSON.stringify(fit.signUp));
+              }
+              if (smallScreen) assert.ok(fit.fonts.h1 >= 22, slot + ' heading ' + fit.fonts.h1);
+              if (!smallScreen) assert.equal(fit.fonts.h1, 36, slot + ' heading ' + fit.fonts.h1);
+              if (viewport.width === 390) {
+                assert.equal(fit.signUp.visualW, 117, JSON.stringify(fit.signUp));
+                assert.equal(fit.signUp.visualH, 31, JSON.stringify(fit.signUp));
+                assert.equal(fit.fonts.h1, 36, '390 heading ' + fit.fonts.h1);
+                assert.equal(fit.fonts.key, 19, '390 key digit ' + fit.fonts.key);
+              }
+            }
+            if (screen.signup && smallScreen) assert.ok(fit.fonts.h2 >= 22, slot + ' signup heading ' + fit.fonts.h2);
+            if (screen.signup && viewport.width === 390) assert.equal(fit.fonts.h2, 28, '390 signup heading ' + fit.fonts.h2);
           }
         }
       } finally {
@@ -175,4 +334,13 @@ test('login and sign-up controls are tappable at rest on phone sizes', { skip, t
     });
   }
   if (shortfalls.length) console.log('SIGNUP_SCROLL ' + JSON.stringify(shortfalls));
+  const design = fonts['390x844'];
+  const exempt = new Set(['h1', 'intro', 'h2', 'key']);
+  for (const slot of ['320x568', '320x600', '320x640', '320x700', '375x667', '375x812']) {
+    if (!fonts[slot]) continue;
+    for (const name of Object.keys(design)) {
+      if (exempt.has(name) || !design[name] || !fonts[slot][name]) continue;
+      assert.ok(fonts[slot][name] >= design[name] - 0.1, slot + ' ' + name + ' ' + fonts[slot][name] + ' < ' + design[name]);
+    }
+  }
 });

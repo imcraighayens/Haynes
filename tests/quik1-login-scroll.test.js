@@ -137,7 +137,7 @@ test('login controls scroll into view and click at 320x568 and 375x812', { skip,
   const host = await startHost();
   const browser = await pw.chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   try {
-    for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 812 }]) {
+    for (const viewport of [{ width: 320, height: 568 }, { width: 320, height: 600 }, { width: 375, height: 812 }]) {
       const page = await browser.newPage({ viewport, isMobile: true, hasTouch: true });
       try {
         await page.goto(host.origin + '/quik1/', { waitUntil: 'domcontentloaded' });
@@ -155,6 +155,39 @@ test('login controls scroll into view and click at 320x568 and 375x812', { skip,
         await pageWaitFor(page, () => /ID number and PIN/.test((document.querySelector('h1') || {}).textContent || ''), null, { timeoutMs: 8000 });
         const newHead = await page.evaluate(place, 'ID number and PIN.');
         assert.equal(newHead.fully, true, JSON.stringify(newHead));
+        const atRest = await page.evaluate(() => {
+          const link = [...document.querySelectorAll('button')].find((el) => /New here/.test(el.innerText || ''));
+          const legal = document.querySelector('.q-legal');
+          const box = link.getBoundingClientRect();
+          const foot = legal.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          const slop = getComputedStyle(link, '::before');
+          const sub = document.querySelector('.q-login-head p');
+          const h1 = document.querySelector('.q-login-head h1');
+          const key = document.querySelector('.q-keys button');
+          return {
+            above: box.top >= -0.5 && box.bottom <= foot.top + 0.5 && box.bottom <= window.innerHeight + 0.5,
+            hit: !!(hit && (hit === link || link.contains(hit))),
+            bottom: Math.round(box.bottom),
+            foot: Math.round(foot.top),
+            visualH: Math.round(box.height),
+            slopH: Math.round(parseFloat(slop.height)),
+            slopW: Math.round(parseFloat(slop.width)),
+            sub: parseFloat(getComputedStyle(sub).fontSize),
+            h1: parseFloat(getComputedStyle(h1).fontSize),
+            key: parseFloat(getComputedStyle(key).fontSize),
+            keyH: key.getBoundingClientRect().height
+          };
+        });
+        if (viewport.width === 320 && (viewport.height === 568 || viewport.height === 600)) {
+          assert.equal(atRest.above, true, JSON.stringify(atRest));
+          assert.equal(atRest.hit, true, JSON.stringify(atRest));
+        }
+        assert.ok(atRest.slopW >= 44 && atRest.slopH >= 44, JSON.stringify(atRest));
+        assert.ok(atRest.sub >= 15, JSON.stringify(atRest));
+        assert.ok(atRest.key >= 16, JSON.stringify(atRest));
+        assert.ok(atRest.keyH >= 44, JSON.stringify(atRest));
+        if (viewport.width <= 360 || viewport.height <= 600) assert.ok(atRest.h1 >= 22, JSON.stringify(atRest));
         const signUp = await page.evaluate(place, 'New here?');
         assert.equal(signUp.missing, undefined, JSON.stringify(signUp));
         assert.equal(signUp.clickable, true, JSON.stringify(signUp));
