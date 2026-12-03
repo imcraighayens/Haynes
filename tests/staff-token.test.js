@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 const STAFF = 'staff.member@test.invalid';
 const LEFT = 'left.staff@test.invalid';
 const OUTSIDER = 'outsider@test.invalid';
+const ADMIN = 'admin.member@test.invalid';
 
 const ENV = {
   SUPABASE_URL: 'https://db.test.supabase.co',
@@ -22,12 +23,14 @@ const tok = name => `aaaaaaaaaaaa.${name}.cccccccccccc`;
 const USERS = {
   [tok('staff')]: { id: 'u1', role: 'authenticated', email: STAFF, user_metadata: { full_name: 'Staff Member' } },
   [tok('left')]: { id: 'u2', role: 'authenticated', email: LEFT },
+  [tok('admin')]: { id: 'u4', role: 'authenticated', email: ADMIN },
   [tok('outsider')]: { id: 'u3', role: 'authenticated', email: OUTSIDER },
   [tok('nouser')]: { role: 'service_role' }
 };
 const employees = [
   { id: 'e1', name: 'Staff Member', email: STAFF, role: 'agent', active: true },
-  { id: 'e2', name: 'Left Staff', email: LEFT, role: 'agent', active: false }
+  { id: 'e2', name: 'Left Staff', email: LEFT, role: 'agent', active: false },
+  { id: 'e3', name: 'Admin Member', email: ADMIN, role: 'Admin', active: true }
 ];
 
 function http(status, body) {
@@ -62,9 +65,9 @@ function makeRes() {
   };
   return res;
 }
-async function call(token, pathParts = ['features']) {
+async function call(token, pathParts = ['features'], method = 'GET', body) {
   const req = {
-    method: 'GET', query: { path: pathParts }, url: '/api/ledger/' + pathParts.join('/'),
+    method, query: { path: pathParts }, url: '/api/ledger/' + pathParts.join('/'), body,
     // The Ledger reaches this API through a proxy, so the request is not same-origin.
     headers: { host: 'ecoloans-six.vercel.app', origin: 'https://quik1ledger.com', ...(token ? { authorization: 'Bearer ' + token } : {}) }
   };
@@ -119,4 +122,32 @@ test('GoTrue being unreachable is a refusal, not an error page', async () => {
   };
   const { res } = await call(tok('staff'));
   assert.equal(res.statusCode, 401);
+});
+
+test('only a Ledger admin may set a client PIN; other staff are told so', async () => {
+  installFetch();
+  const asAgent = await call(tok('staff'), ['quik1-temp-pin'], 'POST', { clientId: 'c_1', pin: '2580', pinConfirm: '2580' });
+  assert.equal(asAgent.res.statusCode, 403);
+  assert.match(asAgent.res.body, /Only a Ledger admin can set a client PIN/);
+
+  // The admin passes the role check. Borrower sign-in is not switched on in this file, so the
+  // request stops at the next gate with a different answer.
+  installFetch();
+  const asAdmin = await call(tok('admin'), ['quik1-temp-pin'], 'POST', { clientId: 'c_1', pin: '2580', pinConfirm: '2580' });
+  assert.notEqual(asAdmin.res.statusCode, 403);
+  assert.notEqual(asAdmin.res.statusCode, 401);
+  assert.equal(asAdmin.req.staffUser.role, 'admin');
+});
+
+test('the client list tells the page whether this staff member may set a PIN', async () => {
+  installFetch();
+  const agent = await call(tok('staff'), ['quik1-clients']);
+  assert.equal(agent.res.statusCode, 200);
+  assert.equal(JSON.parse(agent.res.body).canSetPin, false);
+  installFetch();
+  const admin = await call(tok('admin'), ['quik1-clients']);
+  assert.equal(JSON.parse(admin.res.body).canSetPin, true);
+  installFetch();
+  const machine = await call(ENV.LEDGER_KEY, ['quik1-clients']);
+  assert.equal(JSON.parse(machine.res.body).canSetPin, true);
 });

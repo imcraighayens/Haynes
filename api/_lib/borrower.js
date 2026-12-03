@@ -1,14 +1,15 @@
 // Staff invites and borrower PIN sign-in.
 // A new device is confirmed by an email link when borrower email is live.
 // When it is not, that sign-in fails closed: no sender call, no link, no challenge.
-// ID sign-in matches a keyed HMAC already stored on the Ledger client row.
+// ID sign-in matches a keyed HMAC stored on the Ledger client row, or the copy of
+// that key the Quik1 account keeps (filed when staff give access or set a PIN).
 // The raw ID number is not logged, stored again, or returned.
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { HttpError, header } from './http.js';
 import { select, selectOne, insert, update, patchWhere, count, eq } from './supabase.js';
 import { isSafeId, cleanEmail } from './validate.js';
 import { hashPin, verifyPin, isPin, isWrongLengthPin, isLegacyPin, isVerifiablePin, isChosenPin, chosenPinMessage, enterPinMessage, pinNotAcceptedMessage, legacyPinMessage, QUIK1_PIN_LENGTH } from './pin.js';
-import { idHmac, phoneHmac, normaliseSaId, normaliseCell, hmacKey } from './sa-id.js';
+import { idHmac, phoneHmac, normaliseSaId, normaliseCell, hmacKey, fileBorrowerIdKey } from './sa-id.js';
 import { borrowerBook, requireBorrower } from './borrower-book.js';
 import { staffIdentity, bearerToken } from './auth.js';
 import { borrowerPinLive } from './quik1-flags.js';
@@ -126,6 +127,13 @@ function inviteLink(req, code) {
   const proto = rawProto === 'http' ? 'http' : 'https';
   const origin = host ? `${proto}://${host}` : '';
   return `${origin}/quik1/#invite=${code}`;
+}
+
+// A link that tells a phone which Quik1 account it is signing in to. It carries no
+// secret: the PIN is still needed, and a new phone is only trusted inside the
+// 24-hour window staff open by setting a PIN or resetting the phone.
+function accountLink(req, accountRef) {
+  return inviteLink(req, 'x').replace(/#invite=x$/, '#account=' + accountRef);
 }
 
 function requireSessionSecret() {
@@ -777,6 +785,7 @@ export async function redeemInvite(req, body, res) {
     borrower = { id, client_id: row.client_id };
   }
   await revokeDevices(borrower.id, nowIso);
+  await fileBorrowerIdKey(borrower.id, row.client_id);
   const device = await trustDevice(borrower.id);
   const { minted, accountRef } = await openSession(borrower);
   return { accountRef, cookies: authCookies(minted, accountRef, req, device.token) };
@@ -1159,7 +1168,8 @@ export async function setLoginPin(req, res, body) {
     } catch (err) {
       if (!missingTable(err)) throw err;
     }
-    return { ok: true, pinStatus: 'Active' };
+    const idSignIn = await fileBorrowerIdKey(borrower.id, client.id);
+    return { ok: true, pinStatus: 'Active', link: accountLink(req, borrower.id), linkUntil: deviceUntil, idSignIn };
   } catch (err) {
     if (err instanceof HttpError && err.status !== 502) throw err;
     if (schemaMissing(err)) throw migrationPending();
@@ -1330,13 +1340,14 @@ export async function resetBorrowerDevices(req, clientId) {
   });
   const address = borrower ? await clientEmail(client.id) : '';
   const emailLive = !!(borrower && canEmailNewDevice(req, address));
+  const linkUntil = borrower && !emailLive ? new Date(Date.now() + 24 * 3600 * 1000).toISOString() : null;
   if (borrower) {
     await revokeDevices(borrower.id, nowIso);
     await revokePasskeys(borrower.id, nowIso);
     await invalidateChallenges(borrower.id, nowIso);
     await revokeSessions(borrower.id, nowIso);
     await clearTempPinState(borrower.id, nowIso, {
-      device_reset_until: emailLive ? null : new Date(Date.now() + 24 * 3600 * 1000).toISOString()
+      device_reset_until: linkUntil
     });
   }
   const who = staffIdentity(req);
@@ -1358,7 +1369,9 @@ export async function resetBorrowerDevices(req, clientId) {
   } catch (err) {
     if (!missingTable(err)) throw err;
   }
-  return { ok: true, cleared: !!borrower };
+  return borrower
+    ? { ok: true, cleared: true, link: accountLink(req, borrower.id), linkUntil, idSignIn: await fileBorrowerIdKey(borrower.id, client.id) }
+    : { ok: true, cleared: false };
 }
 
 export async function logoutBorrower(req) {

@@ -62,6 +62,13 @@ export function idSignInLive() {
   return flagOn(process.env.QUIK1_ID_SIGNIN);
 }
 
+// ID number + PIN on a phone that is not linked yet. The ID number only says which
+// account. The PIN, the attempt limits and the trusted-phone rule still decide.
+// On unless QUIK1_ID_PIN is exactly "0". ID + cellphone (SMS) stays behind QUIK1_ID_SIGNIN.
+export function idPinSignInLive() {
+  return String(process.env.QUIK1_ID_PIN == null ? '' : process.env.QUIK1_ID_PIN).trim() !== '0';
+}
+
 // Face ID / passkey unlock uses the same switch as the PIN. No separate flag.
 export function borrowerBiometricLive(req) {
   return borrowerPinLive(req);

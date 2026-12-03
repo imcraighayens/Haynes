@@ -26,7 +26,7 @@ import {
 import { availabilityFromLoans } from './_lib/quik1-book.js';
 import { storeBorrowerId } from './_lib/sa-id.js';
 import { requireStaff } from './_lib/auth.js';
-import { previewViewAsAllowed, idSignInLive } from './_lib/quik1-flags.js';
+import { previewViewAsAllowed, idSignInLive, idPinSignInLive } from './_lib/quik1-flags.js';
 
 const ENV = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'];
 const DOC_BODY_CAP = 2 * 1024 * 1024;
@@ -426,8 +426,9 @@ export default wrap('quik1', async (req, res) => {
     if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
     if (id === 'email' && !rest.length) return postSignInEmail(req, res);
     if (id === 'id' && !rest.length) {
-      // ID-number sign-in is switched off unless the flag is on. Same answer as an unknown route.
-      if (!idSignInLive()) throw new HttpError(404, 'Not found');
+      // ID number + PIN is on unless switched off. ID + cellphone needs its own flag; the
+      // body decides which one this is. With both off it is the same answer as an unknown route.
+      if (!idSignInLive() && !idPinSignInLive()) throw new HttpError(404, 'Not found');
       return postSignInId(req, res);
     }
     if (id === 'sms' && !rest.length) return postSignInSms(req, res);

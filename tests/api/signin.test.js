@@ -58,6 +58,8 @@ const seed = {
   q1_devices: [],
   q1_otp_challenges: [],
   q1_auth_attempts: [],
+  q1_temp_pin_sets: [],
+  q1_webauthn_credentials: [],
   audit_log: []
 };
 
@@ -182,16 +184,29 @@ describe('borrower sign-in methods', { concurrency: false }, () => {
     assert.equal(sent[0].text.includes(SA_ID), false);
   });
 
-  test('ID-number sign-in is off unless its flag is on', async () => {
+  test('ID number + PIN stays on without the ID flag, ID + cellphone does not, and QUIK1_ID_PIN=0 turns it off', async () => {
+    await pinAccount();
     delete process.env.QUIK1_ID_SIGNIN;
     try {
       const before = fake.db.q1_sessions.length;
-      const off = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, phone: PHONE } });
-      assert.equal(off.statusCode, 404);
-      const pin = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, pin: PIN_OK } });
-      assert.equal(pin.statusCode, 404);
+      const phone = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, phone: PHONE } });
+      assert.equal(phone.statusCode, 404);
+      const both = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, phone: PHONE, pin: PIN_OK } });
+      assert.equal(both.statusCode, 404);
       assert.equal(fake.db.q1_sessions.length, before);
+      const pin = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, pin: PIN_OK } });
+      assert.notEqual(pin.statusCode, 404, pin.body);
+      assert.notEqual(pin.statusCode, 401, pin.body);
+      const wrong = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, pin: '1357' } });
+      assert.equal(wrong.statusCode, 401, wrong.body);
+      process.env.QUIK1_ID_PIN = '0';
+      const off = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, pin: PIN_OK } });
+      assert.equal(off.statusCode, 404);
+      process.env.QUIK1_ID_SIGNIN = '1';
+      const flagged = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, pin: '1357' } });
+      assert.equal(flagged.statusCode, 401, flagged.body);
     } finally {
+      delete process.env.QUIK1_ID_PIN;
       process.env.QUIK1_ID_SIGNIN = '1';
     }
   });
@@ -1047,6 +1062,87 @@ describe('borrower sign-in methods', { concurrency: false }, () => {
     assert.equal(other.json().error, pinNotAcceptedMessage());
     assert.equal(fake.db.q1_borrowers[0].failed_attempts || 0, 0);
     assert.equal(fake.db.q1_borrowers[0].locked_at, null);
+  });
+
+  test('one ID number gets 20 PIN tries a day, whatever phone they come from', async () => {
+    await pinAccount();
+    const otherId = '8001015000086';
+    const hoursAgo = (h) => new Date(Date.now() - h * 3600 * 1000).toISOString();
+    for (let i = 0; i < 20; i++) {
+      fake.db.q1_auth_attempts.push({ id: 'qa_day_' + i, borrower_id: null, kind: 'id_phone', subject_hash: idHmac(SA_ID), ip_hash: 'x' + i, created_at: hoursAgo(2 + (i % 20)) });
+    }
+    resetVerifyCalls();
+    const blocked = await call(quik1, { method: 'POST', path: ['signin', 'id'], headers: { 'x-forwarded-for': '198.51.100.90' }, body: { idNumber: SA_ID, pin: PIN_OK } });
+    assert.equal(blocked.statusCode, 429, blocked.body);
+    assert.equal(blocked.headers['retry-after'], '3600');
+    assert.equal(verifyCallCount(), 0);
+    assert.equal(cookieHeader(blocked).includes('q1_session='), false);
+    const other = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: otherId, pin: PIN_OK } });
+    assert.equal(other.statusCode, 401, other.body);
+    fake.db.q1_auth_attempts.filter(r => r.subject_hash === idHmac(SA_ID)).slice(0, 3).forEach(r => { r.created_at = hoursAgo(25); });
+    const again = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, pin: PIN_OK } });
+    assert.notEqual(again.statusCode, 429, again.body);
+    assert.notEqual(again.statusCode, 401, again.body);
+    assert.equal(fake.db.q1_borrowers[0].failed_attempts || 0, 0);
+  });
+
+  test('setting a PIN files the ID lookup on the Quik1 account and leaves the client row alone', async () => {
+    setEmailSender(null);
+    delete process.env.QUIK1_EMAIL_FROM;
+    delete process.env.QUIK1_EMAIL_API_URL;
+    delete process.env.QUIK1_EMAIL_API_KEY;
+    fake.db.clients[0].id_number = SA_ID;
+    fake.db.clients[0].id_hmac = null;
+    const clientBefore = JSON.stringify(fake.db.clients[0]);
+    const miss = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, pin: PIN_OK } });
+    assert.equal(miss.statusCode, 401, miss.body);
+    const set = await call(ledger, {
+      method: 'POST', path: ['quik1-temp-pin'], headers: { authorization: 'Bearer ' + STAFF },
+      body: { clientId: CLIENT_A, pin: PIN_OK, pinConfirm: PIN_OK }
+    });
+    assert.equal(set.statusCode, 200, set.body);
+    assert.equal(set.json().idSignIn, true);
+    assert.equal(set.body.includes(SA_ID), false);
+    assert.equal(fake.db.q1_borrowers.length, 1);
+    assert.equal(fake.db.q1_borrowers[0].id_hmac, idHmac(SA_ID));
+    assert.equal(JSON.stringify(fake.db.q1_borrowers).includes(SA_ID), false);
+    assert.equal(JSON.stringify(fake.db.clients[0]), clientBefore);
+    fake.db.q1_auth_attempts.length = 0;
+    const wrong = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, pin: '1357' } });
+    assert.equal(wrong.statusCode, 401, wrong.body);
+    assert.equal(fake.db.q1_borrowers[0].device_reset_until != null, true);
+    const newPhone = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, pin: PIN_OK } });
+    assert.equal(newPhone.statusCode, 200, newPhone.body);
+    assert.equal(newPhone.json().accountRef, fake.db.q1_borrowers[0].id);
+    assert.match(cookieHeader(newPhone), /q1_session=/);
+    assert.equal(newPhone.body.includes(SA_ID), false);
+    assert.equal(fake.db.q1_borrowers[0].device_reset_until, null);
+    const second = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, pin: PIN_OK } });
+    assert.equal(second.json().accountRef, undefined);
+    assert.equal(second.json().deviceNotLinked, true);
+    assert.equal(JSON.stringify(fake.db.clients[0]), clientBefore);
+  });
+
+  test('a client with no ID number on file gets no ID sign-in, and the link still works', async () => {
+    setEmailSender(null);
+    delete process.env.QUIK1_EMAIL_FROM;
+    delete process.env.QUIK1_EMAIL_API_URL;
+    delete process.env.QUIK1_EMAIL_API_KEY;
+    fake.db.clients[0].id_number = '';
+    fake.db.clients[0].id_hmac = null;
+    const set = await call(ledger, {
+      method: 'POST', path: ['quik1-temp-pin'], headers: { authorization: 'Bearer ' + STAFF },
+      body: { clientId: CLIENT_A, pin: PIN_OK, pinConfirm: PIN_OK }
+    });
+    assert.equal(set.statusCode, 200, set.body);
+    assert.equal(set.json().idSignIn, false);
+    assert.equal(fake.db.q1_borrowers[0].id_hmac == null, true);
+    const byId = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, pin: PIN_OK } });
+    assert.equal(byId.statusCode, 401, byId.body);
+    assert.match(set.json().link, /#account=qb_[0-9a-f]{32}$/);
+    const byLink = await call(quik1, { method: 'POST', path: ['login'], body: { accountRef: fake.db.q1_borrowers[0].id, pin: PIN_OK } });
+    assert.equal(byLink.statusCode, 200, byLink.body);
+    assert.equal(byLink.json().accountRef, fake.db.q1_borrowers[0].id);
   });
 
   test('ID PIN rows use id_phone and do not change the ID-and-phone limits', async () => {

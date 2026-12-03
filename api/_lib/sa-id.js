@@ -5,7 +5,7 @@
 // is not returned to the client.
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'node:crypto';
 import { HttpError } from './http.js';
-import { selectOne, update, eq } from './supabase.js';
+import { selectOne, update, patchWhere, eq } from './supabase.js';
 
 function keyFrom(name) {
   const raw = String(process.env[name] || '').trim();
@@ -164,6 +164,26 @@ export async function stampClientIdentity(clientId, raw) {
     const msg = String((err && err.message) || '');
     if (code === '42703' || code === '42P01' || /42703|42P01|PGRST204|PGRST205/.test(msg)) return;
     throw err;
+  }
+}
+
+// Files the keyed lookup of a client's ID number on their Quik1 account, so they can
+// sign in with ID number + PIN. Runs when staff give access, set a PIN or reset a phone.
+// It reads the Ledger client row and writes only q1_borrowers. The ID number itself is
+// not copied, logged or returned. True when ID sign-in can find this account. It never
+// fails the staff action it is part of.
+export async function fileBorrowerIdKey(borrowerId, clientId) {
+  try {
+    if (!borrowerId || !clientId || !hmacKey()) return false;
+    const client = await selectOne('clients', { select: 'id,id_number,id_hmac', id: eq(clientId) });
+    if (!client) return false;
+    const mac = idHmac(client.id_number);
+    if (!mac) return false;
+    if (client.id_hmac === mac) return true;
+    const wrote = await patchWhere('q1_borrowers', { id: eq(borrowerId) }, { id_hmac: mac });
+    return wrote.length > 0;
+  } catch {
+    return false;
   }
 }
 
