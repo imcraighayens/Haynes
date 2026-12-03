@@ -112,8 +112,14 @@ test('Safari hint is one-time, login-only, and hidden when already standalone', 
 });
 
 test('service worker caches the shell and never the video or /api', () => {
-  assert.match(sw, /const CACHE = 'quik1-shell-v2'/);
-  assert.doesNotMatch(sw, /quik1-shell-v1/);
+  assert.match(sw, /const CACHE = 'quik1-shell-v3'/);
+  assert.doesNotMatch(sw, /const CACHE = 'quik1-shell-v[12]'/);
+  // Code is fetched fresh, so a phone never runs an old PIN length against a newer server.
+  assert.match(sw, /function isCode\(url\) \{\s*return \/\\\.\(js\|mjs\|css\|webmanifest\)\$\/i\.test\(url\.pathname\);/);
+  assert.match(sw, /if \(isCode\(url\)\) \{\s*try \{\s*const fresh = await fetch\(req, \{ cache: 'no-cache' \}\);/);
+  assert.ok(sw.indexOf('if (isCode(url))') < sw.indexOf('const hit = await cache.match(req);'), 'code is checked on the network before the saved copy');
+  assert.match(quik, /addEventListener\('controllerchange'/);
+  assert.match(quik, /\.then\(function \(reg\) \{ return reg && reg\.update \? reg\.update\(\) : null; \}\)/);
   assert.match(sw, /function isApi/);
   assert.match(sw, /function isSplashVideo/);
   assert.match(sw, /pathname === '\/api' \|\| url\.pathname\.startsWith\('\/api\/'\)/);

@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Quik1">
 <link rel="apple-touch-icon" href="/quik1/apple-touch-icon.png">
-<script type="module" src="/shared/pin-length.js"></script>
+<script type="module" src="/shared/pin-length.js?v=4"></script>
 <script>
 /* Installed iOS app: mark the document before first paint so the phone
    frame never letterboxes a Home Screen launch. */
@@ -2936,7 +2936,18 @@ input,button,textarea{font-family:inherit}
       var atRoot = path === '/' || path === '/index.html';
       var inQuik = atRoot || path === '/quik1' || path.indexOf('/quik1/') === 0;
       if (!inQuik) return;
-      navigator.serviceWorker.register(atRoot ? '/sw.js' : '/quik1/sw.js', { scope: atRoot ? '/' : '/quik1/' }).catch(function () {});
+      // When a newer worker takes over a page an older one was serving, the scripts already
+      // on the page may be old copies. Load once more, unless the client is already signed in.
+      var hadWorker = !!navigator.serviceWorker.controller, reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadWorker || reloaded) return;
+        if (document.querySelector('.q-dock:not(.q-auth-dock)')) return;
+        reloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register(atRoot ? '/sw.js' : '/quik1/sw.js', { scope: atRoot ? '/' : '/quik1/' })
+        .then(function (reg) { return reg && reg.update ? reg.update() : null; })
+        .catch(function () {});
     });
   }
 })();
