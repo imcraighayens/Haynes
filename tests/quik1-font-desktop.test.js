@@ -31,3 +31,10 @@ test('on shorter screens the action row sits above the dock and the banner moves
   assert.match(quik, /<div class="q-promo" style="position:relative;flex:0 0 auto;width:100%;aspect-ratio:684\/228/);
   assert.match(quik, /<div class="q-row2" style="flex:0 0 auto;display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:10px">\s*<sc-for list="\{\{ homeActions2 \}\}"/);
 });
+
+test('polish: readable secondary text, press feedback, focus ring, reduced motion', () => {
+  assert.equal(/(^|[;"' ])color:rgba\((255,255,255|var\(--q-fg\)),\s?\.(38|4|42|45|5|55)\)/m.test(quik), false);
+  assert.match(quik, /\.q-frame :focus-visible\{outline:2px solid #FDD10D;/);
+  assert.match(quik, /@media \(prefers-reduced-motion: reduce\)\{/);
+  assert.match(quik, /<span class="q-greet" /);
+});

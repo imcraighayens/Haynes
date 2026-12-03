@@ -678,6 +678,14 @@ a{color:#0B0620}a:hover{color:#0B0620}
 @keyframes q-draw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
 @keyframes q-bubble{0%{opacity:0;transform:translateY(10px) scale(.85)}100%{opacity:1;transform:none}}
 .q-bank-pop>*{flex-shrink:0}
+/* Polish: calm, consistent motion and feedback across every screen. */
+@media (max-width:360px){ .q-greet>span:first-child{font-size:14px!important} .q-greet>span:last-child{font-size:12px!important} }
+.q-frame button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.q-frame button:not([style*="transform"]):not(:disabled):active{transform:scale(.97);transition:transform .12s cubic-bezier(.33,1,.68,1)}
+.q-frame :focus-visible{outline:2px solid #FDD10D;outline-offset:2px;border-radius:inherit}
+@media (prefers-reduced-motion: reduce){
+  .q-frame *,.q-frame *::before,.q-frame *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
 /* Shorter phone screens: keep Repay / Banking / Statement / Share above the dock; the banner moves under them. */
 @media (max-height:780px){ .q-promo{order:1} }
 @keyframes q-rise{0%{transform:translateY(14px);opacity:0}30%{transform:translateY(0);opacity:1}70%{transform:translateY(0);opacity:1}100%{transform:translateY(-14px);opacity:0}}
@@ -726,7 +734,7 @@ input,button,textarea{font-family:inherit}
         </sc-for>
       </div>
 
-      <button sc-camel-on-click="{{ onLogout }}" style="text-align:left;padding:6px 0 0;border:0;background:transparent;cursor:pointer;font-size:14px;font-weight:500;color:rgba(255,255,255,.55)">Log out</button>
+      <button sc-camel-on-click="{{ onLogout }}" style="text-align:left;padding:6px 0 0;border:0;background:transparent;cursor:pointer;font-size:14px;font-weight:500;color:rgba(255,255,255,.6)">Log out</button>
     </div>
   </sc-if>
 
@@ -815,7 +823,7 @@ input,button,textarea{font-family:inherit}
               <img src="assets/quik1-yellow.png" alt="Quik1" style="width:64px;height:auto;display:block">
             </div>
             <span style="font-size:17px;letter-spacing:.16em;color:rgba(255,255,255,.85)">•••• •••• •••• 2026</span>
-            <span style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.55)">Quik1 Card · tap to pay</span>
+            <span style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.6)">Quik1 Card · tap to pay</span>
           </div>
           <div style="display:flex;flex-direction:column;gap:4px">
             <span style="font-size:22px;font-weight:600;letter-spacing:-.03em">Banking with us is coming soon</span>
@@ -829,13 +837,13 @@ input,button,textarea{font-family:inherit}
                 </span>
                 <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
                   <span style="font-size:14px;font-weight:600">{{ b.title }}</span>
-                  <span style="font-size:12px;line-height:1.35;color:rgba(var(--q-fg),.55)">{{ b.sub }}</span>
+                  <span style="font-size:12px;line-height:1.35;color:rgba(var(--q-fg),.6)">{{ b.sub }}</span>
                 </span>
               </div>
             </sc-for>
           </div>
           <button sc-camel-on-click="{{ onBankWaitlist }}" style="width:100%;height:52px;border-radius:999px;border:0;background:{{ bankBtnBg }};cursor:pointer;font-size:15px;font-weight:700;color:{{ bankBtnInk }};transition:background .3s">{{ bankBtnLabel }}</button>
-          <span style="font-size:11px;line-height:1.5;text-align:center;color:rgba(var(--q-fg),.42)">Banking and card services will be provided in partnership with a licensed South African bank. Not yet available.</span>
+          <span style="font-size:11px;line-height:1.5;text-align:center;color:rgba(var(--q-fg),.6)">Banking and card services will be provided in partnership with a licensed South African bank. Not yet available.</span>
         </div>
       </div>
     </sc-if>
@@ -886,7 +894,7 @@ input,button,textarea{font-family:inherit}
         <div sc-camel-on-click="{{ stopClick }}" style="width:100%;max-height:92%;overflow-y:auto;background:linear-gradient(180deg,#0B0A0F 0%,#000000 100%);border:1px solid rgba(255,255,255,.14);border-radius:28px 28px 0 0;padding:22px 22px calc(44px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;animation:{{ modalCardAnim }}">
           <div style="display:flex;align-items:flex-start;gap:12px">
             <div style="flex:1;min-width:0">
-              <p style="margin:0;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.5)">Outstanding loan</p>
+              <p style="margin:0;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.6)">Outstanding loan</p>
               <p style="margin:6px 0 0;font-size:36px;font-weight:700;letter-spacing:-.035em;line-height:1;color:#FFFFFF">{{ balanceLabel }}</p>
               <p style="margin:7px 0 0;font-size:13.5px;color:rgba(255,255,255,.6)">{{ loanSheetRef }}</p>
             </div>
@@ -907,7 +915,7 @@ input,button,textarea{font-family:inherit}
           </div>
 
           <div>
-            <p style="margin:0 0 8px;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.5)">Collection dates</p>
+            <p style="margin:0 0 8px;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.6)">Collection dates</p>
             <div style="display:flex;flex-direction:column;gap:2px">
               <sc-for list="{{ schedule }}" as="d" hint-placeholder-count="3">
                 <div style="display:flex;align-items:center;gap:14px;margin:0 -8px;padding:11px 14px;border-radius:18px;border:1px solid rgba(255,255,255,.10);background:{{ d.bg }};font-size:19px;font-weight:500;letter-spacing:-.03em;color:#FFFFFF">
@@ -1013,22 +1021,22 @@ input,button,textarea{font-family:inherit}
               </span>
             </button>
             <sc-if value="{{ hasLoanCards }}">
-              <p style="margin:18px 0 0;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(var(--q-fg),.5)">Your loans</p>
+              <p style="margin:18px 0 0;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">Your loans</p>
               <div style="margin-top:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
                 <sc-for list="{{ loanCards }}" as="c" hint-placeholder-count="2">
                   <button sc-camel-on-click="{{ c.onOpen }}" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border-radius:18px;border:1px solid rgba(var(--q-fg),.12);background:var(--q-card);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 2px 4px rgba(0,0,0,.12),0 12px 24px -10px rgba(0,0,0,.45);cursor:pointer;text-align:left;font-family:inherit;transition:transform .2s cubic-bezier(.33,1,.68,1)" style-active="transform:scale(.97)">
                     <span style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px">
-                      <span style="font-size:12px;color:rgba(var(--q-fg),.55)">{{ c.kind }}</span>
+                      <span style="font-size:12px;color:rgba(var(--q-fg),.6)">{{ c.kind }}</span>
                       <span style="width:6px;height:6px;border-radius:50%;background:#FDD10D"></span>
                     </span>
                     <span style="font-size:18px;font-weight:600;letter-spacing:-.02em;color:var(--q-ink)">{{ c.amount }}</span>
-                    <span style="font-size:12px;color:rgba(var(--q-fg),.55)">{{ c.meta }}</span>
+                    <span style="font-size:12px;color:rgba(var(--q-fg),.6)">{{ c.meta }}</span>
                   </button>
                 </sc-for>
               </div>
             </sc-if>
             <div style="margin-top:22px;padding:4px 0 0">
-              <p style="margin:0;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(var(--q-fg),.5)">Outstanding balance</p>
+              <p style="margin:0;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">Outstanding balance</p>
               <p style="margin:8px 0 0;font-size:36px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--q-ink)">{{ balanceLabel }}</p>
               <div style="margin-top:18px;height:6px;border-radius:999px;background:rgba(var(--q-fg),.16);overflow:hidden">
                 <div style="height:100%;border-radius:999px;background:#FDD10D;width:{{ paidPct }}%;transition:width .8s cubic-bezier(.33,1,.68,1)"></div>
@@ -1038,9 +1046,9 @@ input,button,textarea{font-family:inherit}
             <div style="margin-top:14px;padding:14px 0 0;border-top:1px solid rgba(var(--q-fg),.10);display:flex;align-items:center;gap:12px">
               <span style="flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:{{ loanStatusDot }};box-shadow:0 0 0 4px {{ loanStatusHalo }};animation:{{ loanStatusPulse }}"></span>
               <span style="flex:1;min-width:0">
-                <span style="display:block;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(var(--q-fg),.5)">Loan status</span>
+                <span style="display:block;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">Loan status</span>
                 <span style="display:block;margin-top:3px;font-size:17px;font-weight:500;letter-spacing:-.02em;color:var(--q-ink)">{{ loanStatusLabel }}</span>
-                <span style="display:block;margin-top:3px;font-size:12.5px;color:rgba(var(--q-fg),.55)">{{ loanStatusNote }}</span>
+                <span style="display:block;margin-top:3px;font-size:12.5px;color:rgba(var(--q-fg),.6)">{{ loanStatusNote }}</span>
               </span>
             </div>
           </div>
@@ -1050,7 +1058,7 @@ input,button,textarea{font-family:inherit}
               <div role="dialog" aria-label="Loan details" style="position:relative;width:100%;max-height:80%;overflow-y:auto;padding:20px 18px 18px;border-radius:26px;border:1px solid rgba(255,255,255,.12);background:#14161C;box-shadow:0 24px 48px -12px rgba(0,0,0,.7);color:#FFFFFF">
                 <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
                   <div style="display:flex;flex-direction:column;gap:4px">
-                    <span style="font-size:12px;color:rgba(255,255,255,.55)">{{ lpHead }}</span>
+                    <span style="font-size:12px;color:rgba(255,255,255,.6)">{{ lpHead }}</span>
                     <span style="font-size:32px;font-weight:700;letter-spacing:-.04em;line-height:1">{{ lpAmount }}</span>
                   </div>
                   <button sc-camel-on-click="{{ onCloseLoanPick }}" aria-label="Close" style="flex:0 0 auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08)">
@@ -1060,7 +1068,7 @@ input,button,textarea{font-family:inherit}
                 <div style="margin-top:18px;display:flex;flex-direction:column">
                   <sc-for list="{{ lpRows }}" as="r" hint-placeholder-count="6">
                     <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,.08)">
-                      <span style="font-size:13px;color:rgba(255,255,255,.55)">{{ r.label }}</span>
+                      <span style="font-size:13px;color:rgba(255,255,255,.6)">{{ r.label }}</span>
                       <span style="font-size:15px;font-weight:600;letter-spacing:-.01em;text-align:right">{{ r.value }}</span>
                     </div>
                   </sc-for>
@@ -1077,7 +1085,7 @@ input,button,textarea{font-family:inherit}
               <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">My Agreement</p>
             </div>
           <div style="flex:1;min-height:0;overflow-y:auto;padding:4px 22px 128px">
-            <p style="margin:6px 0 0;font-size:14px;line-height:1.5;color:rgba(var(--q-fg),.55)">Every loan you have taken, with its contract and paid-up letter.</p>
+            <p style="margin:6px 0 0;font-size:14px;line-height:1.5;color:rgba(var(--q-fg),.6)">Every loan you have taken, with its contract and paid-up letter.</p>
             <div style="margin-top:18px;display:flex;flex-direction:column;gap:10px">
               <sc-for list="{{ billLoans }}" as="b" hint-placeholder-count="2">
                 <div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid rgba(var(--q-fg),.10)">
@@ -1089,7 +1097,7 @@ input,button,textarea{font-family:inherit}
             <sc-if value="{{ noBills }}">
               <div style="margin-top:18px;padding:14px 0 0;border-top:1px solid rgba(var(--q-fg),.10);text-align:center">
                 <p style="margin:0;font-size:15px;color:rgba(var(--q-fg),.72)">No loans yet</p>
-                <p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:rgba(var(--q-fg),.5)">Your first loan and its contract appear here.</p>
+                <p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:rgba(var(--q-fg),.6)">Your first loan and its contract appear here.</p>
               </div>
             </sc-if>
           </div>
@@ -1128,7 +1136,7 @@ input,button,textarea{font-family:inherit}
             </div>
 
             <div style="flex:0 0 auto;border-radius:24px;background:var(--q-surface);border:1px solid rgba(var(--q-fg),.06);box-shadow:0 14px 30px -12px rgba(0,0,0,.6),inset 0 1px 0 rgba(var(--q-fg),.05);padding:6px 16px">
-              <p style="margin:12px 0 4px;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:rgba(var(--q-fg),.5)">Your accounts</p>
+              <p style="margin:12px 0 4px;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">Your accounts</p>
               <sc-for list="{{ acList }}" as="a" hint-placeholder-count="2">
                 <div style="display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid rgba(var(--q-fg),.07)">
                   <span style="flex:0 0 auto;width:40px;height:40px;border-radius:50%;background:rgba(253,209,13,.14);display:grid;place-items:center">
@@ -1136,7 +1144,7 @@ input,button,textarea{font-family:inherit}
                   </span>
                   <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
                     <span style="font-size:15px;font-weight:500;color:var(--q-ink)">{{ a.name }}</span>
-                    <span style="font-size:12px;color:rgba(var(--q-fg),.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ a.meta }}</span>
+                    <span style="font-size:12px;color:rgba(var(--q-fg),.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ a.meta }}</span>
                   </span>
                   <span style="flex:0 0 auto;height:24px;padding:0 10px;border-radius:999px;background:{{ a.pillBg }};display:grid;place-items:center;font-size:11.5px;font-weight:600;color:{{ a.pillInk }}">{{ a.status }}</span>
                 </div>
@@ -1145,13 +1153,13 @@ input,button,textarea{font-family:inherit}
 
             <div style="flex:0 0 auto;border-radius:24px;background:var(--q-surface);border:1px solid rgba(var(--q-fg),.06);box-shadow:0 14px 30px -12px rgba(0,0,0,.6),inset 0 1px 0 rgba(var(--q-fg),.05);padding:18px 16px 16px;display:flex;flex-direction:column;gap:14px">
               <div>
-                <p style="margin:0;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:rgba(var(--q-fg),.5)">Open a new account</p>
+                <p style="margin:0;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">Open a new account</p>
                 <p style="margin:6px 0 0;font-size:13.5px;line-height:1.5;color:rgba(var(--q-fg),.6);text-wrap:pretty">Choose one and we will send your request to applications@ecoloans.co.za.</p>
               </div>
               <div style="display:flex;flex-direction:column;gap:8px">
                 <sc-for list="{{ acNewOpts }}" as="o" hint-placeholder-count="3">
                   <button sc-camel-on-click="{{ o.go }}" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;border:1px solid {{ o.bd }};background:rgba(var(--q-fg),.05);text-align:left;cursor:pointer;color:var(--q-ink)">
-                    <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:14.5px;font-weight:500">{{ o.label }}</span><span style="font-size:12px;color:rgba(var(--q-fg),.5)">{{ o.note }}</span></span>
+                    <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:14.5px;font-weight:500">{{ o.label }}</span><span style="font-size:12px;color:rgba(var(--q-fg),.6)">{{ o.note }}</span></span>
                     <span style="flex:0 0 auto;width:20px;height:20px;border-radius:50%;border:2px solid {{ o.bd }};display:grid;place-items:center"><span style="width:10px;height:10px;border-radius:50%;background:{{ o.dot }}"></span></span>
                   </button>
                 </sc-for>
@@ -1180,7 +1188,7 @@ input,button,textarea{font-family:inherit}
               </div>
               <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">
                 <sc-for list="{{ calWeekdays }}" as="w" hint-placeholder-count="7">
-                  <span style="text-align:center;padding-bottom:2px;font-size:11px;font-weight:600;letter-spacing:.06em;color:rgba(var(--q-fg),.45)">{{ w }}</span>
+                  <span style="text-align:center;padding-bottom:2px;font-size:11px;font-weight:600;letter-spacing:.06em;color:rgba(var(--q-fg),.6)">{{ w }}</span>
                 </sc-for>
                 <sc-for list="{{ calDays }}" as="d" hint-placeholder-count="35">
                   <button sc-camel-on-click="{{ d.pick }}" aria-label="{{ d.aria }}" style="position:relative;height:36px;border-radius:11px;border:{{ d.ring }};background:{{ d.bg }};display:grid;place-items:center;cursor:{{ d.cursor }};padding:0;font-size:14px;font-weight:{{ d.weight }};color:{{ d.ink }};opacity:{{ d.op }};transition:background .25s,transform .18s" style-active="transform:scale(.92)">
@@ -1189,7 +1197,7 @@ input,button,textarea{font-family:inherit}
                   </button>
                 </sc-for>
               </div>
-              <div style="display:flex;flex-wrap:wrap;gap:14px;padding:8px 4px 0;font-size:11.5px;color:rgba(var(--q-fg),.55)">
+              <div style="display:flex;flex-wrap:wrap;gap:14px;padding:8px 4px 0;font-size:11.5px;color:rgba(var(--q-fg),.6)">
                 <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:#FDD10D"></span>Debit day</span>
                 <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:rgba(253,209,13,.22)"></span>Days left</span>
                 <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;border:1.5px solid var(--q-ink)"></span>Today</span>
@@ -1202,7 +1210,7 @@ input,button,textarea{font-family:inherit}
                 <span style="font-size:13px;font-weight:600;color:var(--q-accent)">{{ calSelTag }}</span>
               </div>
               <span style="font-size:26px;font-weight:600;letter-spacing:-.04em;line-height:1;color:var(--q-ink)">{{ calSelAmount }}</span>
-              <span style="font-size:12.5px;color:rgba(var(--q-fg),.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ calSelNote }}</span>
+              <span style="font-size:12.5px;color:rgba(var(--q-fg),.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ calSelNote }}</span>
               <div style="display:flex;gap:8px;margin-top:4px">
               <sc-if value="{{ mandatePending }}">
                 <button sc-camel-on-click="{{ onSignMandate }}" style="flex:1;height:44px;border-radius:999px;border:0;background:#FDD10D;cursor:pointer;font-size:14px;font-weight:700;color:#0B0620">Approve debit</button>
@@ -1304,10 +1312,10 @@ input,button,textarea{font-family:inherit}
               <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Rewards</p>
             </div>
           <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:4px 18px 120px">
-          <p style="margin:10px 0 0;font-size:14px;line-height:1.5;color:rgba(var(--q-fg),.55)">How your account is growing. Interest you have already paid counts toward your next limit.</p>
+          <p style="margin:10px 0 0;font-size:14px;line-height:1.5;color:rgba(var(--q-fg),.6)">How your account is growing. Interest you have already paid counts toward your next limit.</p>
           <div style="margin-top:18px;padding:14px 0 0;border-top:1px solid rgba(var(--q-fg),.10);display:flex;flex-direction:column;gap:10px">
             <div style="display:flex;justify-content:space-between;align-items:baseline">
-              <span style="font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(var(--q-fg),.5)">{{ growthTitle }}</span>
+              <span style="font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">{{ growthTitle }}</span>
               <span style="font-size:13px;font-weight:500;color:var(--q-ink)">{{ growthPaid }} / {{ growthTarget }}</span>
             </div>
             <div style="height:6px;border-radius:999px;background:rgba(var(--q-fg),.16);overflow:hidden">
@@ -1318,7 +1326,7 @@ input,button,textarea{font-family:inherit}
 
           <div style="margin-top:16px;flex:0 0 auto;border-radius:24px;background:var(--q-surface);border:1px solid rgba(var(--q-fg),.06);box-shadow:0 14px 30px -12px rgba(0,0,0,.6),inset 0 1px 0 rgba(var(--q-fg),.05);padding:18px 16px 16px;display:flex;flex-direction:column;gap:14px">
             <div style="display:flex;align-items:center;gap:10px">
-              <span style="flex:1;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:rgba(var(--q-fg),.5)">Account rating</span>
+              <span style="flex:1;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">Account rating</span>
               <span style="font-size:13px;font-weight:600;color:var(--q-accent)">{{ starLabel }}</span>
             </div>
             <div style="display:flex;gap:8px">
@@ -1332,7 +1340,7 @@ input,button,textarea{font-family:inherit}
                 <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(var(--q-fg),.07)">
                   <span style="flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:{{ r.bg }};display:grid;place-items:center"><svg sc-camel-view-box="0 0 24 24" style="width:12px;height:12px;fill:none;stroke:#0B0620;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:{{ r.tick }}"><path d="m5.5 12.5 4 4 9-9.5"></path></svg></span>
                   <span style="flex:1;font-size:14px;color:var(--q-ink)">{{ r.label }}</span>
-                  <span style="font-size:12.5px;color:rgba(var(--q-fg),.5)">{{ r.meta }}</span>
+                  <span style="font-size:12.5px;color:rgba(var(--q-fg),.6)">{{ r.meta }}</span>
                 </div>
               </sc-for>
             </div>
@@ -1341,7 +1349,7 @@ input,button,textarea{font-family:inherit}
           <div style="margin-top:14px;flex:0 0 auto;border-radius:24px;background:var(--q-surface);border:1px solid rgba(var(--q-fg),.06);box-shadow:0 14px 30px -12px rgba(0,0,0,.6),inset 0 1px 0 rgba(var(--q-fg),.05);padding:18px 16px 16px;display:flex;flex-direction:column;gap:14px">
             <div style="display:flex;align-items:flex-start;gap:12px">
               <div style="flex:1;min-width:0">
-                <p style="margin:0;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:rgba(var(--q-fg),.5)">Refer a friend</p>
+                <p style="margin:0;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">Refer a friend</p>
                 <p style="margin:8px 0 0;font-size:22px;font-weight:500;letter-spacing:-.025em;color:var(--q-ink)">Get 2% off your interest</p>
                 <p style="margin:6px 0 0;font-size:13px;line-height:1.5;color:rgba(var(--q-fg),.6);text-wrap:pretty">For every friend who signs up and is approved.</p>
               </div>
@@ -1357,7 +1365,7 @@ input,button,textarea{font-family:inherit}
               <sc-for list="{{ refStats }}" as="x" hint-placeholder-count="3">
                 <div style="padding:12px;border-radius:18px;background:rgba(var(--q-fg),.04);display:flex;flex-direction:column;gap:4px">
                   <span style="font-size:20px;font-weight:500;color:var(--q-ink)">{{ x.value }}</span>
-                  <span style="font-size:11.5px;color:rgba(var(--q-fg),.5)">{{ x.label }}</span>
+                  <span style="font-size:11.5px;color:rgba(var(--q-fg),.6)">{{ x.label }}</span>
                 </div>
               </sc-for>
             </div>
@@ -1373,12 +1381,12 @@ input,button,textarea{font-family:inherit}
               <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Statements</p>
             </div>
           <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:4px 18px 120px">
-            <p style="margin:6px 0 0;font-size:14px;line-height:1.5;color:rgba(var(--q-fg),.55)">A monthly record of your account, ready to send to a bank or landlord.</p>
+            <p style="margin:6px 0 0;font-size:14px;line-height:1.5;color:rgba(var(--q-fg),.6)">A monthly record of your account, ready to send to a bank or landlord.</p>
 
             <sc-if value="{{ noStatements }}">
               <div style="margin-top:18px;padding:14px 0 0;border-top:1px solid rgba(var(--q-fg),.10);text-align:center">
                 <p style="margin:0;font-size:15px;color:rgba(var(--q-fg),.72)">No statements yet</p>
-                <p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:rgba(var(--q-fg),.5)">Your first statement is issued on the first of the month after you draw.</p>
+                <p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:rgba(var(--q-fg),.6)">Your first statement is issued on the first of the month after you draw.</p>
               </div>
             </sc-if>
             <div style="margin-top:16px;display:flex;flex-direction:column;gap:14px">
@@ -1387,7 +1395,7 @@ input,button,textarea{font-family:inherit}
                   <div style="display:flex;align-items:center;gap:12px">
                     <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
                       <span style="font-size:18px;font-weight:600;letter-spacing:-.02em;color:var(--q-ink)">{{ m.period }}</span>
-                      <span style="font-size:12.5px;color:rgba(var(--q-fg),.5)">{{ m.range }}</span>
+                      <span style="font-size:12.5px;color:rgba(var(--q-fg),.6)">{{ m.range }}</span>
                     </span>
                     <button sc-camel-on-click="{{ m.onDownload }}" aria-label="Download PDF" style="flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:0;background:rgba(var(--q-fg),.07);display:grid;place-items:center;cursor:pointer" style-hover="background:rgba(var(--q-fg),.12)">
                       <svg sc-camel-view-box="0 0 24 24" style="width:17px;height:17px;fill:none;stroke:var(--q-ink);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M12 4.4v10.2M8 10.6 12 14.6l4-4M5 19.2h14"></path></svg>
@@ -1398,7 +1406,7 @@ input,button,textarea{font-family:inherit}
                       <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid rgba(var(--q-fg),.07)">
                         <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
                           <span style="font-size:14.5px;color:var(--q-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.title }}</span>
-                          <span style="font-size:12px;color:rgba(var(--q-fg),.5)">{{ t.date }}</span>
+                          <span style="font-size:12px;color:rgba(var(--q-fg),.6)">{{ t.date }}</span>
                         </span>
                         <span style="flex:0 0 auto;font-size:14.5px;font-weight:500;white-space:nowrap;color:{{ t.ink }}">{{ t.amount }}</span>
                       </div>
@@ -1417,7 +1425,7 @@ input,button,textarea{font-family:inherit}
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;padding:0 0 14px">
                       <sc-for list="{{ m.meta }}" as="x" hint-placeholder-count="4">
                         <span style="display:flex;flex-direction:column;gap:2px;min-width:0">
-                          <span style="font-size:11.5px;color:rgba(var(--q-fg),.5)">{{ x.label }}</span>
+                          <span style="font-size:11.5px;color:rgba(var(--q-fg),.6)">{{ x.label }}</span>
                           <span style="font-size:13.5px;color:var(--q-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.value }}</span>
                         </span>
                       </sc-for>
@@ -1427,7 +1435,7 @@ input,button,textarea{font-family:inherit}
               </sc-for>
             </div>
 
-            <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:rgba(var(--q-fg),.42)">The current month runs to date. A final statement is issued on the first of next month.</p>
+            <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:rgba(var(--q-fg),.6)">The current month runs to date. A final statement is issued on the first of next month.</p>
           </div>
         </div>
       </sc-if>
@@ -1439,12 +1447,12 @@ input,button,textarea{font-family:inherit}
               <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Documents</p>
             </div>
           <div style="flex:1;min-height:0;overflow-y:auto;padding:4px 22px 128px">
-          <p style="margin:10px 0 0;font-size:14px;line-height:1.5;color:rgba(var(--q-fg),.55)">{{ documentsIntro }}</p>
+          <p style="margin:10px 0 0;font-size:14px;line-height:1.5;color:rgba(var(--q-fg),.6)">{{ documentsIntro }}</p>
           <button sc-camel-on-click="{{ onOpenStatements }}" style="margin-top:16px;width:100%;text-align:left;display:flex;align-items:center;gap:13px;padding:14px 0;border:0;border-top:1px solid rgba(var(--q-fg),.10);border-bottom:1px solid rgba(var(--q-fg),.10);background:transparent;cursor:pointer;transition:background .3s cubic-bezier(.33,1,.68,1)" style-hover="opacity:.8">
             <svg sc-camel-view-box="0 0 24 24" style="flex:0 0 auto;width:21px;height:21px;fill:none;stroke:var(--q-accent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"><path d="M6.2 4.4h11.6a1.8 1.8 0 0 1 1.8 1.8v13.4l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6-2.4-1.6-2.2 1.6V6.2a1.8 1.8 0 0 1 1.8-1.8ZM9 8.6h6M9 12.2h6"></path></svg>
             <span style="flex:1;min-width:0">
               <span style="display:block;font-size:15px;font-weight:500;color:var(--q-ink)">Statements</span>
-              <span style="display:block;margin-top:2px;font-size:12.5px;color:rgba(var(--q-fg),.55)">Monthly account records</span>
+              <span style="display:block;margin-top:2px;font-size:12.5px;color:rgba(var(--q-fg),.6)">Monthly account records</span>
             </span>
             <svg sc-camel-view-box="0 0 24 24" style="flex:0 0 auto;width:17px;height:17px;fill:none;stroke:rgba(var(--q-fg),.6);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M9.5 5.5 16 12l-6.5 6.5"></path></svg>
           </button>
@@ -1512,7 +1520,7 @@ input,button,textarea{font-family:inherit}
                   </span>
                   <button sc-camel-on-click="{{ onPickPhoto }}" style="padding:0;border:0;background:transparent;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--q-accent)">{{ photoLabel }}</button>
                   <sc-if value="{{ hasPhoto }}">
-                    <button sc-camel-on-click="{{ onRemovePhoto }}" style="padding:0;border:0;background:transparent;cursor:pointer;font-size:12.5px;color:rgba(var(--q-fg),.55)">Remove</button>
+                    <button sc-camel-on-click="{{ onRemovePhoto }}" style="padding:0;border:0;background:transparent;cursor:pointer;font-size:12.5px;color:rgba(var(--q-fg),.6)">Remove</button>
                   </sc-if>
                 </div>
               </div>
@@ -1529,7 +1537,7 @@ input,button,textarea{font-family:inherit}
               <div style="border-radius:20px;overflow:hidden;background:var(--q-card);border:1px solid rgba(var(--q-fg),.14);box-shadow:0 10px 24px -14px rgba(0,0,0,.45)">
                 <sc-for list="{{ profileFields }}" as="f" hint-placeholder-count="5">
                   <label style="display:flex;flex-direction:column;gap:3px;padding:11px 16px;border-top:1px solid {{ f.sep }};cursor:{{ f.cursor }}">
-                    <span style="font-size:11.5px;color:rgba(var(--q-fg),.5)">{{ f.label }}</span>
+                    <span style="font-size:11.5px;color:rgba(var(--q-fg),.6)">{{ f.label }}</span>
                     <span style="display:flex;align-items:center;gap:10px">
                       <input value="{{ f.value }}" sc-camel-on-change="{{ f.onChange }}" sc-camel-read-only="{{ f.readOnly }}" style="flex:1;min-width:0;height:24px;padding:0;border:0;outline:none;background:transparent;font-size:16px;font-weight:500;color:{{ f.ink }}">
                       <sc-if value="{{ f.readOnly }}">
@@ -1540,7 +1548,7 @@ input,button,textarea{font-family:inherit}
                       </sc-if>
                     </span>
                     <sc-if value="{{ f.note }}">
-                      <span style="font-size:11.5px;line-height:1.4;color:rgba(var(--q-fg),.45)">{{ f.note }}</span>
+                      <span style="font-size:11.5px;line-height:1.4;color:rgba(var(--q-fg),.6)">{{ f.note }}</span>
                     </sc-if>
                   </label>
                 </sc-for>
@@ -1556,22 +1564,22 @@ input,button,textarea{font-family:inherit}
               </div>
               <div style="border-radius:20px;overflow:hidden;background:var(--q-card);border:1px solid rgba(var(--q-fg),.14);box-shadow:0 10px 24px -14px rgba(0,0,0,.45)">
                 <label style="display:flex;flex-direction:column;gap:3px;padding:11px 16px">
-                  <span style="font-size:11.5px;color:rgba(var(--q-fg),.5)">Bank</span>
+                  <span style="font-size:11.5px;color:rgba(var(--q-fg),.6)">Bank</span>
                   <sc-raw-select value="{{ bkBank }}" sc-camel-on-change="{{ onBkBank }}" style="height:26px;padding:0;border:0;outline:none;background:transparent;font-size:16px;font-weight:500;color:var(--q-ink);font-family:inherit;cursor:pointer">
                     <sc-for list="{{ bkBanks }}" as="b" hint-placeholder-count="8"><option value="{{ b }}">{{ b }}</option></sc-for>
                   </sc-raw-select>
                 </label>
                 <label style="display:flex;flex-direction:column;gap:3px;padding:11px 16px;border-top:1px solid rgba(var(--q-fg),.07)">
-                  <span style="font-size:11.5px;color:rgba(var(--q-fg),.5)">Account holder</span>
+                  <span style="font-size:11.5px;color:rgba(var(--q-fg),.6)">Account holder</span>
                   <input value="{{ bkHolder }}" sc-camel-on-change="{{ onBkHolder }}" style="height:24px;padding:0;border:0;outline:none;background:transparent;font-size:16px;font-weight:500;color:var(--q-ink)">
                 </label>
                 <label style="display:flex;flex-direction:column;gap:3px;padding:11px 16px;border-top:1px solid rgba(var(--q-fg),.07)">
-                  <span style="font-size:11.5px;color:rgba(var(--q-fg),.5)">Account number</span>
+                  <span style="font-size:11.5px;color:rgba(var(--q-fg),.6)">Account number</span>
                   <input value="{{ bkAcc }}" sc-camel-on-change="{{ onBkAcc }}" inputmode="numeric" placeholder="e.g. 1234567890" style="height:24px;padding:0;border:0;outline:none;background:transparent;font-size:16px;font-weight:500;letter-spacing:.04em;color:var(--q-ink)">
                   <sc-if value="{{ bkAccErr }}"><span style="font-size:11.5px;font-weight:600;color:#FF5A4F">{{ bkAccErr }}</span></sc-if>
                 </label>
                 <div style="display:flex;flex-direction:column;gap:8px;padding:11px 16px;border-top:1px solid rgba(var(--q-fg),.07)">
-                  <span style="font-size:11.5px;color:rgba(var(--q-fg),.5)">Account type</span>
+                  <span style="font-size:11.5px;color:rgba(var(--q-fg),.6)">Account type</span>
                   <div style="display:flex;gap:6px">
                     <sc-for list="{{ bkTypes }}" as="t" hint-placeholder-count="3">
                       <button sc-camel-on-click="{{ t.pick }}" style="flex:1;height:36px;border-radius:999px;border:1px solid {{ t.bd }};background:{{ t.bg }};cursor:pointer;font-size:13px;font-weight:600;color:{{ t.ink }}">{{ t.label }}</button>
@@ -1580,13 +1588,13 @@ input,button,textarea{font-family:inherit}
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 16px;border-top:1px solid rgba(var(--q-fg),.07)">
                   <span style="display:flex;flex-direction:column;gap:3px">
-                    <span style="font-size:11.5px;color:rgba(var(--q-fg),.5)">Branch code</span>
+                    <span style="font-size:11.5px;color:rgba(var(--q-fg),.6)">Branch code</span>
                     <span style="font-size:15.5px;font-weight:500;color:var(--q-ink)">{{ bkBranch }}</span>
                   </span>
-                  <span style="font-size:11.5px;color:rgba(var(--q-fg),.45)">Universal code</span>
+                  <span style="font-size:11.5px;color:rgba(var(--q-fg),.6)">Universal code</span>
                 </div>
               </div>
-              <p style="margin:0 6px;font-size:11.5px;line-height:1.45;color:rgba(var(--q-fg),.5)">We pay you into, and collect from, this account. Changing it means approving a new debit order.</p>
+              <p style="margin:0 6px;font-size:11.5px;line-height:1.45;color:rgba(var(--q-fg),.6)">We pay you into, and collect from, this account. Changing it means approving a new debit order.</p>
             </div>
 
             <sc-for list="{{ settingsGroups }}" as="grp" hint-placeholder-count="4">
@@ -1601,7 +1609,7 @@ input,button,textarea{font-family:inherit}
                       <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
                         <span style="font-size:14.5px;font-weight:600;letter-spacing:-.01em;color:{{ r.ink }}">{{ r.label }}</span>
                         <sc-if value="{{ r.sub }}">
-                          <span style="font-size:12px;line-height:1.3;color:rgba(var(--q-fg),.5)">{{ r.sub }}</span>
+                          <span style="font-size:12px;line-height:1.3;color:rgba(var(--q-fg),.6)">{{ r.sub }}</span>
                         </sc-if>
                       </span>
                       <sc-if value="{{ r.isToggle }}">
@@ -1611,7 +1619,7 @@ input,button,textarea{font-family:inherit}
                       </sc-if>
                       <sc-if value="{{ r.isLink }}" hint-placeholder-val="{{ true }}">
                         <span style="flex:0 0 auto;display:flex;align-items:center;gap:6px">
-                          <sc-if value="{{ r.value }}"><span style="font-size:13px;color:rgba(var(--q-fg),.5)">{{ r.value }}</span></sc-if>
+                          <sc-if value="{{ r.value }}"><span style="font-size:13px;color:rgba(var(--q-fg),.6)">{{ r.value }}</span></sc-if>
                           <svg sc-camel-view-box="0 0 24 24" style="width:15px;height:15px;fill:none;stroke:rgba(var(--q-fg),.4);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m9.5 6 6 6-6 6"></path></svg>
                         </span>
                       </sc-if>
@@ -1626,7 +1634,7 @@ input,button,textarea{font-family:inherit}
                 <svg sc-camel-view-box="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:#FF5A4F;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M14.6 7.6V5.4a1.6 1.6 0 0 0-1.6-1.6H5.6A1.6 1.6 0 0 0 4 5.4v13.2a1.6 1.6 0 0 0 1.6 1.6H13a1.6 1.6 0 0 0 1.6-1.6v-2.2M10 12h10M16.8 8.6 20.2 12l-3.4 3.4"></path></svg>
                 Log out
               </button>
-              <span style="font-size:11.5px;color:rgba(var(--q-fg),.4)">Quik1 v5.0 · Registered credit provider</span>
+              <span style="font-size:11.5px;color:rgba(var(--q-fg),.6)">Quik1 v5.0 · Registered credit provider</span>
             </div>
           </div>
         </div>
@@ -1648,7 +1656,7 @@ input,button,textarea{font-family:inherit}
                 <span style="width:3px;height:3px;border-radius:50%;background:rgba(var(--q-fg),.3)"></span>
                 <a href="#paia" style="color:var(--q-ink);text-decoration:none" style-hover="color:var(--q-accent)">PAIA</a>
               </div>
-              <p style="margin:0;font-size:11.5px;color:rgba(var(--q-fg),.5)">© 2026 Quik1.</p>
+              <p style="margin:0;font-size:11.5px;color:rgba(var(--q-fg),.6)">© 2026 Quik1.</p>
             </div>
           </div>
           <div ref="{{ chatScrollRef }}" style="flex:1;min-height:0;overflow-y:auto;padding:0 22px;display:flex;flex-direction:column;gap:10px">
@@ -1678,7 +1686,7 @@ input,button,textarea{font-family:inherit}
               <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Status</p>
             </div>
           <div style="flex:1;min-height:0;overflow-y:auto;padding:4px 22px 128px">
-          <p style="margin:0;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(var(--q-fg),.5)">Application {{ reference }}</p>
+          <p style="margin:0;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">Application {{ reference }}</p>
           <h2 style="margin:10px 0 0;font-size:28px;font-weight:700;letter-spacing:-.035em;line-height:1.05;color:var(--q-ink)">{{ trackerHead }}<br>{{ trackerHead2 }}<span style="color:var(--q-accent)">.</span></h2>
           <div style="margin-top:18px">
             <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
@@ -1688,7 +1696,7 @@ input,button,textarea{font-family:inherit}
             <div style="margin-top:9px;height:6px;border-radius:999px;background:rgba(var(--q-fg),.14);overflow:hidden">
               <div style="height:100%;border-radius:999px;background:#FDD10D;width:{{ trackerPct }}%;transition:width .9s cubic-bezier(.33,1,.68,1)"></div>
             </div>
-            <p style="margin:9px 0 0;font-size:12.5px;line-height:1.5;color:rgba(var(--q-fg),.5)">{{ trackerNext }}</p>
+            <p style="margin:9px 0 0;font-size:12.5px;line-height:1.5;color:rgba(var(--q-fg),.6)">{{ trackerNext }}</p>
           </div>
           <div style="margin-top:18px;display:flex;flex-direction:column;gap:2px">
             <sc-for list="{{ timeline }}" as="t" hint-placeholder-count="4">
@@ -1705,7 +1713,7 @@ input,button,textarea{font-family:inherit}
                     <span style="flex:0 0 auto;padding:3px 9px;border-radius:999px;background:{{ t.whoBg }};font-size:10.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:{{ t.whoInk }}">{{ t.who }}</span>
                   </div>
                   <p style="margin:4px 0 0;font-size:13px;line-height:1.45;color:rgba(var(--q-fg),.62)">{{ t.meta }}</p>
-                  <p style="margin:5px 0 0;font-size:12.5px;line-height:1.5;color:rgba(var(--q-fg),.4)">{{ t.admin }}</p>
+                  <p style="margin:5px 0 0;font-size:12.5px;line-height:1.5;color:rgba(var(--q-fg),.6)">{{ t.admin }}</p>
                 </div>
               </div>
             </sc-for>
@@ -1735,7 +1743,7 @@ input,button,textarea{font-family:inherit}
             <svg sc-camel-view-box="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:#FFFFFF;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"><path d="M19 12H6M11.5 5.5 5 12l6.5 6.5"></path></svg>
           </button>
           <img src="ac0f47ff-543c-4cf9-878b-c92c60c53c7a.png" alt="Quik1" style="width:66px;height:auto;display:block">
-          <span style="font-size:11.5px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.5)">No signup</span>
+          <span style="font-size:11.5px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.6)">No signup</span>
         </div>
         <div>
           <h2 style="margin:0;font-size:32px;font-weight:700;letter-spacing:-.04em;line-height:1.05">Three questions<span style="color:#FDD10D">.</span></h2>
@@ -1743,7 +1751,7 @@ input,button,textarea{font-family:inherit}
         </div>
 
         <div>
-          <label style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.55)">How do you earn</label>
+          <label style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.6)">How do you earn</label>
           <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px">
             <sc-for list="{{ employmentOptions }}" as="o" hint-placeholder-count="5">
               <button sc-camel-on-click="{{ o.onClick }}" style="padding:11px 16px;border-radius:999px;border:1.5px solid {{ o.border }};background:{{ o.bg }};cursor:pointer;font-size:14px;font-weight:600;color:{{ o.fg }};transition:background .3s cubic-bezier(.33,1,.68,1),border-color .3s cubic-bezier(.33,1,.68,1)">{{ o.label }}</button>
@@ -1752,7 +1760,7 @@ input,button,textarea{font-family:inherit}
         </div>
 
         <div>
-          <label style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.55)">Monthly income after tax</label>
+          <label style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.6)">Monthly income after tax</label>
           <div style="margin-top:10px;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.16);border-radius:20px;padding:14px 20px">
             <span style="font-size:17px;font-weight:600;color:rgba(255,255,255,.6)">R</span>
             <input value="{{ estIncome }}" sc-camel-on-change="{{ onEstIncome }}" inputmode="numeric" placeholder="9 000" style="flex:1;min-width:0;background:transparent;border:0;outline:none;color:#FFFFFF;font-size:17px;font-weight:600">
@@ -1760,17 +1768,17 @@ input,button,textarea{font-family:inherit}
         </div>
 
         <div>
-          <label style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.55)">What goes out each month</label>
+          <label style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.6)">What goes out each month</label>
           <div style="margin-top:10px;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.16);border-radius:20px;padding:14px 20px">
             <span style="font-size:17px;font-weight:600;color:rgba(255,255,255,.6)">R</span>
             <input value="{{ estExpenses }}" sc-camel-on-change="{{ onEstExpenses }}" inputmode="numeric" placeholder="6 500" style="flex:1;min-width:0;background:transparent;border:0;outline:none;color:#FFFFFF;font-size:17px;font-weight:600">
           </div>
-          <p style="margin:9px 0 0;font-size:13px;color:rgba(255,255,255,.45)">Rent, transport, food, airtime, other debit orders.</p>
+          <p style="margin:9px 0 0;font-size:13px;color:rgba(255,255,255,.6)">Rent, transport, food, airtime, other debit orders.</p>
         </div>
 
         <sc-if value="{{ estShowResult }}">
           <div style="border:1px solid rgba(253,209,13,.45);background:rgba(253,209,13,.10);border-radius:26px;padding:20px;animation:q-up .44s cubic-bezier(.22,1,.36,1)">
-            <p style="margin:0;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.55)">{{ estHeadLabel }}</p>
+            <p style="margin:0;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.6)">{{ estHeadLabel }}</p>
             <p style="margin:8px 0 0;font-size:38px;font-weight:700;letter-spacing:-.04em;line-height:1;color:#FDD10D">{{ estAmount }}</p>
             <p style="margin:10px 0 0;font-size:14px;line-height:1.5;color:rgba(255,255,255,.72)">{{ estCopy }}</p>
             <sc-if value="{{ estEligible }}">
@@ -1792,7 +1800,7 @@ input,button,textarea{font-family:inherit}
             <svg sc-camel-view-box="0 0 24 24" style="width:22px;height:22px;fill:none;stroke:#0B0620;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12h13M12.5 5.5 19 12l-6.5 6.5"></path></svg>
           </span>
         </button>
-        <p style="margin:0;font-size:12px;line-height:1.5;color:rgba(255,255,255,.4)">An estimate, not an offer. A real loan needs your bank statement, proof of income and ID, which Quik1 AI checks before an assessor approves it.</p>
+        <p style="margin:0;font-size:12px;line-height:1.5;color:rgba(255,255,255,.6)">An estimate, not an offer. A real loan needs your bank statement, proof of income and ID, which Quik1 AI checks before an assessor approves it.</p>
       </div>
     </sc-if>
 
@@ -1840,7 +1848,7 @@ input,button,textarea{font-family:inherit}
             <label style="display:flex;flex-direction:column;gap:7px">
               <span style="font-size:13px;color:rgba(255,255,255,.6)">Mobile number</span>
               <span class="q-pill" style="display:flex;align-items:center;gap:12px;height:60px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid {{ liPhoneBd }}">
-                <span style="font-size:16px;color:rgba(255,255,255,.5)">+27</span>
+                <span style="font-size:16px;color:rgba(255,255,255,.6)">+27</span>
                 <span style="width:1px;height:20px;background:rgba(255,255,255,.14)"></span>
                 <input value="{{ liPhone }}" sc-camel-on-change="{{ onLiPhone }}" sc-camel-input-mode="numeric" sc-camel-max-length="9" placeholder="82 000 0000" sc-camel-auto-complete="tel" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;color:#FFFFFF;font-size:16px">
               </span>
@@ -1867,7 +1875,7 @@ input,button,textarea{font-family:inherit}
                 <svg sc-camel-view-box="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:#FDD10D;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"><path d="M7 10.5V8a5 5 0 0 1 10 0v2.5M5.8 10.5h12.4a1.6 1.6 0 0 1 1.6 1.6v6.3a1.6 1.6 0 0 1-1.6 1.6H5.8a1.6 1.6 0 0 1-1.6-1.6v-6.3a1.6 1.6 0 0 1 1.6-1.6Z"></path></svg>
               </span>
               <span>
-                <span style="display:block;font-size:13px;color:rgba(255,255,255,.55)">Saved on this phone</span>
+                <span style="display:block;font-size:13px;color:rgba(255,255,255,.6)">Saved on this phone</span>
                 <span style="display:block;font-size:17px;font-weight:500;letter-spacing:.02em">{{ maskedPhone }}</span>
               </span>
             </div>
@@ -1894,7 +1902,7 @@ input,button,textarea{font-family:inherit}
             <div style="display:flex;flex-direction:column;gap:7px">
               <label style="font-size:13px;color:rgba(255,255,255,.6)">Mobile number</label>
               <div style="display:flex;align-items:center;gap:12px;height:60px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)">
-                <span style="font-size:17px;font-weight:500;color:rgba(255,255,255,.5)">+27</span>
+                <span style="font-size:17px;font-weight:500;color:rgba(255,255,255,.6)">+27</span>
                 <span style="width:1px;height:22px;background:rgba(255,255,255,.16)"></span>
                 <input value="{{ phone }}" sc-camel-on-change="{{ onPhone }}" inputmode="numeric" placeholder="82 000 0000" style="flex:1;min-width:0;background:transparent;border:0;outline:none;color:#FFFFFF;font-size:18px;font-weight:500;letter-spacing:.01em">
               </div>
@@ -1979,7 +1987,7 @@ input,button,textarea{font-family:inherit}
               <span style="display:block;white-space:nowrap;line-height:1;letter-spacing:0">Back</span>
             </button>
             <span style="flex:1;display:flex;flex-direction:column;gap:1px">
-              <span style="font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.55)">Step {{ suStep }} of 3</span>
+              <span style="font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.6)">Step {{ suStep }} of 3</span>
               <span style="font-size:14px;font-weight:600;color:#FFFFFF">{{ suStepName }}</span>
             </span>
             <img src="9385ac18-1427-408b-b351-d86435f8c60f.png" alt="Quik1" style="width:66px;height:auto;display:block">
@@ -2005,7 +2013,7 @@ input,button,textarea{font-family:inherit}
             <label style="display:flex;flex-direction:column;gap:7px">
               <span style="font-size:13px;color:rgba(255,255,255,.6)">{{ f.label }}</span>
               <span style="display:flex;align-items:center;gap:12px;height:50px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid {{ f.border }};transition:border-color .3s">
-                <sc-if value="{{ f.prefix }}"><span style="font-size:16px;color:rgba(255,255,255,.5)">{{ f.prefix }}</span><span style="width:1px;height:20px;background:rgba(255,255,255,.14)"></span></sc-if>
+                <sc-if value="{{ f.prefix }}"><span style="font-size:16px;color:rgba(255,255,255,.6)">{{ f.prefix }}</span><span style="width:1px;height:20px;background:rgba(255,255,255,.14)"></span></sc-if>
                 <input value="{{ f.value }}" sc-camel-on-change="{{ f.onChange }}" type="{{ f.type }}" sc-camel-input-mode="{{ f.mode }}" sc-camel-max-length="{{ f.max }}" placeholder="{{ f.ph }}" sc-camel-auto-complete="off" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;color:#FFFFFF;font-size:16px;letter-spacing:{{ f.ls }}">
               </span>
               <sc-if value="{{ f.err }}"><span style="padding-left:22px;font-size:12.5px;color:#FF8A7A">{{ f.err }}</span></sc-if>
@@ -2041,7 +2049,7 @@ input,button,textarea{font-family:inherit}
                   <span style="font-size:13.5px;line-height:1.5;color:rgba(255,255,255,.8);text-wrap:pretty">{{ c.label }}</span>
                 </button>
               </sc-for>
-              <p style="margin:4px 0 0;font-size:12.5px;line-height:1.55;color:rgba(255,255,255,.5);text-wrap:pretty">Your application goes to our team at <a href="mailto:applications@ecoloans.co.za" style="color:#FDD10D">applications@ecoloans.co.za</a> for approval before you can borrow.</p>
+              <p style="margin:4px 0 0;font-size:12.5px;line-height:1.55;color:rgba(255,255,255,.6);text-wrap:pretty">Your application goes to our team at <a href="mailto:applications@ecoloans.co.za" style="color:#FDD10D">applications@ecoloans.co.za</a> for approval before you can borrow.</p>
             </div>
           </sc-if>
 
@@ -2077,12 +2085,12 @@ input,button,textarea{font-family:inherit}
               </span>
               <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
                 <span style="font-size:15px;font-weight:500;color:{{ t.ink }}">{{ t.label }}</span>
-                <span style="font-size:12.5px;color:rgba(255,255,255,.5)">{{ t.meta }}</span>
+                <span style="font-size:12.5px;color:rgba(255,255,255,.6)">{{ t.meta }}</span>
               </span>
             </div>
           </sc-for>
         </div>
-        <p style="margin:0;font-size:13px;color:rgba(255,255,255,.5)">Reference {{ suRef }} · Questions? <a href="mailto:applications@ecoloans.co.za" style="color:#FDD10D">applications@ecoloans.co.za</a></p>
+        <p style="margin:0;font-size:13px;color:rgba(255,255,255,.6)">Reference {{ suRef }} · Questions? <a href="mailto:applications@ecoloans.co.za" style="color:#FDD10D">applications@ecoloans.co.za</a></p>
         <button sc-camel-on-click="{{ onSuDone }}" style="margin-top:auto;width:100%;height:62px;border-radius:999px;border:{{ suDoneBorder }};background:{{ suDoneBg }};cursor:pointer;font-size:17px;font-weight:600;color:{{ suDoneInk }}">{{ suDoneCta }}</button>
       </div>
     </sc-if>
@@ -2094,7 +2102,7 @@ input,button,textarea{font-family:inherit}
           <span style="flex:0 0 auto;width:46px;height:46px;border-radius:50%;overflow:hidden;background:#FDD10D;box-shadow:{{ hdrFloat }},0 0 0 2px rgba(255,255,255,.12);transform:translateY(-3px);display:grid;place-items:center;font-size:14px;font-weight:700;color:#0B0620;background-image:{{ photoCss }};background-size:cover;background-position:center">
             <sc-if value="{{ noPhoto }}" hint-placeholder-val="{{ true }}">{{ avatarLetters }}</sc-if>
           </span>
-          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;margin-left:2px"><span style="font-size:16px;font-weight:500;letter-spacing:-.02em;color:{{ hdrInk }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ hdrGreeting }}</span><span style="font-size:13px;color:{{ hdrMute }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ hdrName }}</span></span>
+          <span class="q-greet" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;margin-left:2px"><span style="font-size:16px;font-weight:500;letter-spacing:-.02em;color:{{ hdrInk }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ hdrGreeting }}</span><span style="font-size:13px;color:{{ hdrMute }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ hdrName }}</span></span>
           <button sc-camel-on-click="{{ onToggleTheme }}" aria-label="{{ themeLabel }}" style="flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:1px solid {{ hdrBtnBd }};background:{{ hdrBtnBg }};box-shadow:{{ hdrFloat }};transform:translateY(-3px);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:grid;place-items:center;cursor:pointer;transition:background .3s cubic-bezier(.33,1,.68,1)">
             <svg sc-camel-view-box="0 0 24 24" style="width:19px;height:19px;fill:none;stroke:{{ hdrIconInk }};stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"><path d="{{ themeIcon }}"></path></svg>
           </button>
@@ -2169,20 +2177,20 @@ input,button,textarea{font-family:inherit}
               
 
               <div style="margin-top:12px;background:{{ fCalc }};border:1px solid {{ fCalcBd }};border-radius:24px;padding:16px 18px;color:#FFFFFF">
-                <p style="margin:0;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.5)">{{ calcLabel }}</p>
+                <p style="margin:0;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.6)">{{ calcLabel }}</p>
                 <label style="margin-top:8px;display:flex;align-items:center;gap:10px;padding:4px 14px;border-radius:18px;border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);cursor:text" style-focus-within="border-color:#FDD10D">
-                  <span style="font-size:26px;font-weight:700;color:rgba(255,255,255,.5)">R</span>
+                  <span style="font-size:26px;font-weight:700;color:rgba(255,255,255,.6)">R</span>
                   <input value="{{ amountInput }}" sc-camel-on-change="{{ onAmountInput }}" sc-camel-on-focus="{{ onAmountFocus }}" inputmode="numeric" pattern="[0-9]*" placeholder="500" aria-label="Type an amount" style="flex:1;min-width:0;border:0;outline:none;background:transparent;color:#FFFFFF;font-size:32px;font-weight:700;letter-spacing:-.04em;caret-color:#FDD10D">
                   <svg sc-camel-view-box="0 0 24 24" style="flex:0 0 auto;width:18px;height:18px;fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M4.5 19.5h4l10-10-4-4-10 10ZM13.5 6.5l4 4"></path></svg>
                 </label>
                 <input type="range" min="500" max="{{ sliderMax }}" step="100" value="{{ amount }}" sc-camel-on-change="{{ onAmount }}" aria-label="Or slide to choose" style="width:100%;margin:12px 0 4px;height:24px">
-                <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:rgba(255,255,255,.45)">
+                <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:rgba(255,255,255,.6)">
                   <span>R 500</span><span>{{ sliderMaxLabel }}</span>
                 </div>
                 <sc-if value="{{ wdOn }}">
                   <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12)">
                     <div style="display:flex;justify-content:space-between;gap:12px;font-size:14px"><span style="color:rgba(255,255,255,.6)">You owe now</span><span style="color:#FFFFFF;white-space:nowrap">{{ wdOwed }}</span></div>
-                    <div style="display:flex;justify-content:space-between;gap:12px;font-size:14px"><span style="color:rgba(255,255,255,.6)">Adds <span style="font-size:12px;color:rgba(255,255,255,.45)">(incl. fee)</span></span><span style="color:#FDD10D;white-space:nowrap">+ {{ wdAdds }}</span></div>
+                    <div style="display:flex;justify-content:space-between;gap:12px;font-size:14px"><span style="color:rgba(255,255,255,.6)">Adds <span style="font-size:12px;color:rgba(255,255,255,.6)">(incl. fee)</span></span><span style="color:#FDD10D;white-space:nowrap">+ {{ wdAdds }}</span></div>
                                         <div style="display:flex;justify-content:space-between;gap:12px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12);font-size:16px;font-weight:600"><span style="color:#FFFFFF">New balance</span><span style="color:#FFFFFF;white-space:nowrap">{{ wdNew }}</span></div>
                   </div>
                 </sc-if>
@@ -2502,7 +2510,7 @@ input,button,textarea{font-family:inherit}
         </div>
         <div style="margin-top:16px;background:#000000;color:#FFFFFF;border-radius:28px;padding:24px;display:flex;flex-direction:column;gap:16px">
           <div>
-            <p style="margin:0;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.5)">{{ offerHeadLabel }}</p>
+            <p style="margin:0;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.6)">{{ offerHeadLabel }}</p>
             <p style="margin:6px 0 0;font-size:34px;font-weight:700;letter-spacing:-.04em;line-height:1">{{ offerHeadValue }}</p>
           </div>
           <div style="height:1px;background:rgba(255,255,255,.16)"></div>
@@ -2691,7 +2699,7 @@ input,button,textarea{font-family:inherit}
         <div sc-camel-on-click="{{ onCloseAlerts }}" style="position:absolute;inset:0;z-index:33;background:rgba(11,6,32,.42);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:{{ modalScrimAnim }}">
           <div sc-camel-on-click="{{ stopClick }}" style="position:absolute;left:14px;right:14px;top:74px;border-radius:26px;background:var(--q-surface);border:1px solid rgba(var(--q-fg),.14);box-shadow:0 26px 66px rgba(0,0,0,.44);padding:18px;animation:{{ modalCardAnim }}">
             <div style="display:flex;align-items:center;gap:12px">
-              <span style="flex:1;min-width:0;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(var(--q-fg),.5)">Notifications</span>
+              <span style="flex:1;min-width:0;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">Notifications</span>
               <button sc-camel-on-click="{{ onCloseAlerts }}" aria-label="Close" style="flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid rgba(var(--q-fg),.18);background:rgba(var(--q-fg),.08);display:grid;place-items:center;cursor:pointer">
                 <svg sc-camel-view-box="0 0 24 24" style="width:13px;height:13px;fill:none;stroke:var(--q-ink);stroke-width:2.6;stroke-linecap:round"><path d="M6 6l12 12M18 6 6 18"></path></svg>
               </button>
@@ -2856,7 +2864,7 @@ input,button,textarea{font-family:inherit}
                       </span>
                       <span style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
                         <span style="font-size:24px;font-weight:700;letter-spacing:-.04em;line-height:1;color:#FFFFFF">{{ g.calDay }}</span>
-                        <span style="font-size:10px;font-weight:600;line-height:1.1;color:rgba(255,255,255,.55)">{{ g.calWeek }}</span>
+                        <span style="font-size:10px;font-weight:600;line-height:1.1;color:rgba(255,255,255,.6)">{{ g.calWeek }}</span>
                       </span>
                       <span style="flex:0 0 auto;margin:0 6px 6px;padding:2px 0;border-radius:999px;background:{{ g.calPillBg }};text-align:center;font-size:10.5px;font-weight:700;color:{{ g.calTileInk }}">{{ g.calLeft }}</span>
                     </span>
@@ -2898,13 +2906,13 @@ input,button,textarea{font-family:inherit}
         <sc-if value="{{ loginIntroStep }}">
           <div class="q-foot" style="position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));z-index:46;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;pointer-events:none">
             <div style="display:flex;align-items:center;gap:8px;font-size:10.5px;font-weight:300;pointer-events:auto">
-              <a href="#terms" style="color:rgba(255,255,255,.55);text-decoration:none" style-hover="color:#FDD10D">Terms</a>
+              <a href="#terms" style="color:rgba(255,255,255,.6);text-decoration:none" style-hover="color:#FDD10D">Terms</a>
               <span style="width:2px;height:2px;border-radius:50%;background:rgba(255,255,255,.3)"></span>
-              <a href="#privacy" style="color:rgba(255,255,255,.55);text-decoration:none" style-hover="color:#FDD10D">Privacy</a>
+              <a href="#privacy" style="color:rgba(255,255,255,.6);text-decoration:none" style-hover="color:#FDD10D">Privacy</a>
               <span style="width:2px;height:2px;border-radius:50%;background:rgba(255,255,255,.3)"></span>
-              <a href="#paia" style="color:rgba(255,255,255,.55);text-decoration:none" style-hover="color:#FDD10D">PAIA</a>
+              <a href="#paia" style="color:rgba(255,255,255,.6);text-decoration:none" style-hover="color:#FDD10D">PAIA</a>
             </div>
-            <p style="margin:0;font-size:9.5px;font-weight:300;letter-spacing:.02em;color:rgba(255,255,255,.38)">© 2026 Quik1. Registered credit provider.</p>
+            <p style="margin:0;font-size:9.5px;font-weight:300;letter-spacing:.02em;color:rgba(255,255,255,.6)">© 2026 Quik1. Registered credit provider.</p>
           </div>
         </sc-if>
         <div class="q-dock q-auth-dock" style="position:absolute;left:50%;transform:translateX(-50%);bottom:0;z-index:45;padding-bottom:calc(40px + env(safe-area-inset-bottom))">
@@ -2952,7 +2960,7 @@ input,button,textarea{font-family:inherit}
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0">
               <sc-for list="{{ manageStats }}" as="m" hint-placeholder-count="3">
                 <div style="display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:16px;background:rgba(var(--q-fg),.05)">
-                  <span style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:rgba(var(--q-fg),.5)">{{ m.label }}</span>
+                  <span style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">{{ m.label }}</span>
                   <span style="font-size:15px;font-weight:600;color:var(--q-ink);white-space:nowrap">{{ m.value }}</span>
                 </div>
               </sc-for>
@@ -2965,7 +2973,7 @@ input,button,textarea{font-family:inherit}
                   </span>
                   <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
                     <span style="font-size:15.5px;font-weight:600;color:var(--q-ink)">{{ a.label }}</span>
-                    <span style="font-size:12.5px;color:rgba(var(--q-fg),.55)">{{ a.sub }}</span>
+                    <span style="font-size:12.5px;color:rgba(var(--q-fg),.6)">{{ a.sub }}</span>
                   </span>
                   <svg sc-camel-view-box="0 0 24 24" style="flex:0 0 auto;width:15px;height:15px;fill:none;stroke:rgba(var(--q-fg),.4);stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="m9.5 6 6 6-6 6"></path></svg>
                 </button>
