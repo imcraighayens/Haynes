@@ -25,3 +25,9 @@ test('desktop shows the app for preview; only a sideways phone gets the guard', 
 test('a focused button keeps its own Enter on desktop', () => {
   assert.match(quik, /if \(e\.key === 'Enter' && a && \(a\.tagName === 'BUTTON' \|\| a\.tagName === 'A' \|\| a\.getAttribute\('role'\) === 'button'\)\) return;/);
 });
+
+test('on shorter screens the action row sits above the dock and the banner moves below it', () => {
+  assert.match(quik, /@media \(max-height:780px\)\{ \.q-promo\{order:1\} \}/);
+  assert.match(quik, /<div class="q-promo" style="position:relative;flex:0 0 auto;width:100%;aspect-ratio:684\/228/);
+  assert.match(quik, /<div class="q-row2" style="flex:0 0 auto;display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:10px">\s*<sc-for list="\{\{ homeActions2 \}\}"/);
+});

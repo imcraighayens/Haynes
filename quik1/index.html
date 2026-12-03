@@ -678,6 +678,8 @@ a{color:#0B0620}a:hover{color:#0B0620}
 @keyframes q-draw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
 @keyframes q-bubble{0%{opacity:0;transform:translateY(10px) scale(.85)}100%{opacity:1;transform:none}}
 .q-bank-pop>*{flex-shrink:0}
+/* Shorter phone screens: keep Repay / Banking / Statement / Share above the dock; the banner moves under them. */
+@media (max-height:780px){ .q-promo{order:1} }
 @keyframes q-rise{0%{transform:translateY(14px);opacity:0}30%{transform:translateY(0);opacity:1}70%{transform:translateY(0);opacity:1}100%{transform:translateY(-14px);opacity:0}}
 @keyframes q-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @keyframes q-glow{0%,100%{opacity:.85;filter:saturate(1)}50%{opacity:1;filter:saturate(1.35)}}
@@ -2598,11 +2600,11 @@ input,button,textarea{font-family:inherit}
             </sc-for>
           </div>
 
-        <div style="position:relative;flex:0 0 auto;width:100%;aspect-ratio:684/228;border-radius:24px;overflow:hidden;display:flex">
+        <div class="q-promo" style="position:relative;flex:0 0 auto;width:100%;aspect-ratio:684/228;border-radius:24px;overflow:hidden;display:flex">
           <image-slot id="quik1-dashboard-promo" shape="rounded" radius="24" fit="cover" placeholder="Drop a campaign image" src="c7cea2e4-389e-4a64-941a-4eaf5247f317.webp"></image-slot>
         </div>
 
-        <div style="flex:0 0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+        <div class="q-row2" style="flex:0 0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
             <sc-for list="{{ homeActions2 }}" as="a" hint-placeholder-count="4">
               <button sc-camel-on-click="{{ a.go }}" sc-camel-on-mouse-enter="{{ a.enter }}" sc-camel-on-mouse-leave="{{ a.leave }}" sc-camel-on-focus="{{ a.enter }}" sc-camel-on-blur="{{ a.leave }}" aria-label="{{ a.label }}" style="position:relative;grid-column:{{ a.span }};height:64px;display:flex;align-items:center;justify-content:{{ a.justify }};gap:14px;padding:0 {{ a.padX }};border-radius:22px;border:1px solid {{ a.border }};background:{{ a.bg }};box-shadow:{{ a.shadow }};cursor:pointer;color:{{ a.ink }};transition:transform .25s cubic-bezier(.33,1,.68,1),background .3s cubic-bezier(.33,1,.68,1)" style-hover="transform:translateY(-2px)" style-active="transform:scale(.96)">
                 <span style="width:40px;height:40px;border-radius:50%;background:{{ a.chip }};display:grid;place-items:center;overflow:hidden">
