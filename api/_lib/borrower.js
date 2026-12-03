@@ -1,14 +1,15 @@
 // Staff invites and borrower PIN sign-in.
 // A new device is confirmed by an email link when borrower email is live.
 // When it is not, that sign-in fails closed: no sender call, no link, no challenge.
-// ID sign-in matches a keyed HMAC already stored on the Ledger client row.
+// ID sign-in matches a keyed HMAC stored on the Ledger client row, or the copy of
+// that key the Quik1 account keeps (filed when staff give access or set a PIN).
 // The raw ID number is not logged, stored again, or returned.
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { HttpError, header } from './http.js';
 import { select, selectOne, insert, update, patchWhere, count, eq } from './supabase.js';
 import { isSafeId, cleanEmail } from './validate.js';
 import { hashPin, verifyPin, isPin, isWrongLengthPin, isLegacyPin, isVerifiablePin, isChosenPin, chosenPinMessage, enterPinMessage, pinNotAcceptedMessage, legacyPinMessage, QUIK1_PIN_LENGTH } from './pin.js';
-import { idHmac, phoneHmac, normaliseSaId, normaliseCell, hmacKey } from './sa-id.js';
+import { idHmac, phoneHmac, normaliseSaId, normaliseCell, hmacKey, fileBorrowerIdKey } from './sa-id.js';
 import { borrowerBook, requireBorrower } from './borrower-book.js';
 import { staffIdentity, bearerToken } from './auth.js';
 import { borrowerPinLive } from './quik1-flags.js';
@@ -784,6 +785,7 @@ export async function redeemInvite(req, body, res) {
     borrower = { id, client_id: row.client_id };
   }
   await revokeDevices(borrower.id, nowIso);
+  await fileBorrowerIdKey(borrower.id, row.client_id);
   const device = await trustDevice(borrower.id);
   const { minted, accountRef } = await openSession(borrower);
   return { accountRef, cookies: authCookies(minted, accountRef, req, device.token) };
@@ -1166,7 +1168,8 @@ export async function setLoginPin(req, res, body) {
     } catch (err) {
       if (!missingTable(err)) throw err;
     }
-    return { ok: true, pinStatus: 'Active', link: accountLink(req, borrower.id), linkUntil: deviceUntil };
+    const idSignIn = await fileBorrowerIdKey(borrower.id, client.id);
+    return { ok: true, pinStatus: 'Active', link: accountLink(req, borrower.id), linkUntil: deviceUntil, idSignIn };
   } catch (err) {
     if (err instanceof HttpError && err.status !== 502) throw err;
     if (schemaMissing(err)) throw migrationPending();
@@ -1367,7 +1370,7 @@ export async function resetBorrowerDevices(req, clientId) {
     if (!missingTable(err)) throw err;
   }
   return borrower
-    ? { ok: true, cleared: true, link: accountLink(req, borrower.id), linkUntil }
+    ? { ok: true, cleared: true, link: accountLink(req, borrower.id), linkUntil, idSignIn: await fileBorrowerIdKey(borrower.id, client.id) }
     : { ok: true, cleared: false };
 }
 

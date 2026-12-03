@@ -24,6 +24,14 @@ test('the login column scrolls and keeps the design spacing', () => {
   assert.match(quik, /label:'Sign up'/);
   // Access is the staff-issued link plus a chosen PIN. ID sign-in and public sign-up are off for now.
   assert.match(quik, /const Q1_ID_SIGNIN=false, Q1_SIGNUP_OPEN=false;/);
+  // A phone that is not linked signs in with ID number + PIN. The separate ID tab and ID + cellphone stay off.
+  assert.match(quik, /const Q1_ID_PIN=true;/);
+  assert.match(quik, /return \(Q1_ID_PIN\|\|Q1_ID_SIGNIN\)\?'idpin':'unlinked';/);
+  assert.match(quik, /pinPhase:this\.pinStart\(\),pinFirst:'',pinNote:''\}\); \}\}/);
+  assert.match(quik, /this\.finishBorrower\('\/signin\/id', \{idNumber:id, pin:pin\}\);/);
+  // The dock sits clear of the terms line, and the terms line is off the bottom edge.
+  assert.match(quik, /q-auth-dock" style="[^"]*padding-bottom:calc\(74px \+ env\(safe-area-inset-bottom\)\)"/);
+  assert.match(quik, /class="q-legal" style="[^"]*padding:0 0 calc\(18px \+ env\(safe-area-inset-bottom\)\);/);
   assert.match(quik, /inviteCode:code, screen:'login', loginMode:'pin', pinPhase:'choose'/);
   assert.match(quik, /\.filter\(d=>Q1_ID_SIGNIN\|\|d\.k!=='id'\)/);
   // A sign-in link from staff names the account and opens the PIN screen. It carries no PIN.
@@ -144,8 +152,8 @@ test('login controls scroll into view and click at 320x568 and 375x812', { skip,
         assert.equal(knownHead.overflow === 'auto' || knownHead.overflow === 'scroll' || knownHead.overflow === 'visible' || knownHead.overflow === 'hidden', true, knownHead.overflow);
 
         assert.equal(await page.evaluate(showPhase, { screen: 'login', pinPhase: 'idpin', loginMode: 'pin' }), true);
-        await pageWaitFor(page, () => /Use ID number/.test((document.querySelector('h1') || {}).textContent || ''), null, { timeoutMs: 8000 });
-        const newHead = await page.evaluate(place, 'Use ID number.');
+        await pageWaitFor(page, () => /ID number and PIN/.test((document.querySelector('h1') || {}).textContent || ''), null, { timeoutMs: 8000 });
+        const newHead = await page.evaluate(place, 'ID number and PIN.');
         assert.equal(newHead.fully, true, JSON.stringify(newHead));
         const signUp = await page.evaluate(place, 'New here?');
         assert.equal(signUp.missing, undefined, JSON.stringify(signUp));

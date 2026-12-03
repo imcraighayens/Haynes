@@ -6,7 +6,7 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { HttpError, header } from './http.js';
 import { select, selectOne, insert, update, patchWhere, count, eq } from './supabase.js';
 import { cleanEmail } from './validate.js';
-import { borrowerPinLive } from './quik1-flags.js';
+import { borrowerPinLive, idSignInLive, idPinSignInLive } from './quik1-flags.js';
 import { apiRole } from './hosts.js';
 import { clientIp } from './ratelimit.js';
 import { borrowerEmailLive, emailSender } from './email.js';
@@ -419,6 +419,10 @@ export async function verifySmsSignIn(req, body, res) {
 
 const ID_PIN_BUDGET = 5;
 const ID_PIN_WINDOW_MS = 15 * 60 * 1000;
+// An ID number is not a secret, so the PIN is the only guess left. This caps the guesses
+// one ID number gets in a day, whatever phone or network they come from.
+const ID_PIN_DAY_BUDGET = 20;
+const ID_PIN_DAY_MS = 24 * 60 * 60 * 1000;
 
 function idPinSubject(mac, rawId) {
   if (mac) return mac;
@@ -432,20 +436,43 @@ function budgetIpHash(req) {
 }
 
 async function assertIdPinBudget(subject, res) {
-  const since = new Date(Date.now() - ID_PIN_WINDOW_MS).toISOString();
+  const now = Date.now();
+  const tries = (windowMs) => count('q1_auth_attempts', {
+    subject_hash: eq(subject),
+    kind: eq('id_phone'),
+    created_at: 'gte.' + new Date(now - windowMs).toISOString()
+  });
   let n = 0;
+  let day = 0;
   try {
-    n = await count('q1_auth_attempts', {
-      subject_hash: eq(subject),
-      kind: eq('id_phone'),
-      created_at: 'gte.' + since
-    });
+    n = await tries(ID_PIN_WINDOW_MS);
+    if (n < ID_PIN_BUDGET) day = await tries(ID_PIN_DAY_MS);
   } catch {
     throw new HttpError(503, 'Server not configured');
   }
   if (n >= ID_PIN_BUDGET) {
     if (res) res.setHeader('Retry-After', '900');
     throw new HttpError(429, 'Too many attempts');
+  }
+  if (day >= ID_PIN_DAY_BUDGET) {
+    if (res) res.setHeader('Retry-After', '3600');
+    throw new HttpError(429, 'Too many attempts');
+  }
+}
+
+// The Quik1 account keeps its own keyed lookup of the client's ID number, filed when
+// staff give access or set a PIN. It covers clients whose Ledger row has no lookup yet.
+async function borrowerByOwnIdKey(idMac) {
+  try {
+    const rows = await select('q1_borrowers', {
+      select: 'id,client_id,pin_hash,failed_attempts,locked_at,device_reset_until',
+      id_hmac: eq(idMac),
+      limit: 2
+    });
+    return rows && rows.length === 1 ? rows[0] : null;
+  } catch (err) {
+    if (missingColumn(err) || missingRelation(err)) return null;
+    throw err;
   }
 }
 
@@ -464,7 +491,7 @@ async function borrowerForId(idMac) {
     if (missingRelation(err)) return null;
     throw err;
   }
-  if (!rows || rows.length !== 1 || rows[0].deleted_at) return null;
+  if (!rows || rows.length !== 1 || rows[0].deleted_at) return borrowerByOwnIdKey(idMac);
   try {
     const borrower = await selectOne('q1_borrowers', {
       select: 'id,client_id,pin_hash,failed_attempts,locked_at,device_reset_until',
@@ -512,7 +539,11 @@ async function signInByIdPin(req, body, res) {
 export async function requestIdPhoneSignIn(req, body, res) {
   const pin = body && typeof body.pin === 'string' ? body.pin : '';
   const rawPhone = body && (body.phone || body.cellphone) ? String(body.phone || body.cellphone).trim() : '';
-  if (pin && !rawPhone) return signInByIdPin(req, body, res);
+  if (pin && !rawPhone) {
+    if (!idPinSignInLive() && !idSignInLive()) throw new HttpError(404, 'Not found');
+    return signInByIdPin(req, body, res);
+  }
+  if (!idSignInLive()) throw new HttpError(404, 'Not found');
   assertSmsTransport(req);
   if (body && typeof body.code === 'string' && body.code.trim()) return verifySmsSignIn(req, body, res);
   if (!borrowerPinLive(req)) throw new HttpError(503, 'Sign-in is not available');
