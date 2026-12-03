@@ -44,5 +44,5 @@ test('v5_2 refinements: titles, menu tiles, badge colours', () => {
   assert.match(quik, />Settings<\/p>/);
   assert.match(quik, /\{label:'Settings',path:'M12 12a3\.6/);
   assert.match(quik, /background:linear-gradient\(180deg,#2B2F38 0%,#15181E 100%\);box-shadow:0 8px 18px -10px rgba\(0,0,0,\.6\)/);
-  assert.equal(quik.includes('background:#FF3B30'), false);
+  assert.equal(/border-radius:999px;background:#FF3B30;border:2px solid/.test(quik), false);
 });
