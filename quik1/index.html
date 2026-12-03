@@ -164,13 +164,17 @@
   /* The ID field makes the PIN screen taller. Between the short layout and the
      844px design the dock would touch the last line, so it steps aside there,
      as it already does on shorter phones. */
-  @media (min-height: 821px) and (max-height: 843px) {
+  @media (min-height: 821px) and (max-height: 843px) and (max-width: 1023px), (min-height: 821px) and (max-height: 843px) and (pointer: coarse), (min-height: 821px) and (max-height: 843px) and (display-mode: standalone), (min-height: 821px) and (max-height: 843px) and (display-mode: fullscreen) {
     .q-frame:has(input[data-q-idpin]) .q-auth-dock { display: none !important; }
   }
   /* Shorter than the 390x844 design. Type, gaps, the logo and the keys
      scale with the viewport height. 844px and taller keep the inline sizes.
      Tap targets stay at least 44px. Body copy stays at least 14px. */
-  @media (max-height: 820px) {
+  /* The ID + PIN screen is taller, so it keeps a tighter top to stay clear of the dock. */
+  .q-login:has(input[data-q-idpin]) .q-login-head { padding-top: calc(40px + var(--q-safe-top, env(safe-area-inset-top, 0px))) !important; }
+  /* Real phones only. The desktop preview is a full 390x844 frame scaled to
+     fit, so a short browser window must not squash it. */
+  @media (max-height: 820px) and (max-width: 1023px), (max-height: 820px) and (pointer: coarse), (max-height: 820px) and (display-mode: standalone), (max-height: 820px) and (display-mode: fullscreen) {
     .q-frame:has(.q-auth-pad) .q-auth-dock,
     .q-frame:has(.q-signup) .q-auth-dock { display: none !important; }
     .q-legal {
@@ -201,11 +205,12 @@
       padding-right: clamp(14px, 3svh, 26px) !important;
       padding-right: clamp(14px, 3dvh, 26px) !important;
     }
-    .q-login-head {
+    .q-login-head,
+    .q-login:has(input[data-q-idpin]) .q-login-head {
       flex: 0 0 auto !important;
-      padding-top: clamp(8px, 2.4vh, 34px) !important;
-      padding-top: clamp(8px, 2.4svh, 34px) !important;
-      padding-top: clamp(8px, 2.4dvh, 34px) !important;
+      padding-top: clamp(20px, 4vh, 60px) !important;
+      padding-top: clamp(20px, 4svh, 60px) !important;
+      padding-top: clamp(20px, 4dvh, 60px) !important;
       overflow: visible !important;
     }
     .q-login-head img {
@@ -1679,7 +1684,7 @@ input,button,textarea{font-family:inherit}
         <div aria-hidden="true" style="position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(90% 55% at 15% 8%,rgba(253,209,13,.16) 0%,rgba(253,209,13,0) 60%),linear-gradient(180deg,rgba(0,0,0,.3) 0%,rgba(0,0,0,.55) 50%,rgba(12,14,19,.92) 100%)"></div>
       </div>
       <div class="q-login" style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;position:relative;z-index:1;display:flex;flex-direction:column;gap:22px;background:transparent;color:#FFFFFF;padding:0 calc(26px + env(safe-area-inset-right)) calc(46px + env(safe-area-inset-bottom)) calc(26px + env(safe-area-inset-left));animation:q-in .34s cubic-bezier(.2,.8,.2,1)">
-        <div class="q-login-head" style="position:relative;z-index:1;flex:1 0 auto;display:flex;flex-direction:column;justify-content:{{ loginHeadJustify }};align-items:flex-start;text-align:left;padding-top:calc(34px + var(--q-safe-top, env(safe-area-inset-top, 0px)));overflow:visible">
+        <div class="q-login-head" style="position:relative;z-index:1;flex:1 0 auto;display:flex;flex-direction:column;justify-content:{{ loginHeadJustify }};align-items:flex-start;text-align:left;padding-top:calc(60px + var(--q-safe-top, env(safe-area-inset-top, 0px)));overflow:visible">
           <img src="9385ac18-1427-408b-b351-d86435f8c60f.png" alt="Quik1" style="width:96px;height:auto;display:block;margin-bottom:16px">
           <span aria-hidden="true" style="display:block;align-self:stretch;width:auto;height:2px;margin:0 4px 18px 0;border-radius:2px;background:linear-gradient(90deg,#FDD10D 0%,rgba(253,209,13,.35) 70%,rgba(253,209,13,0) 100%)"></span>
           <sc-if value="{{ loginIntroStep }}" hint-placeholder-val="{{ true }}">
