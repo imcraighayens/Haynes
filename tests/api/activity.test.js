@@ -57,8 +57,12 @@ test('every client event type starts with QUIK1 so the Ledger bell can count it'
 
 test('the hooks are wired: draw, new phone (not a token refresh), wrong PINs, lock, Face ID', () => {
   const borrower = read('api/_lib/borrower.js');
-  assert.match(borrower, /if \(!rotated\) await logClientEvent\(\{ type: CLIENT_EVENT\.newPhone/);
-  assert.match(borrower, /trustDevice\(borrowerId, Date\.now\(\), \{ rotated: true \}\)/);
+  assert.match(borrower, /if \(newPhone\) await logClientEvent\(\{ type: CLIENT_EVENT\.newPhone/);
+  // First-time entry paths say newPhone: invite or set PIN, email link, phone reset window (3 paths).
+  assert.equal((borrower.match(/trustDevice\(borrower\.id, Date\.now\(\), \{ newPhone: true \}\)/g) || []).length, 3);
+  // A Face ID sign-in or a token refresh on a known phone does not.
+  assert.match(borrower, /const device = await trustDevice\(borrower\.id, now\);/);
+  assert.match(borrower, /const next = await trustDevice\(borrowerId\);/);
   assert.match(borrower, /type: CLIENT_EVENT\.locked/);
   assert.match(borrower, /next === WRONG_PIN_ALERT_AT/);
   assert.match(read('api/_lib/borrower-book.js'), /logClientEvent\(\{ type: CLIENT_EVENT\.draw, client, amount, ref: row\.ref/);
