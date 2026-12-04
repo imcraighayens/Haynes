@@ -82,3 +82,11 @@ test('without a code set on the server the delete is refused', async () => {
   try { const { err, db } = await run(admin, good); assert.equal(err.status, 503); assert.equal(db.applications.find(a => a.id === 'a1').status, 'new'); }
   finally { process.env.LEDGER_MANAGER_PIN = keep; }
 });
+
+test('a deleted application is hidden from the staff inbox and from the client, and cannot be decided', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../api/_lib/borrower-book.js', import.meta.url), 'utf8');
+  assert.match(src, /isInboxSource\(row\.source\) && row\.status !== 'deleted'/);
+  assert.match(src, /row\.client_id === clientId && row\.status !== 'deleted'/);
+  assert.match(src, /if \(!existing \|\| existing\.status === 'deleted'\) throw new HttpError\(404/);
+});

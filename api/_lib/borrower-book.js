@@ -124,7 +124,7 @@ async function applicationsOf(clientId) {
     order: 'created_at.desc',
     limit: 50
   });
-  return (rows || []).filter(row => row && row.client_id === clientId);
+  return (rows || []).filter(row => row && row.client_id === clientId && row.status !== 'deleted'); // a deleted test application is hidden from the client too
 }
 
 async function messagesOf(clientId) {
@@ -281,7 +281,7 @@ export async function decideApplication(id, status, amount) {
     id: eq(id),
     source: eq('quik1')
   });
-  if (!existing) throw new HttpError(404, 'Application not found');
+  if (!existing || existing.status === 'deleted') throw new HttpError(404, 'Application not found');
   const now = new Date().toISOString();
   const decided = next === 'approved' || next === 'declined';
   const patch = decided
@@ -340,7 +340,8 @@ async function listInboxApplications() {
       order: 'created_at.desc',
       limit: 200
     });
-    return (rows || []).filter(row => row && isInboxSource(row.source));
+    // A deleted test application never shows in the staff inbox.
+    return (rows || []).filter(row => row && isInboxSource(row.source) && row.status !== 'deleted');
   } catch (err) {
     if (!missingRelation(err)) throw err;
     const code = err && err.code ? String(err.code) : 'missing';
