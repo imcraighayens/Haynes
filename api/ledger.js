@@ -17,6 +17,7 @@ import { stampClientIdentity } from './_lib/sa-id.js';
 import { listAttention, saveAttention, cleanAttentionItems } from './_lib/attention.js';
 import { commitLoanStatus } from './_lib/loan-status.js';
 import { missingRelation } from './_lib/inbox.js';
+import { deleteTestApplication } from './_lib/app-delete.js';
 
 const ENV = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'LEDGER_KEY'];
 const AUDIT_LIMIT = 1000;
@@ -553,6 +554,11 @@ export default wrap('ledger', async (req, res) => {
     if (req.method === 'GET' || req.method === 'HEAD') return getTwilio(req, res);
     if (req.method === 'POST') return postTwilio(req, res);
     throw new HttpError(405, 'Method not allowed');
+  }
+  if (head === 'applications' && rest.length === 1 && rest[0] === 'delete') {
+    if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
+    const body = await readBody(req, 4096);
+    return json(res, 200, await deleteTestApplication(req, body), req);
   }
   if (head === 'quik1-temp-pin' && rest.length === 0) {
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');

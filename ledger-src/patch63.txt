@@ -1,0 +1,59 @@
+@@FIND
+clients:c.data||[],apps:a.data||[],
+@@REPLACE
+clients:c.data||[],apps:(a.data||[]).filter((x)=>x.status!=='deleted'),
+@@END
+@@FIND
+<button class="btn" data-appno="${esc(x.id)}">Decline</button>`:''}
+@@REPLACE
+<button class="btn" data-appno="${esc(x.id)}">Decline</button>`:''}${appDelCan(x)?`<button class="btn danger" data-appdel="${esc(x.id)}">Delete test</button>`:''}
+@@END
+@@FIND
+function toast(m){
+@@REPLACE
+// Admin only: delete a TEST application. The server checks the admin, the manager code and the status.
+// The application is hidden, not erased: who, when and why stay on the row and in the logbook.
+const appDelCan=(x)=>myRole()==='admin'&&!x.loan_id&&(x.status==='new'||x.status==='declined');
+function appDelClose(){const w=$('#appdel'); if(w) w.remove();}
+function appDelOpen(id){const x=S.apps.find((a)=>String(a.id)===String(id)); if(!x||!appDelCan(x)) return; appDelClose();
+  const w=document.createElement('div'); w.id='appdel'; w.className='adel'; w.dataset.id=x.id; w.setAttribute('role','dialog'); w.setAttribute('aria-modal','true'); w.setAttribute('aria-labelledby','adel_h');
+  w.innerHTML=`<form class="adelbox" novalidate autocomplete="off"><h2 id="adel_h">Delete test application</h2><p class="adelwho"><b>${esc(x.name||'No name')}</b><span>${R(x.amount)} \u00b7 ${esc(D(x.created_at))}</span></p><p class="note">Only for test entries. A real application stays on record as declined.</p><label class="adelck"><input type="checkbox" id="adel_test"><span>This is a test application, not a real client</span></label><label class="adelf">Reason<input id="adel_reason" class="search" maxlength="200" placeholder="For example: internal test" autocomplete="off"></label><label class="adelf">Manager code<input id="adel_code" class="search" type="password" inputmode="numeric" maxlength="64" autocomplete="off"></label><div id="adel_err" class="err" role="alert"></div><div class="acts2"><button type="submit" class="btn danger" id="adel_go">Delete</button><button type="button" class="btn" data-adelx="1">Cancel</button></div></form>`;
+  document.body.append(w); w.querySelector('#adel_test').focus();}
+async function appDelGo(){const w=$('#appdel'); if(!w) return; const err=$('#adel_err'), go=$('#adel_go'), id=w.dataset.id;
+  const isTest=$('#adel_test').checked, reason=$('#adel_reason').value.trim(), code=$('#adel_code').value;
+  const bad=!isTest?'Tick the box to confirm this is a test application.':reason.length<5?'Say why you are deleting it.':!code?'Enter the manager code.':'';
+  err.textContent=bad; if(bad) return;
+  go.disabled=true; go.textContent='Deleting\u2026';
+  try{
+    if(!DEMO){const s=await sb.auth.getSession(), t=s&&s.data&&s.data.session&&s.data.session.access_token; if(!t) throw new Error('Sign in again and retry.');
+      const r=await fetch('/api/ledger/applications/delete',{method:'POST',cache:'no-store',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({id,isTest:true,reason,code})});
+      let j={}; try{j=await r.json();}catch(e){}
+      if(!r.ok) throw new Error(j.error||'That did not work. Check your connection and try again.');}
+    S.apps=S.apps.filter((a)=>String(a.id)!==String(id)); appDelClose(); render(); toast('Test application deleted.');
+  }catch(e){err.textContent=e.message||'That did not work.'; go.disabled=false; go.textContent='Delete'; const c=$('#adel_code'); if(c){c.value=''; c.focus();}}}
+document.addEventListener('click',(e)=>{const d=e.target.closest('[data-appdel]'); if(d){appDelOpen(d.dataset.appdel); return;}
+  if(e.target.closest('[data-adelx]')||e.target.id==='appdel') appDelClose();});
+document.addEventListener('submit',(e)=>{if(e.target&&e.target.closest&&e.target.closest('#appdel')){e.preventDefault(); appDelGo();}});
+document.addEventListener('keydown',(e)=>{if(e.key==='Escape') appDelClose();});
+document.addEventListener('input',(e)=>{if(e.target&&e.target.closest&&e.target.closest('#appdel')){const x=$('#adel_err'); if(x) x.textContent='';}});
+function toast(m){
+@@END
+@@FIND
+.toast{position:fixed;
+@@REPLACE
+.btn.danger{color:var(--bad);border-color:rgba(255,107,94,.45)}
+.adel{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(6,8,12,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.adelbox{width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px;padding:22px 20px 20px;border-radius:18px;background:var(--panel);border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.adelbox h2{margin:0;font-size:19px}
+.adelbox p{margin:0}
+.adelwho{display:flex;flex-direction:column;gap:2px}
+.adelwho span{color:var(--muted);font-size:13px}
+.adelck{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:10px;font-size:14px;cursor:pointer}
+.adelck input{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:var(--accent)}
+.adelf{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.adelbox .acts2{display:flex;gap:8px;flex-wrap:wrap}
+.adelbox .acts2 .btn{flex:1;min-height:44px}
+.adelbox #adel_go{background:var(--bad);color:#190806;border-color:var(--bad);font-weight:700}
+@media (max-width:560px){.adel{place-items:end center;padding:0 10px calc(10px + env(safe-area-inset-bottom))}}
+.toast{position:fixed;
+@@END

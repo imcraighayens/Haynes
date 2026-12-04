@@ -9,8 +9,23 @@ Screens are in `screens/<date>/`.
 
 > **Go-live, 4 Dec 2026, 09:40 SAST.** Quik1: PR #87 squash-merged to master (`9bc8351`), production deploy `dpl_364yuDMaAnDx3DWB6q5BWjCmQuJG` on quik1.app. Ledger: production deploy `dpl_CXySHr4Y1MGLUkSJMQVw8ppy1iTc` on quik1ledger.com (patches 58 to 61, logo, Activity card). To roll back the Ledger, promote `dpl_AVpQSbcmbTZbxkBfuiuRao9T7yun` (patch57).
 
+### Ledger: an admin can delete a test application with the manager code
+- **Status:** Live once the server PR is merged and the Ledger is deployed (Craig: "make all changes", "go", 4 Dec 2026).
+- **Asked for:** "allow admin to delete application with the code needed before deleting"; "we only deleting test applications not the real ones from the public those we keep under declined".
+- **What changed:**
+  - Applications page: an admin sees "Delete test" on an application that is still Waiting or Declined.
+  - The pop-up needs three things: a tick that it is a test, a reason, and the manager code.
+  - The server checks the admin, the code (`LEDGER_MANAGER_PIN`, the existing manager code) and the status. Five wrong codes lock that admin out for 15 minutes.
+  - An approved application, or one that became a loan, can never be deleted.
+  - Nothing is erased: the application's status becomes `deleted`, with who, when and why kept on the row, and the logbook gets an "APPLICATION DELETED" entry. The Ledger hides deleted applications.
+  - No database structure change.
+- **Assumption:** "the code" is the existing manager code. Craig did not pick between the options offered.
+- **Where:** `api/_lib/app-delete.js`, route `POST /api/ledger/applications/delete` in `api/ledger.js`, `ledger-src/patch63.txt`.
+- **Tested:** `tests/ledger-app-delete.test.js` (6 tests); dialog at 1280 and 390 wide on sample data.
+- **Screens:** `ledger/delete-test-application-desktop-sample.png`, `ledger/delete-test-application-phone-sample.png` (sample data).
+
 ### Quik1: sign-in tabs match the phone
-- **Status:** Preview (branch `quik1-signin-tabs`), waiting for Craig's go.
+- **Status:** Live, 4 Dec 2026 10:32 SAST (PR #90, master `149f724`; Craig: "make all changes", "go").
 - **Asked for:** "sign and pin on the quik1 are the same thing, pin should be when you already been given access and your ID has already signed in now you can just use FaceID or pin to login not ID everytime".
 - **What changed:**
   - New phone: the bar shows one way in, "Sign in" (ID + PIN), plus Sign up. The separate PIN and Face ID tabs are gone there.
