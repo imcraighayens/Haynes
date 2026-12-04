@@ -7,8 +7,10 @@ Screens are in `screens/<date>/`.
 
 ## 2026-12-04
 
+> **Go-live, 4 Dec 2026, 09:40 SAST.** Quik1: PR #87 squash-merged to master (`9bc8351`), production deploy `dpl_364yuDMaAnDx3DWB6q5BWjCmQuJG` on quik1.app. Ledger: production deploy `dpl_CXySHr4Y1MGLUkSJMQVw8ppy1iTc` on quik1ledger.com (patches 58 to 61, logo, Activity card). To roll back the Ledger, promote `dpl_AVpQSbcmbTZbxkBfuiuRao9T7yun` (patch57).
+
 ### Quik1: shorter pop-ups, one close button that goes back
-- **Status:** Live once PR #87 is merged (Craig: "push all changes", 4 Dec 2026).
+- **Status:** Live, 4 Dec 2026 (Craig: "push all changes to the ledger and quik1 app").
 - **Asked for:** "reduce context in the app popups and make it direct with a close button that takes you to previous screen all the time".
 - **What changed:**
   - Every pop-up has one round X, top right. It always goes to the screen before:
@@ -27,7 +29,7 @@ Screens are in `screens/<date>/`.
 - **Screens:** `quik1/close-statements-390.png`, `close-tracker-390.png`, `close-amount-390.png`, `close-purpose-390.png`, `close-forgot-390.png`, `close-amount-320.png`.
 
 ### Quik1: Statements, withdrawal status and the withdraw steps open as pop-ups
-- **Status:** Preview (PR #87, branch `quik1-pin-only-forgot`).
+- **Status:** Live, 4 Dec 2026 (Craig: "push all changes to the ledger and quik1 app").
 - **Asked for:** "take the popup style to even the withdraw stages, statements".
 - **What changed:**
   - Statements and the withdrawal status (tracker) open as a card over the blurred dashboard instead of a full page.
@@ -43,7 +45,7 @@ Screens are in `screens/<date>/`.
   - `quik1/withdraw-step1-popup-320.png`
 
 ### Ledger: Activity card on the Quik1 access page
-- **Status:** Preview (Ledger preview `dpl_5G4irwqATTHAgPtEYMnzyRmfU364`, which also carries patches 58 to 61 and the logo).
+- **Status:** Live, 4 Dec 2026 (Craig: "push all changes to the ledger and quik1 app").
 - **Asked for:** "add a log card next to these cards to show who did wat and when".
 - **What changed:**
   - A third card, "Activity", beside Clients and Access. For the chosen client it lists who did what and when: staff PIN sets, phone resets, client details changes, uploads, and client events from Quik1 (new phone, wrong PIN, PIN reset request, draw request).
@@ -57,7 +59,7 @@ Screens are in `screens/<date>/`.
 - **Screen:** `ledger/quik1-access-activity-card-sample.png` (sample data).
 
 ### Quik1: Forgot PIN as a pop-up with a blurred background
-- **Status:** Preview (PR #87).
+- **Status:** Live, 4 Dec 2026 (Craig: "push all changes to the ledger and quik1 app").
 - **Asked for:** "i preafer popup with blurred background".
 - **What changed:**
   - Forgot PIN opens as a pop-up over the blurred PIN screen. On a new phone it has its own ID keypad.
@@ -68,7 +70,7 @@ Screens are in `screens/<date>/`.
   - `quik1/forgot-pin-popup-sent-desktop.png`
 
 ### Quik1: PIN only on a known phone, and Forgot PIN to the Ledger
-- **Status:** Preview (PR #87).
+- **Status:** Live, 4 Dec 2026 (Craig: "push all changes to the ledger and quik1 app").
 - **Asked for:** "the app should recognise a deviec that loged in before … use pin only and be able to send pin reset to ledger if they forget it".
 - **What changed:**
   - A phone that signed in before opens on the PIN pad ("Welcome back, <first name>"). "Not <name>? Sign in with ID" switches to ID + PIN.
@@ -88,13 +90,13 @@ Screens are in `screens/<date>/`.
 - **Screen:** `quik1/pin-only-known-phone.png`.
 
 ### Ledger: "Asked for a PIN reset" in the bell and activity log (patch61)
-- **Status:** Preview.
+- **Status:** Live, 4 Dec 2026 (Craig: "push all changes to the ledger and quik1 app").
 - **What changed:**
   - The bell shows "Asked for a PIN reset" with the reminder: "Call the number on file to confirm it is the client, then set a temporary PIN in Quik1 access."
 - **Where:** `ledger-src/patch61.txt`.
 
 ### Ledger: the uploaded "The ledger" logo for all branding (patch60 + build step)
-- **Status:** Preview.
+- **Status:** Live, 4 Dec 2026 (Craig: "push all changes to the ledger and quik1 app").
 - **Asked for:** "use the logo we upoladed for all branding" / "the ledger logo".
 - **What changed:**
   - The sign-in page uses the logo in the product list and in the picture caption. On phones the corner logo is hidden so it doesn't repeat.
@@ -112,7 +114,7 @@ Screens are in `screens/<date>/`.
   - `ledger/assess-header-logo.png`
 
 ### Ledger: client form Save button, document uploads, progress colours (patch59)
-- **Status:** Preview.
+- **Status:** Live, 4 Dec 2026 (Craig: "push all changes to the ledger and quik1 app").
 - **Asked for:** a Save button on the application pages, payslip upload in Employment, payslip and bank statement uploads in Monthly budget with a tray, and a progress indicator that changes colour when a page is incomplete.
 - **What changed:**
   - **Save:** on every step. It saves and stays on the step; the first Save creates the client.
@@ -135,7 +137,7 @@ Screens are in `screens/<date>/`.
   - `ledger/client-form-budget-complete-phone.png`
 
 ### Ledger: ID number field under Personal information (patch58)
-- **Status:** Preview.
+- **Status:** Live, 4 Dec 2026 (Craig: "push all changes to the ledger and quik1 app").
 - **Asked for:** "lets aDD ID filed for manual editing … under Personal information".
 - **What changed:**
   - An ID number field, checked for 13 digits, a real date of birth and the check digit, and refused if it's a duplicate.
