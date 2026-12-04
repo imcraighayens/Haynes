@@ -1,0 +1,15 @@
+@@FIND
+  const e=[l,c,a,g].find((r)=>r.error); if(e) throw new Error(e.error.message);
+@@REPLACE
+  const e=[l,c,a,g].find((r)=>r.error); if(e) throw new Error(e.error.message);
+  {const warn=[]; if(bk.error) warn.push('Bank entries did not load, so cash figures may be wrong. Refresh the page.');
+    const full=[['loans',l],['clients',c],['bank entries',bk]].filter((x)=>(x[1].data||[]).length>=1000).map((x)=>x[0]);
+    if(full.length) warn.push('Only the first 1,000 '+full.join(' and ')+' loaded. Tell your admin before relying on totals.');
+    if(warn.length) setTimeout(()=>{try{toast(warn.join(' '));}catch(x){}},800);}
+@@END
+@@FIND
+async function pollBell(){if(DEMO||!sb||!S||!S.log||document.getElementById('app').hidden) return;
+@@REPLACE
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) pollBell();});
+async function pollBell(){if(DEMO||!sb||!S||!S.log||document.hidden||document.getElementById('app').hidden) return;
+@@END
