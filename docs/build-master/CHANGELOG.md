@@ -9,6 +9,16 @@ Screens are in `screens/<date>/`.
 
 > **Go-live, 4 Dec 2026, 09:40 SAST.** Quik1: PR #87 squash-merged to master (`9bc8351`), production deploy `dpl_364yuDMaAnDx3DWB6q5BWjCmQuJG` on quik1.app. Ledger: production deploy `dpl_CXySHr4Y1MGLUkSJMQVw8ppy1iTc` on quik1ledger.com (patches 58 to 61, logo, Activity card). To roll back the Ledger, promote `dpl_AVpQSbcmbTZbxkBfuiuRao9T7yun` (patch57).
 
+### Ledger: "Other loans" rows laid out in columns, and security headers
+- **Status:** Preview (`dpl_57j4RmT1eDQZGJD34NRaSdWzUkLV`), waiting for Craig's go.
+- **Asked for:** "fix the layout" (screenshot of "Other loans for <client>"), and "improve the design and safety of the app and the ledger".
+- **What changed:**
+  - Each row is now fixed columns: reference, Lent, Instalments, Repaid or Left to pay, status. Every figure has a small label. On a phone the row is two lines.
+  - The Ledger site now sends the same safety headers as Quik1: no framing by other sites, no content-type sniffing, strict referrer, camera/microphone/location off.
+- **Where:** `ledger-src/patch62.txt`, `ledger-src/vercel.json`.
+- **Tested:** 1280, 390 and 320 wide on sample data, no overflow, no page errors. Headers confirmed on the preview.
+- **Screens:** `ledger/other-loans-layout-desktop-sample.png`, `ledger/other-loans-layout-phone-sample.png` (sample data).
+
 ### Quik1: shorter pop-ups, one close button that goes back
 - **Status:** Live, 4 Dec 2026 (Craig: "push all changes to the ledger and quik1 app").
 - **Asked for:** "reduce context in the app popups and make it direct with a close button that takes you to previous screen all the time".

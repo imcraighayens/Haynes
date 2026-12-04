@@ -1,0 +1,27 @@
+@@FIND
+  return `<div class="row lrow"><span class="dot ${lstate(l)}"></span><div class="name"><button class="lnk" data-loan="${esc(l.id)}">${esc(l.ref)}</button><span class="when">${R(l.principal)} lent · ${p} of ${n} paid${d?' · next '+esc(D(d)):''}</span></div><div class="amt">${R(isOpen(l)?remaining(l)*part(l):paidOn(l).length*part(l))}${lpill(l)}</div></div>`;}
+@@REPLACE
+  return `<div class="row lrow lmini"><span class="dot ${lstate(l)}"></span><div class="name"><button class="lnk" data-loan="${esc(l.id)}">${esc(l.ref)}</button></div><div class="mc"><small>Lent</small><b>${R(l.principal)}</b></div><div class="mc"><small>Instalments</small><b>${p} of ${n} paid${d?' \u00b7 next '+esc(D(d)):''}</b></div><div class="mc mamt"><small>${isOpen(l)?'Left to pay':'Repaid'}</small><b>${R(isOpen(l)?remaining(l)*part(l):paidOn(l).length*part(l))}</b></div><div class="mp">${lpill(l)}</div></div>`;}
+@@END
+@@FIND
+.toast{position:fixed;
+@@REPLACE
+.list>.row.lrow.lmini{display:grid!important;grid-template-columns:10px minmax(0,1.5fr) minmax(0,.8fr) minmax(0,1.3fr) minmax(0,.9fr) 92px!important;align-items:center!important;gap:4px 14px!important;padding:10px 14px!important}
+.lmini .name{display:block!important;min-width:0}
+.lmini .name .lnk{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.lmini .mc{display:flex;flex-direction:column;gap:1px;min-width:0}
+.lmini .mc small{font-size:11px;color:var(--muted);font-weight:500;line-height:1.3}
+.lmini .mc b{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lmini .mamt{text-align:right;align-items:flex-end}
+.lmini .mamt b{font-size:15px;font-weight:700}
+.lmini .mp{display:flex;justify-content:flex-end}
+.lmini .mp .pill{margin:0}
+@media (max-width:720px){.list>.row.lrow.lmini{grid-template-columns:10px minmax(0,1fr) minmax(0,1.2fr) auto!important;gap:8px 10px!important;padding:12px!important}
+.lmini .name{grid-column:2/4}
+.lmini .mp{grid-column:4;grid-row:1}
+.lmini .mc{grid-row:2}
+.lmini .mc:nth-of-type(2){grid-column:1/3}
+.lmini .mc:nth-of-type(3){grid-column:3}
+.lmini .mamt{grid-column:4}}
+.toast{position:fixed;
+@@END
