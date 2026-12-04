@@ -10,7 +10,8 @@ Screens are in `screens/<date>/`.
 > **Go-live, 4 Dec 2026, 09:40 SAST.** Quik1: PR #87 squash-merged to master (`9bc8351`), production deploy `dpl_364yuDMaAnDx3DWB6q5BWjCmQuJG` on quik1.app. Ledger: production deploy `dpl_CXySHr4Y1MGLUkSJMQVw8ppy1iTc` on quik1ledger.com (patches 58 to 61, logo, Activity card). To roll back the Ledger, promote `dpl_AVpQSbcmbTZbxkBfuiuRao9T7yun` (patch57).
 
 ### Ledger: an admin can delete a test application with the manager code
-- **Status:** Live once the server PR is merged and the Ledger is deployed (Craig: "make all changes", "go", 4 Dec 2026).
+- **Status:** Live, 4 Dec 2026 10:50 SAST. Server: PR #91, master `3da808e`. Ledger: production deploy `dpl_8jaNe2gyS8jrzrQLCxG4qBhu7Q5u` (rollback: `dpl_ACuewqUDDhs9vWoKPLccVJ1rRDmh`).
+- **Review fix:** a deleted application is also hidden from the staff inbox feed and from the client, and can no longer be decided.
 - **Asked for:** "allow admin to delete application with the code needed before deleting"; "we only deleting test applications not the real ones from the public those we keep under declined".
 - **What changed:**
   - Applications page: an admin sees "Delete test" on an application that is still Waiting or Declined.
