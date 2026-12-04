@@ -319,10 +319,17 @@
   [data-q-pop="on"] { top: 0 !important; z-index: 47 !important; background: rgba(6,8,12,.38) !important; backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); }
   [data-q-pop="on"] > div { top: calc(58px + var(--q-safe-top, env(safe-area-inset-top, 0px))) !important; left: 10px !important; right: 10px !important; bottom: calc(10px + env(safe-area-inset-bottom)) !important; border-radius: 28px !important; border: 1px solid rgba(255,255,255,.12) !important; box-shadow: 0 24px 60px -18px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.08) !important; animation: q-up .34s cubic-bezier(.33,1,.68,1) !important; }
   [data-q-flowpop="on"] { position: absolute !important; left: 10px; right: 10px; top: calc(58px + var(--q-safe-top, env(safe-area-inset-top, 0px))); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 48; border-radius: 28px; overflow: hidden; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 24px 60px -18px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.08); animation: q-up .34s cubic-bezier(.33,1,.68,1); }
-  [data-q-flowpop="on"] > div:first-child { padding-top: 16px !important; }
   @media (prefers-reduced-motion: reduce) { [data-q-pop="on"] > div, [data-q-flowpop="on"] { animation: none !important; } }
   /* Pop-ups: one close button, top right. It always goes back to the screen before. */
   [data-q-pop="on"] [data-q-sheet-x], [data-q-pop="off"] [data-q-pop-x] { display: none !important; }
+  /* Spacing: 8pt rhythm. Sheet titles sit 18px under the rule; in a pop-up the rule goes and the title lines up with the X. */
+  [data-q-pop="on"] [data-q-sheet-rule] { display: none !important; }
+  [data-q-pop="on"] [data-q-sheet-title] { padding: 22px 68px 14px 20px !important; }
+  [data-q-pop="on"] [data-q-pop-x] { top: 16px !important; right: 16px !important; }
+  [data-q-flowpop="on"] > div:first-child { flex-direction: row-reverse !important; align-items: center !important; gap: 14px !important; padding: 16px 16px 10px 24px !important; }
+  [data-q-flowpop="on"] > div:first-child > div:first-child { flex: 0 0 auto; }
+  [data-q-flowpop="on"] > div:first-child > div:nth-child(2) { flex: 1 1 auto; }
+  [data-q-flowpop="on"] [data-q-step-name] { display: none !important; }
   [data-q-flow-x] { display: none !important; }
   [data-q-flowpop="on"] [data-q-flow-x] { display: grid !important; }
   [data-q-flowpop="on"] [data-q-flow-back], [data-q-flowpop="on"] [data-q-step-eyebrow], [data-q-flowpop="on"] [data-q-flow-logo] { display: none !important; }
@@ -985,7 +992,7 @@ input,button,textarea{font-family:inherit}
               <svg sc-camel-view-box="0 0 24 24" style="position:absolute;width:18px;height:18px;fill:none;stroke:#0B0620;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:{{ backIconOn }};transform:rotate({{ backIconSpin }});transition:opacity .34s cubic-bezier(.33,1,.68,1),transform .44s cubic-bezier(.33,1,.68,1)"><path d="M19 12H6M11.5 5.5 5 12l6.5 6.5"></path></svg>
             </button>
           </div></sc-if>
-          <div style="flex:0 0 auto;height:3px;border-radius:999px;background:#FDD10D;margin:0 24px"></div>
+          <div data-q-sheet-rule="1" style="flex:0 0 auto;height:3px;border-radius:999px;background:#FDD10D;margin:0 20px"></div>
           <div style="flex:1;min-height:0;display:flex;flex-direction:column;animation:{{ contentAnim }}">
       <sc-if value="{{ menuView }}" hint-placeholder-val="{{ true }}">
         <div style="width:100%;flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:14px;padding:28px 24px 112px">
@@ -1019,13 +1026,13 @@ input,button,textarea{font-family:inherit}
 
       <sc-if value="{{ isLoan }}">
         <div style="width:100%;flex:1;min-height:0;display:flex;flex-direction:column;position:relative">
-            <div style="flex:0 0 auto;padding:2px 22px 14px;display:flex;align-items:center;gap:12px">
+            <div data-q-sheet-title="1" style="flex:0 0 auto;padding:18px 20px 12px;display:flex;align-items:center;gap:12px">
               <button sc-camel-on-click="{{ onCloseSheet }}" aria-label="Back" style="flex:0 0 auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:transform .18s cubic-bezier(.33,1,.68,1);border:1px solid rgba(253,209,13,.55);background:{{ backGlass }};backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px -8px rgba(0,0,0,.35)" style-active="transform:scale(.92)">
                 <svg sc-camel-view-box="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:var(--q-ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M19 12H6M11.5 5.5 5 12l6.5 6.5"></path></svg>
               </button>
               <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Active Loan</p>
             </div>
-          <div style="flex:1;min-height:0;overflow-y:auto;padding:4px 22px 128px">
+          <div style="flex:1;min-height:0;overflow-y:auto;padding:4px 20px 128px">
             <button sc-camel-on-click="{{ onOpenTracker }}" style="margin-top:16px;width:100%;display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:20px;border:1px solid rgba(var(--q-fg),.12);background:var(--q-card);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 12px 24px -12px rgba(0,0,0,.45);cursor:pointer;text-align:left;transition:transform .2s cubic-bezier(.33,1,.68,1)" style-active="transform:scale(.98)">
               <span style="display:flex;align-items:center;gap:12px;width:100%">
                 <span style="flex:0 0 auto;width:36px;height:36px;border-radius:12px;background:rgba(253,209,13,.16);display:grid;place-items:center">
@@ -1103,10 +1110,10 @@ input,button,textarea{font-family:inherit}
 
       <sc-if value="{{ isActivity }}">
         <div style="width:100%;flex:1;min-height:0;display:flex;flex-direction:column">
-            <div style="flex:0 0 auto;padding:2px 22px 14px">
+            <div data-q-sheet-title="1" style="flex:0 0 auto;padding:18px 20px 12px">
               <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">My Agreement</p>
             </div>
-          <div style="flex:1;min-height:0;overflow-y:auto;padding:4px 22px 128px">
+          <div style="flex:1;min-height:0;overflow-y:auto;padding:4px 20px 128px">
             <p style="margin:6px 0 0;font-size:14px;line-height:1.5;color:rgba(var(--q-fg),.6)">Every loan you have taken, with its contract and paid-up letter.</p>
             <div style="margin-top:18px;display:flex;flex-direction:column;gap:10px">
               <sc-for list="{{ billLoans }}" as="b" hint-placeholder-count="2">
@@ -1117,7 +1124,7 @@ input,button,textarea{font-family:inherit}
               </sc-for>
             </div>
             <sc-if value="{{ noBills }}">
-              <div style="margin-top:18px;padding:14px 0 0;border-top:1px solid rgba(var(--q-fg),.10);text-align:center">
+              <div style="margin-top:16px;padding:40px 16px;border-radius:24px;background:rgba(var(--q-fg),.04);text-align:center">
                 <p style="margin:0;font-size:15px;color:rgba(var(--q-fg),.72)">No loans yet</p>
                 <p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:rgba(var(--q-fg),.6)">Your first loan and its contract appear here.</p>
               </div>
@@ -1128,10 +1135,10 @@ input,button,textarea{font-family:inherit}
 
       <sc-if value="{{ isAccounts }}">
         <div style="width:100%;flex:1;min-height:0;display:flex;flex-direction:column">
-          <div style="flex:0 0 auto;padding:2px 22px 14px">
+          <div data-q-sheet-title="1" style="flex:0 0 auto;padding:18px 20px 12px">
             <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Accounts</p>
           </div>
-          <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:4px 18px 120px;display:flex;flex-direction:column;gap:14px">
+          <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:4px 20px 120px;display:flex;flex-direction:column;gap:14px">
             <div style="flex:0 0 auto;position:relative;overflow:hidden;height:200px;border-radius:24px;padding:18px;background:{{ acCardBg }};border:1px solid rgba(255,255,255,.35);box-shadow:0 22px 40px -14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.5);color:#0B0620;display:flex;flex-direction:column;transition:background .4s cubic-bezier(.33,1,.68,1),filter .4s;filter:{{ acCardFilter }}">
               <div style="display:flex;align-items:center;gap:10px">
                 <span style="width:34px;height:25px;border-radius:6px;background:linear-gradient(135deg,#E9D9A0 0%,#B89B4A 55%,#E3CF8E 100%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)"></span>
@@ -1194,7 +1201,7 @@ input,button,textarea{font-family:inherit}
 
       <sc-if value="{{ isSchedule }}">
         <div style="position:relative;width:100%;flex:1;min-height:0;display:flex;flex-direction:column">
-            <div style="flex:0 0 auto;padding:2px 22px 14px">
+            <div data-q-sheet-title="1" style="flex:0 0 auto;padding:18px 20px 12px">
               <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Repayments</p>
             </div>
           <div style="flex:1;min-height:0;overflow:hidden;padding:2px 18px 112px;display:flex;flex-direction:column;gap:10px">
@@ -1282,11 +1289,11 @@ input,button,textarea{font-family:inherit}
 
       <sc-if value="{{ isCredit }}">
         <div style="width:100%;flex:1;min-height:0;display:flex;flex-direction:column">
-          <div style="flex:0 0 auto;padding:2px 22px 14px">
+          <div data-q-sheet-title="1" style="flex:0 0 auto;padding:18px 20px 12px">
             <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Quik1 Card</p>
           </div>
-          <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:4px 22px 120px;display:flex;flex-direction:column;gap:20px">
-            <div ref="{{ ccScrollRef }}" sc-camel-on-scroll="{{ onCcScroll }}" style="margin:0 -22px;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:6px 22px 14px">
+          <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:4px 20px 120px;display:flex;flex-direction:column;gap:20px">
+            <div ref="{{ ccScrollRef }}" sc-camel-on-scroll="{{ onCcScroll }}" style="flex:0 0 auto;margin:0 -20px;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:6px 20px 14px">
               <sc-for list="{{ ccCards }}" as="c" hint-placeholder-count="3">
                 <button sc-camel-on-click="{{ c.pick }}" aria-label="{{ c.name }}" style="flex:0 0 84%;scroll-snap-align:center;position:relative;aspect-ratio:1.586;border-radius:20px;overflow:hidden;padding:18px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;cursor:pointer;background:{{ c.bg }};border:0;box-shadow:0 18px 36px rgba(0,0,0,.45);transform:scale({{ c.scale }});transition:transform .3s cubic-bezier(.33,1,.68,1)">
                   <div style="position:absolute;right:-60px;top:-60px;width:190px;height:190px;border-radius:50%;background:{{ c.glow }};opacity:.18"></div>
@@ -1330,10 +1337,10 @@ input,button,textarea{font-family:inherit}
 
       <sc-if value="{{ isPerformance }}">
         <div style="width:100%;flex:1;min-height:0;display:flex;flex-direction:column">
-            <div style="flex:0 0 auto;padding:2px 22px 14px">
+            <div data-q-sheet-title="1" style="flex:0 0 auto;padding:18px 20px 12px">
               <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Rewards</p>
             </div>
-          <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:4px 18px 120px">
+          <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:4px 20px 120px">
           <p style="margin:10px 0 0;font-size:14px;line-height:1.5;color:rgba(var(--q-fg),.6)">How your account is growing. Interest you have already paid counts toward your next limit.</p>
           <div style="margin-top:18px;padding:14px 0 0;border-top:1px solid rgba(var(--q-fg),.10);display:flex;flex-direction:column;gap:10px">
             <div style="display:flex;justify-content:space-between;align-items:baseline">
@@ -1399,12 +1406,12 @@ input,button,textarea{font-family:inherit}
 
       <sc-if value="{{ isStatements }}">
         <div style="width:100%;flex:1;min-height:0;display:flex;flex-direction:column">
-            <div style="flex:0 0 auto;padding:2px 22px 14px">
+            <div data-q-sheet-title="1" style="flex:0 0 auto;padding:18px 20px 12px">
               <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Statements</p>
             </div>
-          <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:4px 18px 120px">
+          <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:4px 20px 120px">
             <sc-if value="{{ noStatements }}">
-              <div style="margin-top:18px;padding:14px 0 0;border-top:1px solid rgba(var(--q-fg),.10);text-align:center">
+              <div style="margin-top:8px;padding:40px 16px;border-radius:24px;background:rgba(var(--q-fg),.04);text-align:center">
                 <p style="margin:0;font-size:15px;color:rgba(var(--q-fg),.72)">No statements yet</p>
                 <p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:rgba(var(--q-fg),.6)">Your first one comes the month after you draw.</p>
               </div>
@@ -1462,10 +1469,10 @@ input,button,textarea{font-family:inherit}
       <sc-if value="{{ isDocuments }}">
         <div style="position:relative;isolation:isolate;width:100%;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--q-page)">
           <span aria-hidden="true" style="position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.22;mix-blend-mode:overlay;background-image:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxNjAnIGhlaWdodD0nMTYwJz48ZmlsdGVyIGlkPSduJz48ZmVUdXJidWxlbmNlIHR5cGU9J2ZyYWN0YWxOb2lzZScgYmFzZUZyZXF1ZW5jeT0nLjknIG51bU9jdGF2ZXM9JzMnIHN0aXRjaFRpbGVzPSdzdGl0Y2gnLz48ZmVDb2xvck1hdHJpeCB2YWx1ZXM9JzAgMCAwIDAgLjUgMCAwIDAgMCAuNSAwIDAgMCAwIC41IDAgMCAwIDEgMCcvPjwvZmlsdGVyPjxyZWN0IHdpZHRoPScxMDAlJyBoZWlnaHQ9JzEwMCUnIGZpbHRlcj0ndXJsKCNuKScvPjwvc3ZnPg==);background-size:160px 160px"></span>
-            <div style="flex:0 0 auto;padding:2px 22px 14px">
+            <div data-q-sheet-title="1" style="flex:0 0 auto;padding:18px 20px 12px">
               <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Documents</p>
             </div>
-          <div style="flex:1;min-height:0;overflow-y:auto;padding:4px 22px 128px">
+          <div style="flex:1;min-height:0;overflow-y:auto;padding:4px 20px 128px">
           <p style="margin:10px 0 0;font-size:14px;line-height:1.5;color:rgba(var(--q-fg),.6)">{{ documentsIntro }}</p>
           <button sc-camel-on-click="{{ onOpenStatements }}" style="margin-top:16px;width:100%;text-align:left;display:flex;align-items:center;gap:13px;padding:14px 0;border:0;border-top:1px solid rgba(var(--q-fg),.10);border-bottom:1px solid rgba(var(--q-fg),.10);background:transparent;cursor:pointer;transition:background .3s cubic-bezier(.33,1,.68,1)" style-hover="opacity:.8">
             <svg sc-camel-view-box="0 0 24 24" style="flex:0 0 auto;width:21px;height:21px;fill:none;stroke:var(--q-accent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"><path d="M6.2 4.4h11.6a1.8 1.8 0 0 1 1.8 1.8v13.4l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6-2.4-1.6-2.2 1.6V6.2a1.8 1.8 0 0 1 1.8-1.8ZM9 8.6h6M9 12.2h6"></path></svg>
@@ -1517,10 +1524,10 @@ input,button,textarea{font-family:inherit}
 
       <sc-if value="{{ isProfile }}">
         <div style="width:100%;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--q-page)">
-          <div style="flex:0 0 auto;padding:2px 22px 10px">
+          <div data-q-sheet-title="1" style="flex:0 0 auto;padding:18px 20px 12px">
             <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Settings</p>
           </div>
-          <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:6px 18px 124px;display:flex;flex-direction:column;gap:22px">
+          <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:4px 20px 124px;display:flex;flex-direction:column;gap:22px">
 
             <div style="display:flex;align-items:center;gap:14px;padding:16px;border-radius:24px;background:var(--q-card);border:1px solid rgba(var(--q-fg),.14);box-shadow:0 10px 24px -14px rgba(0,0,0,.45)">
               <button sc-camel-on-click="{{ onPickPhoto }}" aria-label="Change photo" style="position:relative;flex:0 0 auto;width:64px;height:64px;padding:0;border:0;border-radius:50%;background:#FDD10D;background-image:{{ photoCss }};background-size:cover;background-position:center;display:grid;place-items:center;cursor:pointer;font-size:22px;font-weight:700;color:#0B0620">
@@ -1661,7 +1668,7 @@ input,button,textarea{font-family:inherit}
 
       <sc-if value="{{ isSupport }}">
         <div style="width:100%;flex:1;min-height:0;display:flex;flex-direction:column">
-            <div style="flex:0 0 auto;padding:2px 22px 14px">
+            <div data-q-sheet-title="1" style="flex:0 0 auto;padding:18px 20px 12px">
               <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Help</p>
             </div>
           <div style="flex:1;min-height:0;display:flex;flex-direction:column">
@@ -1678,7 +1685,7 @@ input,button,textarea{font-family:inherit}
               <p style="margin:0;font-size:11.5px;color:rgba(var(--q-fg),.6)">© 2026 Quik1.</p>
             </div>
           </div>
-          <div ref="{{ chatScrollRef }}" style="flex:1;min-height:0;overflow-y:auto;padding:0 22px;display:flex;flex-direction:column;gap:10px">
+          <div ref="{{ chatScrollRef }}" style="flex:1;min-height:0;overflow-y:auto;padding:0 20px;display:flex;flex-direction:column;gap:10px">
             <sc-for list="{{ chat }}" as="m" hint-placeholder-count="4">
               <div style="align-self:{{ m.align }};max-width:78%;background:{{ m.bg }};color:{{ m.fg }};border-radius:20px;padding:13px 16px;font-size:14px;line-height:1.45">{{ m.text }}</div>
             </sc-for>
@@ -1701,10 +1708,10 @@ input,button,textarea{font-family:inherit}
 
       <sc-if value="{{ isTracker }}">
         <div style="width:100%;flex:1;min-height:0;display:flex;flex-direction:column">
-            <div style="flex:0 0 auto;padding:2px 22px 14px">
+            <div data-q-sheet-title="1" style="flex:0 0 auto;padding:18px 20px 12px">
               <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Status</p>
             </div>
-          <div style="flex:1;min-height:0;overflow-y:auto;padding:4px 22px 128px">
+          <div style="flex:1;min-height:0;overflow-y:auto;padding:4px 20px 128px">
           <p style="margin:0;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">Application {{ reference }}</p>
           <h2 style="margin:10px 0 0;font-size:28px;font-weight:700;letter-spacing:-.035em;line-height:1.05;color:var(--q-ink)">{{ trackerHead }}<br>{{ trackerHead2 }}<span style="color:var(--q-accent)">.</span></h2>
           <div style="margin-top:18px">
@@ -2226,7 +2233,7 @@ input,button,textarea{font-family:inherit}
             </button>
             <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
               <span data-q-step-eyebrow="1" style="font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:{{ fMute }};white-space:nowrap">Step {{ stepNum }} of {{ stepTotal }}</span>
-              <span style="font-size:14px;font-weight:600;color:{{ fInk }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ stepName }}</span>
+              <span data-q-step-name="1" style="font-size:14px;font-weight:600;color:{{ fInk }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ stepName }}</span>
             </span>
             <sc-if value="{{ showFlowLogo }}"><img data-q-flow-logo="1" src="9385ac18-1427-408b-b351-d86435f8c60f.png" alt="Quik1" style="margin-left:auto;width:66px;height:auto;display:block"></sc-if>
             <button data-q-flow-x="1" sc-camel-on-click="{{ nav.back }}" aria-label="Close" style="flex:0 0 auto;margin-left:auto;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);place-items:center;cursor:pointer"><svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:{{ fInk }};stroke-width:2.2;stroke-linecap:round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
