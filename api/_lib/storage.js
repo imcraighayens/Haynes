@@ -48,7 +48,8 @@ export async function uploadPrivate(objectPath, bytes, contentType) {
         'Content-Type': contentType,
         'x-upsert': 'true'
       },
-      body: bytes
+      body: bytes,
+      signal: AbortSignal.timeout(20000)
     });
   } catch {
     throw new HttpError(502, 'Storage unreachable');
@@ -72,7 +73,8 @@ export async function signPrivate(objectPath, expiresIn = 120) {
         Authorization: `Bearer ${key}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ expiresIn })
+      body: JSON.stringify({ expiresIn }),
+      signal: AbortSignal.timeout(10000)
     });
   } catch {
     throw new HttpError(502, 'Storage unreachable');

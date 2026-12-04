@@ -9,6 +9,23 @@ Screens are in `screens/<date>/`.
 
 > **Go-live, 4 Dec 2026, 09:40 SAST.** Quik1: PR #87 squash-merged to master (`9bc8351`), production deploy `dpl_364yuDMaAnDx3DWB6q5BWjCmQuJG` on quik1.app. Ledger: production deploy `dpl_CXySHr4Y1MGLUkSJMQVw8ppy1iTc` on quik1ledger.com (patches 58 to 61, logo, Activity card). To roll back the Ledger, promote `dpl_AVpQSbcmbTZbxkBfuiuRao9T7yun` (patch57).
 
+### Data reads: time limit, fixed page order, and loud failures
+- **Status:** Preview. Branch `data-pull-polish`, waiting for Craig's go. Nothing live changed. No database change.
+- **Asked for:** "polish the database features of pulling data and make sure is protected and run codetest and polish errors".
+- **What changed (server, used by Quik1 and the Ledger):**
+  - Every database call now stops after 12 seconds and answers "Database timed out" (504), so a page can retry. Before, a stalled call could hang until the platform killed it.
+  - Document upload and signed-link calls to storage have a time limit too (20 s and 10 s).
+  - A full read of clients, loans, employees, applications, logbook, bank entries, petty cash or expenses is always paged in a fixed order (by id, or id as the tie-break). Once a table passes 1,000 rows this stops a row being skipped or repeated between pages. The loan sync and the NuPay import both rely on that list to tell an existing loan from a new one.
+- **What changed (Ledger, `ledger-src/patch64.txt`, not deployed yet):**
+  - If bank entries fail to load, the Ledger now says so. Before, it silently showed cash figures as if there were no bank entries.
+  - If a read hits the 1,000-row cap, the Ledger warns that totals are incomplete.
+  - The bell stops polling while the tab is hidden and checks once when staff come back.
+- **Database review (read-only, nothing changed):** every table has row security on; the public key can read and write nothing; staff tables need an active employee row; client PIN, session and device tables are reachable only by the server; the logbook is append-only and clients, loans, bank entries and the logbook cannot be hard-deleted.
+- **Found, not fixed (needs Craig's go):** the `ledger-docs` storage bucket does not exist, so document upload on the Ledger's client and loan pages cannot work; two backup tables still carry grants for signed-in users (row security blocks them); leaked-password check is off.
+- **Where:** `api/_lib/supabase.js`, `api/_lib/storage.js`, `ledger-src/patch64.txt`.
+- **Tested:** `tests/db-client.test.js` (6 new tests); full suite 485 pass, 0 fail; Ledger load checked against a stand-in database for a clean load, a failed bank read, a capped read and a failed client read; layout harness clean at 1280, 390 and 320 wide.
+- **Screens:** none. No visible change unless a read fails.
+
 ### Ledger: an admin can delete a test application with the manager code
 - **Status:** Live, 4 Dec 2026 10:50 SAST. Server: PR #91, master `3da808e`. Ledger: production deploy `dpl_8jaNe2gyS8jrzrQLCxG4qBhu7Q5u` (rollback: `dpl_ACuewqUDDhs9vWoKPLccVJ1rRDmh`).
 - **Review fix:** a deleted application is also hidden from the staff inbox feed and from the client, and can no longer be decided.
