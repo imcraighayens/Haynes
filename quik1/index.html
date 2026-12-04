@@ -1950,16 +1950,38 @@ input,button,textarea{font-family:inherit}
                 <input value="{{ accountRefInput }}" sc-camel-on-change="{{ onAccountRef }}" autocomplete="off" spellcheck="false" placeholder="From your invite" style="height:52px;padding:0 18px;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#FFFFFF;font-size:15px">
               </label>
             </sc-if>
+            <sc-if value="{{ showPinCells }}">
             <div class="q-cells" sc-camel-on-click="{{ onPinTarget }}" style="display:flex;gap:10px">
               <sc-for list="{{ otpCells }}" as="cell" hint-placeholder-count="{{ pinCellCount }}">
                 <div style="flex:1;height:60px;border-radius:16px;background:rgba(255,255,255,.07);border:1.5px solid {{ cell.bd }};display:grid;place-items:center;font-size:24px;font-weight:700;color:#FDD10D">{{ cell.char }}</div>
               </sc-for>
             </div>
+            </sc-if>
+            <sc-if value="{{ showForgotSend }}">
+              <button data-q-forgot-send="1" sc-camel-on-click="{{ onForgotSend }}" style="width:100%;height:56px;border-radius:999px;border:0;background:{{ forgotSendBg }};cursor:pointer;font-size:16px;font-weight:700;color:#0B0620;font-family:inherit">{{ forgotSendLabel }}</button>
+            </sc-if>
+            <sc-if value="{{ showForgotDone }}">
+              <div data-q-forgot-done="1" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;background:rgba(61,220,132,.10);border:1px solid rgba(61,220,132,.35)">
+                <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:22px;height:22px;fill:none;stroke:#3DDC84;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+                <span style="font-size:14px;line-height:1.45;color:rgba(255,255,255,.85)">Your request is with EcoLoans. Keep your phone nearby.</span>
+              </div>
+              <button sc-camel-on-click="{{ onForgotDone }}" style="width:100%;height:56px;border-radius:999px;border:0;background:#FDD10D;cursor:pointer;font-size:16px;font-weight:700;color:#0B0620;font-family:inherit">Back to sign in</button>
+            </sc-if>
+            <sc-if value="{{ showPinKeys }}">
             <div class="q-keys" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
               <sc-for list="{{ keypad }}" as="key" hint-placeholder-count="12">
                 <button sc-camel-on-click="{{ key.onClick }}" aria-label="{{ key.aria }}" style="height:52px;border-radius:14px;border:1px solid {{ key.border }};background:{{ key.bg }};color:{{ key.ink }};font-size:{{ key.size }};font-weight:{{ key.weight }};cursor:{{ key.cursor }};font-family:inherit;transition:background .2s ease,color .2s ease" style-active="background:rgba(253,209,13,.25)">{{ key.label }}</button>
               </sc-for>
             </div>
+            </sc-if>
+            <sc-if value="{{ showPinLinks }}">
+              <div class="q-pin-links" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                <sc-if value="{{ showNotYou }}">
+                  <button data-q-notyou="1" sc-camel-on-click="{{ onNotYou }}" style="padding:6px 0;border:0;background:transparent;cursor:pointer;font-size:14px;font-weight:500;color:rgba(255,255,255,.6);font-family:inherit">Not {{ notYouName }}? <span style="color:#FDD10D">Sign in with ID</span></button>
+                </sc-if>
+                <button data-q-forgot="1" sc-camel-on-click="{{ onForgotPin }}" style="margin-left:auto;padding:6px 0;border:0;background:transparent;cursor:pointer;font-size:14px;font-weight:600;color:#FDD10D;font-family:inherit">Forgot PIN?</button>
+              </div>
+            </sc-if>
             <sc-if value="{{ showBrowse }}">
               <button data-q-browse="1" sc-camel-on-click="{{ onBrowse }}" style="align-self:flex-end;padding:6px 0;border:0;background:transparent;cursor:pointer;font-size:14px;font-weight:500;color:#FDD10D">Browse the app</button>
             </sc-if>
@@ -3409,7 +3431,7 @@ input,button,textarea{font-family:inherit}
       try{
         const ref=this.state.deviceRef||'';
         if(!/^qb_[0-9a-f]{32}$/.test(ref)) localStorage.removeItem('quik1.device.v1');
-        else localStorage.setItem('quik1.device.v1', JSON.stringify({ accountRef: ref }));
+        else{ const pn=String((!this.state.guest&&!this.state.previewClientId&&this.state.customer&&this.state.profile&&this.state.profile.name)||'').trim().split(/\s+/)[0].replace(/[^\p{L}' -]/gu,'').slice(0,40); if(pn) this.state.deviceName=pn; const nm=pn||this.state.deviceName||''; localStorage.setItem('quik1.device.v1', JSON.stringify(nm?{ accountRef: ref, name: nm.slice(0,40) }:{ accountRef: ref })); }
       }catch(e){}
     }
     prepareBorrowerAuth(){
@@ -3418,7 +3440,7 @@ input,button,textarea{font-family:inherit}
       try{
         const raw=localStorage.getItem('quik1.device.v1');
         const a=raw?JSON.parse(raw):null;
-        if(a&&typeof a.accountRef==='string'&&/^qb_[0-9a-f]{32}$/.test(a.accountRef)) ref=a.accountRef;
+        if(a&&typeof a.accountRef==='string'&&/^qb_[0-9a-f]{32}$/.test(a.accountRef)){ ref=a.accountRef; if(typeof a.name==='string') this.state.deviceName=a.name.replace(/[^\p{L}' -]/gu,'').slice(0,40); }
       }catch(e){}
       let code='';
       try{
@@ -4200,9 +4222,27 @@ input,button,textarea{font-family:inherit}
       }
       this.finishBorrower('/login', {accountRef:ref, pin:pin});
     }
+    knownPhone(st){ return /^qb_[0-9a-f]{32}$/.test(((st||this.state).deviceRef)||''); }
+    // Forgot PIN: a request to EcoLoans, written to the Ledger logbook. Nothing changes on the
+    // account here. Staff confirm it is the client, then set a temporary PIN in Ledger.
+    sendPinReset(){
+      const st=this.state; if(st.pinBusy) return;
+      const known=this.knownPhone(st), id=String(st.liId||'').replace(/\D/g,'');
+      if(!known&&id.length!==13){ this.setState({pinNote:'Enter your 13-digit SA ID number first.'}); return; }
+      this.setState({pinBusy:true, pinNote:''});
+      this.apiFetch('/pin-reset',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','accept':'application/json'},body:JSON.stringify(known?{accountRef:st.deviceRef}:{idNumber:id})})
+        .then(async r=>{
+          let j=null; try{ j=await r.json(); }catch(e){ j=null; }
+          if(r.status===429){ this.setState({pinBusy:false, pinNote:'Too many requests. Wait a while, or call EcoLoans.'}); return; }
+          if(!r.ok){ this.setState({pinBusy:false, pinNote:String((j&&j.error)||'Could not send the request. Try again, or call EcoLoans.').slice(0,160)}); return; }
+          this.setState({pinBusy:false, pinPhase:'forgotsent', liId:'', otp:'', pinNote:''});
+        })
+        .catch(()=>this.setState({pinBusy:false, pinNote:'Could not reach Quik1. Try again.'}));
+    }
     pinStart(st){
       const s=st||this.state;
-      if(/^qb_[0-9a-f]{32}$/.test(s.deviceRef||'')&&(s.accountLink||!Q1_ID_PIN)) return 'sign';
+      // A phone that signed in before is remembered: PIN only. A new phone uses ID + PIN.
+      if(/^qb_[0-9a-f]{32}$/.test(s.deviceRef||'')) return 'sign';
       if(s.inviteCode) return 'choose';
       return (Q1_ID_PIN||Q1_ID_SIGNIN)?'idpin':'unlinked';
     }
@@ -4385,7 +4425,7 @@ input,button,textarea{font-family:inherit}
       return {a,t,interest,total,monthly:total/t};
     }
     _ccEl=React.createRef();
-    keyTarget(st){ if(st.pinPhase!=='idpin') return 'pin'; if(st.keyTarget) return st.keyTarget; return String(st.liId||'').replace(/\D/g,'').length<13?'id':'pin'; }
+    keyTarget(st){ if(st.pinPhase==='forgot') return 'id'; if(st.pinPhase!=='idpin') return 'pin'; if(st.keyTarget) return st.keyTarget; return String(st.liId||'').replace(/\D/g,'').length<13?'id':'pin'; }
     tinyDock(){ try{ return window.innerWidth<340; }catch(e){ return false; } }
     narrowDock(){ try{ return window.innerWidth<380; }catch(e){ return false; } }
     bankWaitSaved(){ try{ return localStorage.getItem('q1BankWait')==='1'; }catch(e){ return false; } }
@@ -5412,8 +5452,8 @@ input,button,textarea{font-family:inherit}
         pinCellCount:PIN_LENGTH,
         otpCells:Array.from({length:PIN_LENGTH},(_,i)=>({char:s.otp[i]||'',bd:(this.keyTarget(s)==='pin'&&s.pinPhase==='idpin'&&i===s.otp.length)?'rgba(253,209,13,.7)':'rgba(255,255,255,.18)'})),
         keypad:['1','2','3','4','5','6','7','8','9','enter','0','⌫'].map(k=>{
-          const isEnter=k==='enter', idOk=s.pinPhase!=='idpin'||String(s.liId||'').replace(/\D/g,'').length===13, ready=isEnter&&s.otp.length===PIN_LENGTH&&idOk&&!s.pinBusy;
-          const submit=()=>{ const pin=this.state.otp; if(pin.length!==PIN_LENGTH||this.state.pinBusy) return;
+          const isEnter=k==='enter', idOk=s.pinPhase!=='idpin'||String(s.liId||'').replace(/\D/g,'').length===13, ready=isEnter&&!s.pinBusy&&(s.pinPhase==='forgot'?String(s.liId||'').replace(/\D/g,'').length===13:(s.otp.length===PIN_LENGTH&&idOk));
+          const submit=()=>{ if(this.state.pinPhase==='forgot') return this.sendPinReset(); const pin=this.state.otp; if(pin.length!==PIN_LENGTH||this.state.pinBusy) return;
             if(this.state.smsChallenge) this.submitSmsCode(pin); else this.submitBorrowerPin(pin); };
           return {
             label:isEnter?'Enter':k,
@@ -5430,7 +5470,7 @@ input,button,textarea{font-family:inherit}
                 return {otp:st.otp.slice(0,-1)};
               });
               this.setState(st=>{
-                if(this.keyTarget(st)==='id'){ const id=(String(st.liId||'').replace(/\D/g,'')+k).slice(0,13); return id.length===13?{liId:id,keyTarget:'pin',pinNote:''}:{liId:id,pinNote:''}; }
+                if(this.keyTarget(st)==='id'){ const id=(String(st.liId||'').replace(/\D/g,'')+k).slice(0,13); return (id.length===13&&st.pinPhase!=='forgot')?{liId:id,keyTarget:'pin',pinNote:''}:{liId:id,pinNote:''}; }
                 return {otp:(st.otp+k).slice(0,PIN_LENGTH)};
               });
             }
@@ -6337,12 +6377,12 @@ input,button,textarea{font-family:inherit}
         isSignup:s.screen==='signup',
         isSignupPending:s.screen==='signupPending',
         ...(()=>{
-          const accountPhase=['current','change','change2','choose','confirm','staff','unlinked','email','emailin','idpin','idphone'].includes(s.pinPhase);
+          const accountPhase=['current','change','change2','choose','confirm','staff','unlinked','email','emailin','idpin','idphone','forgot','forgotsent'].includes(s.pinPhase);
           const design=s.screen==='login'&&!accountPhase;
           const sms=!!s.smsChallenge&&design;
           const intro=design&&s.loginMode==='new'&&!s.otpMode&&s.loginIntro!==false&&!sms;
           const phoneStep=design&&s.loginMode==='new'&&s.loginIntro===false&&!sms&&!s.otpMode;
-          const phaseHead=s.pinPhase==='current'?'Enter your current PIN':s.pinPhase==='unlinked'?"This phone isn't linked yet":s.pinPhase==='change'?'Choose a new PIN':s.pinPhase==='change2'?'Confirm your new PIN':s.pinPhase==='choose'?'Choose a PIN':s.pinPhase==='confirm'?'Confirm your PIN':s.pinPhase==='email'?'Check your email':s.pinPhase==='emailin'?'Email a link':s.pinPhase==='idpin'?'Enter your ID and PIN':s.pinPhase==='idphone'?'ID and cellphone':s.pinPhase==='staff'?'Contact your loan officer':'Enter your PIN';
+          const phaseHead=s.pinPhase==='current'?'Enter your current PIN':s.pinPhase==='unlinked'?"This phone isn't linked yet":s.pinPhase==='change'?'Choose a new PIN':s.pinPhase==='change2'?'Confirm your new PIN':s.pinPhase==='choose'?'Choose a PIN':s.pinPhase==='confirm'?'Confirm your PIN':s.pinPhase==='email'?'Check your email':s.pinPhase==='emailin'?'Email a link':s.pinPhase==='idpin'?'Enter your ID and PIN':s.pinPhase==='idphone'?'ID and cellphone':s.pinPhase==='staff'?'Contact your loan officer':s.pinPhase==='forgot'?'Forgot your PIN?':s.pinPhase==='forgotsent'?'Request sent':(s.deviceName?'Welcome back, '+s.deviceName:'Enter your PIN');
           const phaseSub=s.pinPhase==='current'
             ?'Enter the '+PIN_LENGTH+'-digit PIN you use now. Then choose a new one.'
             :s.pinPhase==='unlinked'
@@ -6365,12 +6405,16 @@ input,button,textarea{font-family:inherit}
             ?'We match these to your loan file, then email a link. The ID and cellphone alone do not sign you in.'
             :s.pinPhase==='staff'
             ?'Staff can reset this device in Ledger. Your PIN stays the same.'
+            :s.pinPhase==='forgot'
+            ?(this.knownPhone(s)?'We send a PIN reset request to EcoLoans. They call you on the number on file to check it is you, then give you a temporary PIN.':'Enter your SA ID number. We send a PIN reset request to EcoLoans. They call you on the number on file to check it is you.')
+            :s.pinPhase==='forgotsent'
+            ?'EcoLoans will call you on the number on file to check it is you, then give you a temporary PIN. Sign in with it and choose a new PIN.'
             :'The '+PIN_LENGTH+' digits you chose when you signed up.';
           const savedFace=this.readWebauthn();
           let head=phaseHead, sub=phaseSub;
           if(design){
             if(sms){ head='Check your SMS'; sub='We sent a 4-digit code to the mobile number on file.'; }
-            else if(s.loginMode==='pin'){ head='Enter your PIN'; sub=s.accountLink?'Enter the '+PIN_LENGTH+'-digit PIN EcoLoans gave you.':'The '+PIN_LENGTH+' digits you chose when you signed up.'; }
+            else if(s.loginMode==='pin'){ head=(s.pinPhase==='sign'&&s.deviceName&&!s.accountLink)?'Welcome back, '+s.deviceName:'Enter your PIN'; sub=s.accountLink?'Enter the '+PIN_LENGTH+'-digit PIN EcoLoans gave you.':'The '+PIN_LENGTH+' digits you chose when you signed up.'; }
             else if(s.loginMode==='return'){ head='Good to see you again'; sub='Look at your phone to log in, or use your PIN.'; }
             else if(s.loginMode==='id'){ head='Welcome back'; sub='Log in with your mobile number and SA ID.'; }
             else if(phoneStep){ head="Let's get you started"; sub="Enter your number and we'll SMS you a code."; }
@@ -6406,9 +6450,22 @@ input,button,textarea{font-family:inherit}
         onIdTarget:()=>this.setState({keyTarget:'id',pinNote:''}),
         onPinTarget:()=>this.setState({keyTarget:'pin'}),
         pinNoteOn:!!s.pinNote&&s.pinPhase!=='email'&&s.pinPhase!=='staff',
-        showPinBack:s.screen==='login'&&(s.pinPhase==='staff'||s.pinPhase==='unlinked'||(s.pinPhase==='idpin'&&this.pinStart(s)!=='idpin')),
+        showPinBack:s.screen==='login'&&(s.pinPhase==='staff'||s.pinPhase==='unlinked'||s.pinPhase==='forgot'||(s.pinPhase==='idpin'&&this.pinStart(s)!=='idpin')),
         showUseId:false,
-        showIdEntry:s.screen==='login'&&s.pinPhase==='idpin',
+        showIdEntry:s.screen==='login'&&(s.pinPhase==='idpin'||(s.pinPhase==='forgot'&&!this.knownPhone(s))),
+        showPinCells:!(s.pinPhase==='forgot'||s.pinPhase==='forgotsent'),
+        showPinKeys:!(s.pinPhase==='forgotsent'||(s.pinPhase==='forgot'&&this.knownPhone(s))),
+        showPinLinks:s.screen==='login'&&!s.inviteCode&&!s.smsChallenge&&(s.pinPhase==='sign'||s.pinPhase==='idpin')&&(s.loginMode==='pin'||s.pinPhase==='idpin'),
+        showNotYou:s.pinPhase==='sign'&&this.knownPhone(s)&&!s.accountLink&&(Q1_ID_PIN||Q1_ID_SIGNIN),
+        notYouName:s.deviceName||'you',
+        onNotYou:()=>this.setState({pinPhase:'idpin',idTab:true,keyTarget:'',otp:'',pinNote:'',liId:''}),
+        onForgotPin:()=>this.setState({pinPhase:'forgot',otp:'',pinNote:'',keyTarget:'',liId:this.knownPhone(s)?'':String(s.liId||'')}),
+        showForgotSend:s.pinPhase==='forgot',
+        forgotSendLabel:s.pinBusy?'Sending…':'Send reset request',
+        forgotSendBg:(s.pinPhase==='forgot'&&(this.knownPhone(s)||/^\d{13}$/.test(s.liId||''))&&!s.pinBusy)?'#FDD10D':'rgba(253,209,13,.28)',
+        onForgotSend:()=>this.sendPinReset(),
+        showForgotDone:s.pinPhase==='forgotsent',
+        onForgotDone:()=>this.setState({pinPhase:this.pinStart(),pinNote:'',otp:'',liId:''}),
         onUseId:()=>Q1_ID_SIGNIN&&this.setState({screen:'login',pinPhase:'idpin',keyTarget:'',otp:'',pinNote:'',liId:'',loginIntro:false}),
         signEmail:s.signEmail||'',
         onSignEmail:e=>this.setState({signEmail:String(e.target.value||'').slice(0,160), pinNote:''}),
