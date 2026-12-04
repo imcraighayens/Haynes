@@ -17,6 +17,7 @@ import { answerBorrower, rand } from './_lib/q1-brain.js';
 import { notifyQ1Webhook } from './_lib/q1-webhook.js';
 import { redeemInvite, loginBorrower, logoutBorrower, issueVerification, consumeEmailLink, guardAuth, borrowerHome, changeBorrowerPin, pinChangePending } from './_lib/borrower.js';
 import { requestEmailSignIn, requestIdPhoneSignIn, requestPhoneSms, padSignIn } from './_lib/signin.js';
+import { requestPinReset } from './_lib/pin-reset.js';
 import { biometricStatus, registerOptions, registerCredential, loginOptions, loginCredential } from './_lib/borrower-webauthn.js';
 import {
   borrowerLoans, borrowerLoan, borrowerStatements, borrowerApplications,
@@ -413,6 +414,13 @@ export default wrap('quik1', async (req, res) => {
     if (id) throw new HttpError(404, 'Not found');
     if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
     return postBorrowerLogin(req, res);
+  } else if (head === 'pin-reset') {
+    if (id) throw new HttpError(404, 'Not found');
+    if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
+    const started = Date.now();
+    let out;
+    try { out = await requestPinReset(req, await readBody(req, PUBLIC_BODY_CAP)); } finally { await padSignIn(started); }
+    return json(res, 200, out, req);
   } else if (head === 'pin') {
     if (id) throw new HttpError(404, 'Not found');
     if (method === 'GET' || method === 'HEAD') return json(res, 200, await pinChangePending(req), req);

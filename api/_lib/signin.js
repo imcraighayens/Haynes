@@ -476,7 +476,7 @@ async function borrowerByOwnIdKey(idMac) {
   }
 }
 
-async function borrowerForId(idMac) {
+export async function borrowerForId(idMac) {
   if (!idMac) return null;
   let rows;
   try {
