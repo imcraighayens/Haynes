@@ -115,3 +115,11 @@ test('after switching to ID sign-in on a shared phone, Forgot PIN goes by the ID
   assert.match(quik, /const byId=s\.pinPhase==='idpin'\|\|!!s\.idTab;/);
   assert.match(quik, /const known=this\.forgotKnown\(st\), id=String\(st\.forgotId/);
 });
+
+// Craig, 4 Dec 2026: PIN alone is for a phone that already has access; a new phone signs in with ID + PIN.
+test('the sign-in bar shows PIN and Face ID only on a known phone, and Sign in only on a new one', async () => {
+  const fs = await import('node:fs'); const path = await import('node:path'); const url = await import('node:url');
+  const q = fs.readFileSync(path.join(path.dirname(url.fileURLToPath(import.meta.url)), '..', 'quik1', 'index.html'), 'utf8');
+  assert.match(q, /const knownPhone=this\.pinStart\(s\)==='sign'\|\|\(s\.loginMode==='pin'&&s\.pinPhase==='sign'\)\|\|s\.loginMode==='return';/);
+  assert.match(q, /\.filter\(d=>d\.k==='signup'\|\|\(d\.k==='id'\?\(!knownPhone\|\|!!s\.idTab\|\|cur==='id'\):\(knownPhone\|\|cur===d\.k\)\)\)/);
+});

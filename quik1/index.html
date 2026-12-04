@@ -4766,14 +4766,17 @@ input,button,textarea{font-family:inherit}
         { const onAuth=!!s.splashDone&&(s.screen==='login'||s.screen==='signup');
         v.showAuthDock=onAuth;
         if(onAuth){
-          const cur=s.screen==='signup'?'signup':s.loginMode==='return'?'face':s.loginMode==='pin'?((s.idTab&&s.pinPhase==='idpin')?'id':'pin'):s.loginMode==='id'?'id':(Q1_SIGNUP_OPEN?'signup':'');
-          const act0=s.authTap||cur;
+          // A phone that signed in before shows Face ID and PIN only. A new phone shows Sign in (ID + PIN) only:
+          // PIN alone is for a phone that already has access (Craig, 4 Dec 2026).
+          const knownPhone=this.pinStart(s)==='sign'||(s.loginMode==='pin'&&s.pinPhase==='sign')||s.loginMode==='return';
+          const cur=s.screen==='signup'?'signup':s.loginMode==='return'?'face':s.loginMode==='pin'?(((s.idTab||!knownPhone)&&s.pinPhase==='idpin')?'id':'pin'):s.loginMode==='id'?'id':(Q1_SIGNUP_OPEN?'signup':'');
+          const act0=s.authTap||cur||(knownPhone?'':'id');
           v.authDockItems=[
             {k:'face',label:'Face ID',path:'M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16M9 9.4v1.4M15 9.4v1.4M12 9.4v3.4l-1 .6M9.4 15.4a3.8 3.8 0 0 0 5.2 0',go:()=>this.setState({screen:'login',loginMode:'return',otpMode:false,loginIntro:false,smsChallenge:false,pinPhase:'sign',faceFail:false,pinNote:'',idTab:false})},
             {k:'pin',label:'PIN',path:'M6 10.5V8a6 6 0 0 1 12 0v2.5M5 10.5h14v9.5H5zM9 15.2h.01M12 15.2h.01M15 15.2h.01',go:()=>{ this.setState({screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false,smsChallenge:false,idTab:false,pinPhase:this.pinStart(),pinFirst:'',pinNote:''}); }},
             {k:'id',label:'Sign in',path:'M4.6 6.4h14.8v11.2H4.6zM8.4 11.2a1.6 1.6 0 1 0 0-.01M6.6 15.2a2.2 2.2 0 0 1 3.6 0M13 10h3.6M13 13.2h2.6',go:()=>this.setState(Q1_ID_SIGNIN?{screen:'login',loginMode:'id',otpMode:false,loginIntro:false,liError:'',smsChallenge:false,pinPhase:'sign'}:{screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false,smsChallenge:false,idTab:true,pinPhase:'idpin',keyTarget:'',pinFirst:'',pinNote:'',liId:''})},
             {k:'signup',label:'Sign up',path:'M10 11a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2ZM3.4 20a6.6 6.6 0 0 1 13.2 0M19 8v6M16 11h6',go:()=>v.onIntroSignup&&v.onIntroSignup()}
-          ].filter(d=>d.k!=='id'||Q1_ID_PIN||Q1_ID_SIGNIN).map(d=>{ const off=d.k==='signup'&&!Q1_SIGNUP_OPEN; const act=!off&&act0===d.k; const g0=d.go; return {...d,off,go:()=>{ if(off) return; clearTimeout(this._authT); this.setState({authTap:d.k}); this._authT=setTimeout(()=>this.setState({authTap:null}),1400); if(!act||(d.k==='signup'&&s.screen!=='signup')) g0(); },
+          ].filter(d=>d.k!=='id'||Q1_ID_PIN||Q1_ID_SIGNIN).filter(d=>d.k==='signup'||(d.k==='id'?(!knownPhone||!!s.idTab||cur==='id'):(knownPhone||cur===d.k))).map(d=>{ const off=d.k==='signup'&&!Q1_SIGNUP_OPEN; const act=!off&&act0===d.k; const g0=d.go; return {...d,off,go:()=>{ if(off) return; clearTimeout(this._authT); this.setState({authTap:d.k}); this._authT=setTimeout(()=>this.setState({authTap:null}),1400); if(!act||cur!==d.k||(d.k==='signup'&&s.screen!=='signup')) g0(); },
             gap:act?'8px':'0px',labelW:act?'90px':'0px',labelO:act?1:0,pad:act?'18px':'13px',
             labelX:act?'0px':'-6px',labelBlur:act?'0px':'3px',labelDelay:act?'.12s':'0s',
             bg:act?'#FDD10D':'transparent',ink:off?'rgba(255,255,255,.28)':act?'#0B0620':'rgba(255,255,255,.75)',
