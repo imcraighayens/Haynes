@@ -182,14 +182,14 @@ test('login controls scroll into view and click at 320x568 and 375x812', { skip,
           assert.equal(keyBox.fully, true, JSON.stringify(keyBox));
           assert.equal(keyBox.clickable, true, JSON.stringify(keyBox));
         }
-        // The four-item dock stays on screen under the keys.
+        // The dock stays on screen under the keys. A phone that already has access gets Face ID and PIN, not ID.
         const dockState = await page.evaluate(() => {
           const dock = document.querySelector('.q-auth-dock');
           const box = dock.firstElementChild.getBoundingClientRect();
           return { shown: getComputedStyle(dock).display !== 'none', items: [...dock.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')), bottom: box.bottom, vh: window.innerHeight };
         });
         assert.equal(dockState.shown, true);
-        assert.deepEqual(dockState.items, ['Face ID', 'PIN', 'Sign in', 'Sign up']);
+        assert.deepEqual(dockState.items, ['Face ID', 'PIN', 'Sign up']);
         assert.ok(dockState.bottom <= dockState.vh, JSON.stringify(dockState));
         assert.equal(knownHead.overflow === 'auto' || knownHead.overflow === 'scroll' || knownHead.overflow === 'visible' || knownHead.overflow === 'hidden', true, knownHead.overflow);
 

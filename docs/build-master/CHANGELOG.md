@@ -9,8 +9,18 @@ Screens are in `screens/<date>/`.
 
 > **Go-live, 4 Dec 2026, 09:40 SAST.** Quik1: PR #87 squash-merged to master (`9bc8351`), production deploy `dpl_364yuDMaAnDx3DWB6q5BWjCmQuJG` on quik1.app. Ledger: production deploy `dpl_CXySHr4Y1MGLUkSJMQVw8ppy1iTc` on quik1ledger.com (patches 58 to 61, logo, Activity card). To roll back the Ledger, promote `dpl_AVpQSbcmbTZbxkBfuiuRao9T7yun` (patch57).
 
+### Quik1: sign-in tabs match the phone
+- **Status:** Preview (branch `quik1-signin-tabs`), waiting for Craig's go.
+- **Asked for:** "sign and pin on the quik1 are the same thing, pin should be when you already been given access and your ID has already signed in now you can just use FaceID or pin to login not ID everytime".
+- **What changed:**
+  - New phone: the bar shows one way in, "Sign in" (ID + PIN), plus Sign up. The separate PIN and Face ID tabs are gone there.
+  - Phone that signed in before: the bar shows Face ID and PIN only. No ID. "Not <name>? Sign in with ID" still switches accounts.
+- **Where:** `quik1/index.html`: `knownPhone`, `authDockItems` filter.
+- **Tested:** new phone, known phone and "Not you" at 390x844, no page errors. Full `npm test`.
+- **Screens:** `quik1/signin-new-phone-one-tab.png`, `quik1/signin-known-phone-pin-faceid.png`.
+
 ### Quik1: spacing and alignment pass on every sheet and pop-up
-- **Status:** Live once PR #89 is merged (Craig: "now go publish once done", 4 Dec 2026).
+- **Status:** Live, 4 Dec 2026 10:13 SAST (PR #89, master `5417e28`).
 - **Asked for:** "fix all small designs flaws like these where the padding and spacing is not well done" (screenshot of the Statements header).
 - **What changed:**
   - Sheet titles had 2px under the yellow rule; they now have 18px above and 12px below.

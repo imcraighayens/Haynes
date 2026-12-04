@@ -86,7 +86,9 @@ test('the Face ID button stays hidden when the platform authenticator is unavail
     await pageWaitFor(page, () => /We've got you/.test(document.body.innerText), null, { timeoutMs: 20000 });
     assert.equal(await page.evaluate(dismissSplash), true);
     await page.waitForTimeout(200);
-    assert.equal(await page.locator('[aria-label="Face ID"]').count(), 1);
+    // A new phone is offered Sign in (ID + PIN) only: Face ID and PIN are for a phone that already has access.
+    assert.equal(await page.locator('[aria-label="Face ID"]').count(), 0);
+    assert.equal(await page.locator('[aria-label="Sign in"]').count(), 1);
     const stayedOut = await page.evaluate(() => {
       const root = document.getElementById('dc-root');
       const key = Object.keys(root).find((k) => k.startsWith('__reactContainer'));
