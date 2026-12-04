@@ -10,7 +10,8 @@ export const CLIENT_EVENT = {
   newPhone: 'QUIK1 NEW PHONE',
   wrongPin: 'QUIK1 WRONG PIN',
   locked: 'QUIK1 LOCKED',
-  faceOn: 'QUIK1 FACE ID ON'
+  faceOn: 'QUIK1 FACE ID ON',
+  pinReset: 'QUIK1 PIN RESET REQUESTED'
 };
 
 // Wrong PIN tries in a row before staff are told.

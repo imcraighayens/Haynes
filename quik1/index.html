@@ -315,6 +315,17 @@
     .q-step { padding-bottom: calc(10px + env(safe-area-inset-bottom)) !important; }
     .q-auth-pad:has(input[data-q-idpin]) .q-pin-back { display: block; }
   }
+  /* Pop-up style (Statements, withdrawal status, withdraw steps): a card over the blurred dashboard. */
+  [data-q-pop="on"] { top: 0 !important; z-index: 47 !important; background: rgba(6,8,12,.38) !important; backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); }
+  [data-q-pop="on"] > div { top: calc(58px + var(--q-safe-top, env(safe-area-inset-top, 0px))) !important; left: 10px !important; right: 10px !important; bottom: calc(10px + env(safe-area-inset-bottom)) !important; border-radius: 28px !important; border: 1px solid rgba(255,255,255,.12) !important; box-shadow: 0 24px 60px -18px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.08) !important; animation: q-up .34s cubic-bezier(.33,1,.68,1) !important; }
+  [data-q-flowpop="on"] { position: absolute !important; left: 10px; right: 10px; top: calc(58px + var(--q-safe-top, env(safe-area-inset-top, 0px))); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 48; border-radius: 28px; overflow: hidden; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 24px 60px -18px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.08); animation: q-up .34s cubic-bezier(.33,1,.68,1); }
+  [data-q-flowpop="on"] > div:first-child { padding-top: 16px !important; }
+  @media (prefers-reduced-motion: reduce) { [data-q-pop="on"] > div, [data-q-flowpop="on"] { animation: none !important; } }
+  /* Pop-ups: one close button, top right. It always goes back to the screen before. */
+  [data-q-pop="on"] [data-q-sheet-x], [data-q-pop="off"] [data-q-pop-x] { display: none !important; }
+  [data-q-flow-x] { display: none !important; }
+  [data-q-flowpop="on"] [data-q-flow-x] { display: grid !important; }
+  [data-q-flowpop="on"] [data-q-flow-back], [data-q-flowpop="on"] [data-q-step-eyebrow], [data-q-flowpop="on"] [data-q-flow-logo] { display: none !important; }
 </style>
 <script>
 /* This file lives in /quik1/. quik1.app rewrites "/" onto it while the
@@ -384,6 +395,16 @@
    (digits, Backspace, Enter). Phones never get the system keyboard here. */
 document.addEventListener('keydown', function (e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  // The Forgot PIN pop-up takes the keys while it is open: Escape closes it.
+  var pop = document.querySelector('.q-forgot');
+  if (pop) {
+    var pb = null, fk = pop.querySelector('.q-forgot-keys');
+    if (e.key === 'Escape') pb = pop.querySelector('[data-q-forgot-close]');
+    else if (fk && /^[0-9]$/.test(e.key)) pb = [].find.call(fk.querySelectorAll('button'), function (b) { return b.textContent.trim() === e.key; });
+    else if (fk && e.key === 'Backspace') pb = fk.querySelector('button[aria-label="Delete"]');
+    if (pb) { e.preventDefault(); pb.click(); }
+    return;
+  }
   var pad = document.querySelector('.q-keys');
   if (!pad || !pad.getBoundingClientRect().width) return;
   var a = document.activeElement;
@@ -940,10 +961,11 @@ input,button,textarea{font-family:inherit}
 
     <!-- ── Menu drawer ───────────────────────────────────────── -->
     <sc-if value="{{ panelOpen }}">
-      <div sc-camel-on-click="{{ onClosePanel }}" style="position:absolute;top:{{ panelTop }};left:0;right:0;bottom:0;z-index:22;background:transparent;animation:{{ scrimAnim }}">
+      <div data-q-pop="{{ panelPopAttr }}" sc-camel-on-click="{{ onClosePanel }}" style="position:absolute;top:{{ panelTop }};left:0;right:0;bottom:0;z-index:22;background:transparent;animation:{{ scrimAnim }}">
         <div sc-camel-on-click="{{ stopClick }}" style="position:absolute;top:0;left:0;bottom:0;right:{{ panelRight }};border-radius:0;border:0;background:var(--q-panel);backdrop-filter:blur(34px) saturate(110%);-webkit-backdrop-filter:blur(34px) saturate(110%);box-shadow:none;color:var(--q-ink);display:flex;flex-direction:column;overflow:hidden;transition:right .46s cubic-bezier(.33,1,.68,1);animation:{{ drawerAnim }}">
+          <button data-q-pop-x="1" sc-camel-on-click="{{ onClosePanel }}" aria-label="Close" style="position:absolute;top:14px;right:14px;z-index:41;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);display:grid;place-items:center;cursor:pointer"><svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:var(--q-ink, #FFFFFF);stroke-width:2.2;stroke-linecap:round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
           <sc-if value="{{ isSheetPage }}">
-            <button sc-camel-on-click="{{ onClosePanel }}" aria-label="Close" style="position:absolute;right:20px;bottom:36px;z-index:40;opacity:{{ panelCloseOp }};pointer-events:{{ panelClosePe }};transition:opacity .25s ease;width:56px;height:56px;border-radius:50%;border:1px solid rgba(var(--q-fg),.14);background:var(--q-btn);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 14px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(var(--q-fg),.14);display:grid;place-items:center;cursor:pointer;animation:q-up .4s cubic-bezier(.22,1,.36,1);transition:transform .2s cubic-bezier(.33,1,.68,1)" style-hover="transform:scale(1.06)" style-active="transform:scale(.94)">
+            <button data-q-sheet-x="1" sc-camel-on-click="{{ onClosePanel }}" aria-label="Close" style="position:absolute;right:20px;bottom:36px;z-index:40;opacity:{{ panelCloseOp }};pointer-events:{{ panelClosePe }};transition:opacity .25s ease;width:56px;height:56px;border-radius:50%;border:1px solid rgba(var(--q-fg),.14);background:var(--q-btn);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 14px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(var(--q-fg),.14);display:grid;place-items:center;cursor:pointer;animation:q-up .4s cubic-bezier(.22,1,.36,1);transition:transform .2s cubic-bezier(.33,1,.68,1)" style-hover="transform:scale(1.06)" style-active="transform:scale(.94)">
               <svg sc-camel-view-box="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:var(--q-ink);stroke-width:2.4;stroke-linecap:round"><path d="M6 6l12 12M18 6 6 18"></path></svg>
             </button>
           </sc-if>
@@ -1381,12 +1403,10 @@ input,button,textarea{font-family:inherit}
               <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Statements</p>
             </div>
           <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:4px 18px 120px">
-            <p style="margin:6px 0 0;font-size:14px;line-height:1.5;color:rgba(var(--q-fg),.6)">A monthly record of your account, ready to send to a bank or landlord.</p>
-
             <sc-if value="{{ noStatements }}">
               <div style="margin-top:18px;padding:14px 0 0;border-top:1px solid rgba(var(--q-fg),.10);text-align:center">
                 <p style="margin:0;font-size:15px;color:rgba(var(--q-fg),.72)">No statements yet</p>
-                <p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:rgba(var(--q-fg),.6)">Your first statement is issued on the first of the month after you draw.</p>
+                <p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:rgba(var(--q-fg),.6)">Your first one comes the month after you draw.</p>
               </div>
             </sc-if>
             <div style="margin-top:16px;display:flex;flex-direction:column;gap:14px">
@@ -1435,7 +1455,6 @@ input,button,textarea{font-family:inherit}
               </sc-for>
             </div>
 
-            <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:rgba(var(--q-fg),.6)">The current month runs to date. A final statement is issued on the first of next month.</p>
           </div>
         </div>
       </sc-if>
@@ -1713,13 +1732,9 @@ input,button,textarea{font-family:inherit}
                     <span style="flex:0 0 auto;padding:3px 9px;border-radius:999px;background:{{ t.whoBg }};font-size:10.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:{{ t.whoInk }}">{{ t.who }}</span>
                   </div>
                   <p style="margin:4px 0 0;font-size:13px;line-height:1.45;color:rgba(var(--q-fg),.62)">{{ t.meta }}</p>
-                  <p style="margin:5px 0 0;font-size:12.5px;line-height:1.5;color:rgba(var(--q-fg),.6)">{{ t.admin }}</p>
                 </div>
               </div>
             </sc-for>
-          </div>
-          <div style="margin-top:6px;padding:14px 0 0;border-top:1px solid rgba(var(--q-fg),.10)">
-            <p style="margin:0;font-size:14px;line-height:1.5;color:var(--q-ink)">Funds land in the account ending 4471. Most payouts clear within two hours on a banking day.</p>
           </div>
           <button sc-camel-on-click="{{ nav.home }}" style="margin-top:20px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:6px 6px 6px 26px;border-radius:999px;border:0;background:#FDD10D;cursor:pointer;font-size:17px;font-weight:700;color:#0B0620">
             Go to my loan
@@ -1960,6 +1975,14 @@ input,button,textarea{font-family:inherit}
                 <button sc-camel-on-click="{{ key.onClick }}" aria-label="{{ key.aria }}" style="height:52px;border-radius:14px;border:1px solid {{ key.border }};background:{{ key.bg }};color:{{ key.ink }};font-size:{{ key.size }};font-weight:{{ key.weight }};cursor:{{ key.cursor }};font-family:inherit;transition:background .2s ease,color .2s ease" style-active="background:rgba(253,209,13,.25)">{{ key.label }}</button>
               </sc-for>
             </div>
+            <sc-if value="{{ showPinLinks }}">
+              <div class="q-pin-links" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                <sc-if value="{{ showNotYou }}">
+                  <button data-q-notyou="1" sc-camel-on-click="{{ onNotYou }}" style="padding:6px 0;border:0;background:transparent;cursor:pointer;font-size:14px;font-weight:500;color:rgba(255,255,255,.6);font-family:inherit">Not {{ notYouName }}? <span style="color:#FDD10D">Sign in with ID</span></button>
+                </sc-if>
+                <button data-q-forgot="1" sc-camel-on-click="{{ onForgotPin }}" style="margin-left:auto;padding:6px 0;border:0;background:transparent;cursor:pointer;font-size:14px;font-weight:600;color:#FDD10D;font-family:inherit">Forgot PIN?</button>
+              </div>
+            </sc-if>
             <sc-if value="{{ showBrowse }}">
               <button data-q-browse="1" sc-camel-on-click="{{ onBrowse }}" style="align-self:flex-end;padding:6px 0;border:0;background:transparent;cursor:pointer;font-size:14px;font-weight:500;color:#FDD10D">Browse the app</button>
             </sc-if>
@@ -1975,6 +1998,44 @@ input,button,textarea{font-family:inherit}
           </div>
         </sc-if>
       </div>
+      <sc-if value="{{ forgotOpen }}">
+        <div class="q-forgot" data-q-forgot-pop="1" role="dialog" aria-modal="true" aria-labelledby="q-forgot-h" sc-camel-on-click="{{ onForgotBackdrop }}" style="position:absolute;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(12px + env(safe-area-inset-bottom));background:rgba(6,8,12,.42);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);animation:q-in .24s cubic-bezier(.2,.8,.2,1)">
+          <div style="width:100%;max-width:420px;max-height:calc(100% - 24px);overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:14px;padding:22px 20px 20px;border-radius:28px;background:linear-gradient(180deg,rgba(32,36,46,.96) 0%,rgba(18,21,28,.98) 100%);border:1px solid rgba(255,255,255,.10);box-shadow:0 24px 60px -18px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08);color:#FFFFFF;animation:q-up .34s cubic-bezier(.33,1,.68,1)">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+              <h3 id="q-forgot-h" style="margin:0;font-size:24px;font-weight:500;letter-spacing:-.03em;line-height:1.15">
+                <sc-if value="{{ forgotAsk }}">Forgot your PIN<span style="color:#FDD10D">?</span></sc-if><sc-if value="{{ forgotSent }}">Request sent<span style="color:#FDD10D">.</span></sc-if>
+              </h3>
+              <button data-q-forgot-close="1" sc-camel-on-click="{{ onForgotClose }}" aria-label="Close" style="flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);display:grid;place-items:center;cursor:pointer">
+                <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:#FFFFFF;stroke-width:2.2;stroke-linecap:round"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+              </button>
+            </div>
+            <sc-if value="{{ forgotAsk }}">
+              <p style="margin:0;font-size:14.5px;line-height:1.5;color:rgba(255,255,255,.68);text-wrap:pretty">{{ forgotSub }}</p>
+              <sc-if value="{{ forgotNeedsId }}">
+                <span class="q-pill" style="display:flex;align-items:center;gap:10px;height:56px;padding:0 20px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(253,209,13,.55)">
+                  <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:19px;height:19px;fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M3.5 6.5h17v11h-17zM7 14.5c.4-1.3 1.3-2 2.5-2s2.1.7 2.5 2M9.5 10.6h.01M14.5 10h3.5M14.5 13.5h3.5"></path></svg>
+                  <input data-q-forgot-id="1" value="{{ forgotId }}" readonly inputmode="none" tabindex="-1" aria-label="SA ID number" placeholder="SA ID number, 13 digits" style="caret-color:transparent;flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;color:#FFFFFF;font-size:16px;letter-spacing:.06em">
+                  <sc-if value="{{ forgotIdOk }}"><svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:18px;height:18px;fill:none;stroke:#3DDC84;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+                </span>
+                <div class="q-forgot-keys" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+                  <sc-for list="{{ forgotKeys }}" as="fk" hint-placeholder-count="12">
+                    <button sc-camel-on-click="{{ fk.onClick }}" aria-label="{{ fk.aria }}" style="visibility:{{ fk.vis }};height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#FFFFFF;font-size:18px;font-weight:500;cursor:pointer;font-family:inherit" style-active="background:rgba(253,209,13,.25)">{{ fk.label }}</button>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{ forgotNote }}"><p role="alert" style="margin:0;font-size:13px;line-height:1.4;color:#FF8A7A">{{ forgotNote }}</p></sc-if>
+              <button data-q-forgot-send="1" sc-camel-on-click="{{ onForgotSend }}" style="width:100%;height:56px;border-radius:999px;border:0;background:{{ forgotSendBg }};cursor:pointer;font-size:16px;font-weight:700;color:#0B0620;font-family:inherit">{{ forgotSendLabel }}</button>
+            </sc-if>
+            <sc-if value="{{ forgotSent }}">
+              <div data-q-forgot-done="1" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;background:rgba(61,220,132,.10);border:1px solid rgba(61,220,132,.35)">
+                <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:22px;height:22px;fill:none;stroke:#3DDC84;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+                <span style="font-size:14px;line-height:1.45;color:rgba(255,255,255,.85)">EcoLoans will call you with a temporary PIN.</span>
+              </div>
+              <button sc-camel-on-click="{{ onForgotClose }}" style="width:100%;height:56px;border-radius:999px;border:0;background:#FDD10D;cursor:pointer;font-size:16px;font-weight:700;color:#0B0620;font-family:inherit">Done</button>
+            </sc-if>
+          </div>
+        </div>
+      </sc-if>
     </sc-if>
 
     <!-- ── Sign up ───────────────────────────────────────────── -->
@@ -2152,19 +2213,23 @@ input,button,textarea{font-family:inherit}
     </sc-if>
 
     <!-- ── Application flow ──────────────────────────────────── -->
+    <sc-if value="{{ flowPopOn }}">
+      <div class="q-flow-scrim" data-q-flow-scrim="1" sc-camel-on-click="{{ onFlowScrim }}" style="position:absolute;inset:0;z-index:47;background:rgba(6,8,12,.38);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);animation:q-in .24s cubic-bezier(.2,.8,.2,1)"></div>
+    </sc-if>
     <sc-if value="{{ inFlow }}">
-      <div style="flex:1;display:flex;flex-direction:column;min-height:0;background:{{ flowBg }}">
+      <div data-q-flowpop="{{ flowPopAttr }}" style="flex:1;display:flex;flex-direction:column;min-height:0;background:{{ flowBg }}">
         <div data-q-safe-header="flow" style="flex:0 0 auto;padding:calc(8px + var(--q-safe-top, env(safe-area-inset-top, 0px))) 24px 14px;display:flex;flex-direction:column;gap:12px">
           <div style="display:flex;align-items:center;gap:12px">
-            <button sc-camel-on-click="{{ nav.back }}" aria-label="Back" style="height:44px;display:flex;align-items:center;gap:6px;padding:0 16px 0 12px;border-radius:999px;cursor:pointer;-webkit-appearance:none;appearance:none;font-family:inherit;font-size:14px;font-weight:600;line-height:1;white-space:nowrap;color:{{ fInk }};border:1px solid rgba(253,209,13,.55);background:{{ backGlass }};backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px -8px rgba(0,0,0,.35)" style-hover="filter:brightness(1.06)">
+            <button data-q-flow-back="1" sc-camel-on-click="{{ nav.back }}" aria-label="Back" style="height:44px;display:flex;align-items:center;gap:6px;padding:0 16px 0 12px;border-radius:999px;cursor:pointer;-webkit-appearance:none;appearance:none;font-family:inherit;font-size:14px;font-weight:600;line-height:1;white-space:nowrap;color:{{ fInk }};border:1px solid rgba(253,209,13,.55);background:{{ backGlass }};backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px -8px rgba(0,0,0,.35)" style-hover="filter:brightness(1.06)">
               <svg sc-camel-view-box="0 0 24 24" style="width:18px;height:18px;flex:0 0 auto;fill:none;stroke:{{ fInk }};stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round"><path d="M19 12H6M11.5 5.5 5 12l6.5 6.5"></path></svg>
               <span style="display:block;white-space:nowrap;line-height:1;letter-spacing:0">Back</span>
             </button>
             <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
-              <span style="font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:{{ fMute }};white-space:nowrap">Step {{ stepNum }} of {{ stepTotal }}</span>
+              <span data-q-step-eyebrow="1" style="font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:{{ fMute }};white-space:nowrap">Step {{ stepNum }} of {{ stepTotal }}</span>
               <span style="font-size:14px;font-weight:600;color:{{ fInk }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ stepName }}</span>
             </span>
-            <sc-if value="{{ showFlowLogo }}"><img src="9385ac18-1427-408b-b351-d86435f8c60f.png" alt="Quik1" style="margin-left:auto;width:66px;height:auto;display:block"></sc-if>
+            <sc-if value="{{ showFlowLogo }}"><img data-q-flow-logo="1" src="9385ac18-1427-408b-b351-d86435f8c60f.png" alt="Quik1" style="margin-left:auto;width:66px;height:auto;display:block"></sc-if>
+            <button data-q-flow-x="1" sc-camel-on-click="{{ nav.back }}" aria-label="Close" style="flex:0 0 auto;margin-left:auto;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);place-items:center;cursor:pointer"><svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:{{ fInk }};stroke-width:2.2;stroke-linecap:round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
           </div>
           <div style="height:4px;border-radius:999px;background:{{ fLine }};overflow:hidden">
             <div style="height:100%;border-radius:999px;background:#FDD10D;width:{{ stepPct }}%;transition:width .6s cubic-bezier(.33,1,.68,1)"></div>
@@ -3155,6 +3220,8 @@ input,button,textarea{font-family:inherit}
   const GLASS='rgba(255,255,255,.07)', GLASS_2='rgba(255,255,255,.12)', ON_GLASS='rgba(255,255,255,.62)';
   const NEW_FLOW=['docs','kyc'];
   const RE_FLOW=['amount','purpose'];
+  // Sheets shown as a pop-up card over the blurred dashboard instead of a full page.
+  const POP_SHEETS=['statements','tracker'];
   const LIMIT=8000;
   
   class Component extends DCLogic {
@@ -3409,7 +3476,7 @@ input,button,textarea{font-family:inherit}
       try{
         const ref=this.state.deviceRef||'';
         if(!/^qb_[0-9a-f]{32}$/.test(ref)) localStorage.removeItem('quik1.device.v1');
-        else localStorage.setItem('quik1.device.v1', JSON.stringify({ accountRef: ref }));
+        else{ const pn=String((!this.state.guest&&!this.state.previewClientId&&this.state.customer&&this.state.profile&&this.state.profile.name)||'').trim().split(/\s+/)[0].replace(/[^\p{L}' -]/gu,'').slice(0,40); if(pn) this.state.deviceName=pn; const nm=pn||this.state.deviceName||''; localStorage.setItem('quik1.device.v1', JSON.stringify(nm?{ accountRef: ref, name: nm.slice(0,40) }:{ accountRef: ref })); }
       }catch(e){}
     }
     prepareBorrowerAuth(){
@@ -3418,7 +3485,7 @@ input,button,textarea{font-family:inherit}
       try{
         const raw=localStorage.getItem('quik1.device.v1');
         const a=raw?JSON.parse(raw):null;
-        if(a&&typeof a.accountRef==='string'&&/^qb_[0-9a-f]{32}$/.test(a.accountRef)) ref=a.accountRef;
+        if(a&&typeof a.accountRef==='string'&&/^qb_[0-9a-f]{32}$/.test(a.accountRef)){ ref=a.accountRef; if(typeof a.name==='string') this.state.deviceName=a.name.replace(/[^\p{L}' -]/gu,'').slice(0,40); }
       }catch(e){}
       let code='';
       try{
@@ -4200,9 +4267,32 @@ input,button,textarea{font-family:inherit}
       }
       this.finishBorrower('/login', {accountRef:ref, pin:pin});
     }
+    // Withdraw steps for a signed-in client open as a pop-up over the blurred dashboard.
+    withdrawPop(st){ const s=st||this.state; return !!s.customer&&!!s.withdrawMode&&(s.screen==='amount'||s.screen==='purpose'); }
+    knownPhone(st){ return /^qb_[0-9a-f]{32}$/.test(((st||this.state).deviceRef)||''); }
+    // Forgot PIN uses the remembered account only when the client did not switch to ID sign-in.
+    // After "Not <name>? Sign in with ID" (or on the ID screen) the request goes by ID number.
+    forgotKnown(st){ const s=st||this.state; return this.knownPhone(s)&&!s.forgotById; }
+    // Forgot PIN: a request to EcoLoans, written to the Ledger logbook. Nothing changes on the
+    // account here. Staff confirm it is the client, then set a temporary PIN in Ledger.
+    sendPinReset(){
+      const st=this.state; if(st.pinBusy) return;
+      const known=this.forgotKnown(st), id=String(st.forgotId||'').replace(/\D/g,'');
+      if(!known&&id.length!==13){ this.setState({forgotNote:'Enter your 13-digit SA ID number first.'}); return; }
+      this.setState({pinBusy:true, forgotNote:''});
+      this.apiFetch('/pin-reset',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','accept':'application/json'},body:JSON.stringify(known?{accountRef:st.deviceRef}:{idNumber:id})})
+        .then(async r=>{
+          let j=null; try{ j=await r.json(); }catch(e){ j=null; }
+          if(r.status===429){ this.setState({pinBusy:false, forgotNote:'Too many requests. Wait a while, or call EcoLoans.'}); return; }
+          if(!r.ok){ this.setState({pinBusy:false, forgotNote:String((j&&j.error)||'Could not send the request. Try again, or call EcoLoans.').slice(0,160)}); return; }
+          this.setState({pinBusy:false, forgot:'sent', forgotId:''});
+        })
+        .catch(()=>this.setState({pinBusy:false, forgotNote:'Could not reach Quik1. Try again.'}));
+    }
     pinStart(st){
       const s=st||this.state;
-      if(/^qb_[0-9a-f]{32}$/.test(s.deviceRef||'')&&(s.accountLink||!Q1_ID_PIN)) return 'sign';
+      // A phone that signed in before is remembered: PIN only. A new phone uses ID + PIN.
+      if(/^qb_[0-9a-f]{32}$/.test(s.deviceRef||'')) return 'sign';
       if(s.inviteCode) return 'choose';
       return (Q1_ID_PIN||Q1_ID_SIGNIN)?'idpin':'unlinked';
     }
@@ -4408,7 +4498,7 @@ input,button,textarea{font-family:inherit}
     switchPanel(target,fromMenu){
       if(this.state.dockPeek){ clearTimeout(this._peekT); this.setState({dockPeek:false}); }
       if(this.state.screen===target) return;
-      this.setState(st=>({panelPhase:'out',menuOpen:fromMenu===undefined?st.menuOpen:fromMenu}));
+      this.setState(st=>({panelPhase:'out',menuOpen:fromMenu===undefined?st.menuOpen:fromMenu,popPrev:POP_SHEETS.includes(target)?st.screen:''}));
       clearTimeout(this._panelT);
       this._panelT=setTimeout(()=>this.setState({screen:target,panelPhase:'in'}),400);
     }
@@ -5002,12 +5092,14 @@ input,button,textarea{font-family:inherit}
           this.setState({screen:'who',amount:amt,amountInput:String(amt),
             income:String(parseInt(String(s.estIncome).replace(/\D/g,'')||'0',10)||'')});
         },
-          isHome:s.screen==='home'||SHEETS.includes(s.screen)||s.closing==='panel',
+          isHome:s.screen==='home'||SHEETS.includes(s.screen)||s.closing==='panel'||this.withdrawPop(s),
           panelOpen:s.menuOpen||SHEETS.includes(s.screen)||s.closing==='panel',
         isSheetPage:SHEETS.includes(s.screen)&&s.closing!=='panel',
+        // Statements and the withdrawal status open as a pop-up card over the blurred dashboard.
+        panelPopAttr:POP_SHEETS.includes(s.screen)?'on':'off',
         menuView:!SHEETS.includes(s.screen),
         panelRight:'0px',
-        onClosePanel:()=>{ clearTimeout(this._panelT); this.dismiss('panel',{menuOpen:false,panelPhase:'',screen:SHEETS.includes(s.screen)?'home':s.screen}); },
+        onClosePanel:()=>{ clearTimeout(this._panelT); if(POP_SHEETS.includes(s.screen)&&SHEETS.includes(s.popPrev)&&!POP_SHEETS.includes(s.popPrev)){ const to=s.popPrev; this.setState({popPrev:''}); this.switchPanel(to,false); return; } this.dismiss('panel',{menuOpen:false,panelPhase:'',screen:SHEETS.includes(s.screen)?'home':s.screen}); },
         isSchedule:s.screen==='schedule', isStatements:s.screen==='statements', isSupport:s.screen==='support',
         onCloseSheet:()=>{
           if(s.menuOpen) return this.switchPanel('home',true);
@@ -5031,7 +5123,10 @@ input,button,textarea{font-family:inherit}
           this.dismiss('panel',{screen:'home',panelPhase:''});
         },
         showFlowCta:stepIdx>=0&&s.screen!=='who'&&!(s.screen==='amount'&&s.customer&&((!!s.activeLoan&&!s.topUpMode)||this.headroom(s)<500)),
-        ctaBottom:(onTabScreen||(!!s.customer&&!['login','signup','signupPending','estimate','deciding'].includes(s.screen)))?'calc(72px + env(safe-area-inset-bottom))':'calc(8px + env(safe-area-inset-bottom))',
+        flowPopOn:this.withdrawPop(s),
+        flowPopAttr:this.withdrawPop(s)?'on':'off',
+        onFlowScrim:e=>{ if(e&&e.target!==e.currentTarget) return; nav.back(); },
+        ctaBottom:this.withdrawPop(s)?'calc(14px)':(onTabScreen||(!!s.customer&&!['login','signup','signupPending','estimate','deciding'].includes(s.screen)))?'calc(72px + env(safe-area-inset-bottom))':'calc(8px + env(safe-area-inset-bottom))',
         ctaLabel:ctaLabel, ctaHint:ctaValid?'':ctaHint,
         ctaAction:ctaValid?ctaAction:()=>{},
         ctaBg:ctaValid?'#FDD10D':'rgba(255,255,255,.66)',
@@ -6204,7 +6299,7 @@ input,button,textarea{font-family:inherit}
         showTermPicker:(!s.customer||unlocked)&&!topUp,
         amountTitle:s.customer?(s.withdrawMode?'Withdraw':(s.topUpMode&&hasLoan)?'Top up':'Withdraw'):'How much do you need',
         amountTitleMark:s.customer?'.':'?',
-        amountSub:s.customer?(s.withdrawMode?('Up to '+this.money(this.headroom(s))+' after what you owe. Paid into '+((s.profile&&s.profile.bank)||'your bank')+'.'):hasLoan?((s.topUpMode&&canTopUp)?('Add up to '+this.money(available)+' to your current loan. Approved by Quik1 before it is paid.'):s.topUpMode?'Not available on your account yet.':'Available once your current loan is paid up.'):('You qualify for up to '+this.money(available)+'. Each withdrawal is approved by Quik1 before it is paid to your bank.')):(s.customer&&hasLoan)
+        amountSub:s.customer?(s.withdrawMode?('Up to '+this.money(this.headroom(s))+'. Paid into '+((s.profile&&s.profile.bank)||'your bank')+'.'):hasLoan?((s.topUpMode&&canTopUp)?('Add up to '+this.money(available)+' to your current loan. Approved by Quik1 before it is paid.'):s.topUpMode?'Not available on your account yet.':'Available once your current loan is paid up.'):('You qualify for up to '+this.money(available)+'. Each withdrawal is approved by Quik1 before it is paid to your bank.')):(s.customer&&hasLoan)
           ?(planMulti
             ?('Added to your existing balance and spread over the same '+planTerm+' instalments, at '+ratePct+' of whatever you draw.')
             :('One month, '+ratePct+' of whatever you draw. Repaid with your existing balance on '+DUE+'.'))
@@ -6342,7 +6437,7 @@ input,button,textarea{font-family:inherit}
           const sms=!!s.smsChallenge&&design;
           const intro=design&&s.loginMode==='new'&&!s.otpMode&&s.loginIntro!==false&&!sms;
           const phoneStep=design&&s.loginMode==='new'&&s.loginIntro===false&&!sms&&!s.otpMode;
-          const phaseHead=s.pinPhase==='current'?'Enter your current PIN':s.pinPhase==='unlinked'?"This phone isn't linked yet":s.pinPhase==='change'?'Choose a new PIN':s.pinPhase==='change2'?'Confirm your new PIN':s.pinPhase==='choose'?'Choose a PIN':s.pinPhase==='confirm'?'Confirm your PIN':s.pinPhase==='email'?'Check your email':s.pinPhase==='emailin'?'Email a link':s.pinPhase==='idpin'?'Enter your ID and PIN':s.pinPhase==='idphone'?'ID and cellphone':s.pinPhase==='staff'?'Contact your loan officer':'Enter your PIN';
+          const phaseHead=s.pinPhase==='current'?'Enter your current PIN':s.pinPhase==='unlinked'?"This phone isn't linked yet":s.pinPhase==='change'?'Choose a new PIN':s.pinPhase==='change2'?'Confirm your new PIN':s.pinPhase==='choose'?'Choose a PIN':s.pinPhase==='confirm'?'Confirm your PIN':s.pinPhase==='email'?'Check your email':s.pinPhase==='emailin'?'Email a link':s.pinPhase==='idpin'?'Enter your ID and PIN':s.pinPhase==='idphone'?'ID and cellphone':s.pinPhase==='staff'?'Contact your loan officer':(s.deviceName?'Welcome back, '+s.deviceName:'Enter your PIN');
           const phaseSub=s.pinPhase==='current'
             ?'Enter the '+PIN_LENGTH+'-digit PIN you use now. Then choose a new one.'
             :s.pinPhase==='unlinked'
@@ -6370,7 +6465,7 @@ input,button,textarea{font-family:inherit}
           let head=phaseHead, sub=phaseSub;
           if(design){
             if(sms){ head='Check your SMS'; sub='We sent a 4-digit code to the mobile number on file.'; }
-            else if(s.loginMode==='pin'){ head='Enter your PIN'; sub=s.accountLink?'Enter the '+PIN_LENGTH+'-digit PIN EcoLoans gave you.':'The '+PIN_LENGTH+' digits you chose when you signed up.'; }
+            else if(s.loginMode==='pin'){ head=(s.pinPhase==='sign'&&s.deviceName&&!s.accountLink)?'Welcome back, '+s.deviceName:'Enter your PIN'; sub=s.accountLink?'Enter the '+PIN_LENGTH+'-digit PIN EcoLoans gave you.':'The '+PIN_LENGTH+' digits you chose when you signed up.'; }
             else if(s.loginMode==='return'){ head='Good to see you again'; sub='Look at your phone to log in, or use your PIN.'; }
             else if(s.loginMode==='id'){ head='Welcome back'; sub='Log in with your mobile number and SA ID.'; }
             else if(phoneStep){ head="Let's get you started"; sub="Enter your number and we'll SMS you a code."; }
@@ -6409,6 +6504,27 @@ input,button,textarea{font-family:inherit}
         showPinBack:s.screen==='login'&&(s.pinPhase==='staff'||s.pinPhase==='unlinked'||(s.pinPhase==='idpin'&&this.pinStart(s)!=='idpin')),
         showUseId:false,
         showIdEntry:s.screen==='login'&&s.pinPhase==='idpin',
+        showPinLinks:s.screen==='login'&&!s.inviteCode&&!s.smsChallenge&&(s.pinPhase==='sign'||s.pinPhase==='idpin')&&(s.loginMode==='pin'||s.pinPhase==='idpin'),
+        showNotYou:s.pinPhase==='sign'&&this.knownPhone(s)&&!s.accountLink&&(Q1_ID_PIN||Q1_ID_SIGNIN),
+        notYouName:s.deviceName||'you',
+        onNotYou:()=>this.setState({pinPhase:'idpin',idTab:true,keyTarget:'',otp:'',pinNote:'',liId:''}),
+        onForgotPin:()=>{ const byId=s.pinPhase==='idpin'||!!s.idTab; this.setState({forgot:'ask',forgotById:byId,forgotNote:'',forgotId:byId?String(s.liId||'').replace(/\D/g,'').slice(0,13):''}); },
+        forgotOpen:s.screen==='login'&&!!s.forgot,
+        forgotAsk:s.forgot==='ask',
+        forgotSent:s.forgot==='sent',
+        forgotNeedsId:s.forgot==='ask'&&!this.forgotKnown(s),
+        forgotSub:this.forgotKnown(s)?'EcoLoans will call you to reset it.':'Enter your SA ID number. EcoLoans will call you to reset it.',
+        forgotId:s.forgotId||'',
+        forgotIdOk:/^\d{13}$/.test(s.forgotId||''),
+        forgotNote:s.forgotNote||'',
+        forgotSendLabel:s.pinBusy?'Sending…':'Send reset request',
+        forgotReady:(this.forgotKnown(s)||/^\d{13}$/.test(s.forgotId||''))&&!s.pinBusy,
+        forgotSendBg:((this.forgotKnown(s)||/^\d{13}$/.test(s.forgotId||''))&&!s.pinBusy)?'#FDD10D':'rgba(253,209,13,.28)',
+        forgotKeys:['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>({label:k, aria:k==='⌫'?'Delete':(k||'blank'), vis:k?'visible':'hidden',
+          onClick:()=>{ if(!k) return; this.setState(st=>{ const cur=String(st.forgotId||''); return {forgotNote:'', forgotId:k==='⌫'?cur.slice(0,-1):(cur+k).slice(0,13)}; }); }})),
+        onForgotSend:()=>this.sendPinReset(),
+        onForgotClose:()=>this.setState({forgot:'',forgotNote:'',forgotId:''}),
+        onForgotBackdrop:e=>{ if(e&&e.target===e.currentTarget) this.setState({forgot:'',forgotNote:'',forgotId:''}); },
         onUseId:()=>Q1_ID_SIGNIN&&this.setState({screen:'login',pinPhase:'idpin',keyTarget:'',otp:'',pinNote:'',liId:'',loginIntro:false}),
         signEmail:s.signEmail||'',
         onSignEmail:e=>this.setState({signEmail:String(e.target.value||'').slice(0,160), pinNote:''}),

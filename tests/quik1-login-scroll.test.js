@@ -62,7 +62,8 @@ test('the login column scrolls and keeps the design spacing', () => {
   assert.match(quik, /'Your SA ID finds your account\. Your '\+PIN_LENGTH\+'-digit PIN unlocks it\.'/);
   assert.match(quik, /pinNote:'Enter your 13-digit SA ID first, then your PIN\.'/);
   // One sign-in for everyone: the PIN screen asks for ID number + PIN. Only a phone that opened a staff link is asked for the PIN alone.
-  assert.match(quik, /if\(\/\^qb_\[0-9a-f\]\{32\}\$\/\.test\(s\.deviceRef\|\|''\)&&\(s\.accountLink\|\|!Q1_ID_PIN\)\) return 'sign';/);
+  // A phone that signed in before opens on the PIN pad (PIN only); a new phone uses ID + PIN.
+  assert.match(quik, /if\(\/\^qb_\[0-9a-f\]\{32\}\$\/\.test\(s\.deviceRef\|\|''\)\) return 'sign';/);
   assert.match(quik, /height:60px;border-radius:16px;background:rgba\(255,255,255,\.07\);border:1\.5px solid \{\{ cell\.bd \}\};/);
   assert.match(quik, /height:52px;border-radius:14px;border:1px solid \{\{ key\.border \}\};/);
   assert.match(quik, /border:isEnter\?\(ready\?'#FDD10D':'rgba\(253,209,13,\.28\)'\):'rgba\(255,255,255,\.14\)'/);

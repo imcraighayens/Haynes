@@ -1,0 +1,137 @@
+@@FIND
+.wzoff{display:none!important}
+@@REPLACE
+.wzoff{display:none!important}
+#cf .wzbar span{height:6px;transition:background .2s}
+#cf .wzbar span.ok{background:var(--ok)}
+#cf .wzbar span.miss{background:var(--warn)}
+#cf .wzbar span.cur{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--fg)}
+.wzmiss{margin-top:6px;font-size:13px;font-weight:500}.wzmiss.miss{color:var(--warn)}.wzmiss.ok{color:var(--ok)}
+.wzkey{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:12px;color:var(--muted)}.wzkey i{display:inline-block;width:10px;height:6px;border-radius:3px;margin-right:5px;vertical-align:1px}
+.wznav .wzsave{position:relative}
+.wznav .wzsave.dirty::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--warn);margin-left:7px}
+.fdocs{margin-top:14px;border:1px dashed var(--line);border-radius:12px;padding:12px}
+.fdh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.fdc{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--warn);color:var(--warn);white-space:nowrap}.fdc.ok{border-color:var(--ok);color:var(--ok)}
+.ftray{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.fchip{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 6px 6px 10px;font-size:13px;animation:fchipIn .25s ease-out}
+@keyframes fchipIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.fck{color:var(--ok);font-weight:700}.fcn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fcd{color:var(--muted);font-size:12px;white-space:nowrap}
+.fchip .btn{min-height:32px;padding:2px 10px;font-size:12.5px}
+.fdempty{color:var(--muted);font-size:13px}
+#cf label.fdup{position:relative;min-height:44px;gap:8px;flex-direction:row;align-items:center;justify-content:center;width:100%;margin:0;color:var(--fg);font-size:14px}#cf label.fdup .ico{margin:0}label.fdup input{position:absolute;inset:0;opacity:0;width:1px;height:1px;pointer-events:none}
+label.fdup:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+label.fdup.busy{opacity:.6;pointer-events:none}
+body.no-docs_upload label.fdup{display:none!important}
+@media (max-width:520px){.wzn{display:none}}
+@media (prefers-reduced-motion:reduce){.fchip{animation:none}#cf .wzbar span{transition:none}}
+@@END
+@@FIND
+<label>Take-home pay each month (R)<input id="c_net_salary" type="number" inputmode="decimal" min="0" step="0.01" value="${c&&Number(c.net_salary)?esc(Number(c.net_salary)):''}"></label></div>
+@@REPLACE
+<label>Take-home pay each month (R)<input id="c_net_salary" type="number" inputmode="decimal" min="0" step="0.01" value="${c&&Number(c.net_salary)?esc(Number(c.net_salary)):''}"></label>${fdocBox('payslip','Payslip',1,'The latest payslip.')}</div>
+@@END
+@@FIND
+${numInp(EXP[4])}</div>
+@@REPLACE
+${numInp(EXP[4])}${fdocBox('payslip','Payslips',3,'The last 3 months. Payslips uploaded under Employment count here too.')}${fdocBox('bank','Bank statements',3,'The last 3 months, showing the salary coming in.')}</div>
+@@END
+@@FIND
+  nav.innerHTML=`${WZ.step>0?'<button type="button" class="btn" data-wz="back">← Back</button>':'<span></span>'}${last?'':`<button type="button" class="btn primary" data-wz="next">Next: ${esc(st[WZ.step+1].title)} →</button>`}`;
+@@REPLACE
+  nav.innerHTML=`${WZ.step>0?'<button type="button" class="btn" data-wz="back">← Back</button>':'<span></span>'}${f.id==='cf'&&!last?'<button type="button" class="btn wzsave" data-wz="save" title="Save what you have so far and stay on this step">Save</button>':''}${last?'':`<button type="button" class="btn primary" data-wz="next">Next<span class="wzn">: ${esc(st[WZ.step+1].title)}</span> →</button>`}`;
+@@END
+@@FIND
+  if(last&&act&&WZ.step>0){const b=nav.querySelector('[data-wz=back]'); if(b){act.prepend(b); nav.remove();}}}
+@@REPLACE
+  if(last&&act&&WZ.step>0){const b=nav.querySelector('[data-wz=back]'); if(b){act.prepend(b); nav.remove();}}
+  if(f.id==='cf'){fdPaint(); wzPaint();}}
+// Client form: document trays, save-and-stay, and the green/amber step bar.
+function fdocBox(type,label,need,hint){return `<div class="fdocs" data-fdocs="${type}" data-need="${need}"><div class="fdh"><b>${label}</b><span class="fdc" data-fdc="${type}"></span></div>${hint?`<span class="note" style="display:block;margin:-4px 0 8px">${hint}</span>`:''}<div class="ftray" data-ftray="${type}" aria-live="polite"></div><label class="btn fdup">${sic('upload')}<span class="fdl">Upload ${label.toLowerCase()}</span><input type="file" class="fdfile" data-fdtype="${type}" accept="application/pdf,image/jpeg,image/png,image/webp" multiple></label><div class="err fderr" role="alert"></div></div>`;}
+const FDL={};
+function fdFiles(type){const d=formId?DOCS['clients/'+formId]:null; return d&&d.files?d.files.filter((f)=>String(f.name).startsWith(type+'__')):[];}
+function fdPaint(){
+  if(!$('#cf')) return; const key=formId?'clients/'+formId:null;
+  if(key&&DOCS[key]===undefined&&!FDL[key]){FDL[key]=1; docList('clients',formId).then(()=>{delete FDL[key]; fdPaint(); wzPaint();}).catch((e)=>{DOCS[key]={err:e.message}; delete FDL[key]; fdPaint();});}
+  const d=key?DOCS[key]:null;
+  document.querySelectorAll('#cf [data-ftray]').forEach((tr)=>{
+    const type=tr.dataset.ftray, box=tr.closest('.fdocs'), need=+box.dataset.need, fl=fdFiles(type), n=fl.length;
+    tr.innerHTML=!key?'<div class="fdempty">Nothing uploaded yet. Uploading saves the client first.</div>':d===undefined?'<div class="fdempty">Checking documents…</div>':d.err?`<div class="fdempty">${d.err==='nostore'?'Document storage is not switched on yet. Ask your admin.':esc(d.err)}</div>`:(n?fl.map((f)=>{const L=docLabel(f.name); return `<div class="fchip"><span class="fck" aria-hidden="true">✓</span><span class="fcn" title="${esc(L.name)}">${esc(L.name)}</span><span class="fcd">${L.when?esc(D(L.when.toISOString())):''}</span><button type="button" class="btn" data-docget="${esc(key+'/'+f.name)}">View</button></div>`;}).join(''):'<div class="fdempty">Nothing uploaded yet.</div>');
+    const ce=box.querySelector('[data-fdc]'); ce.textContent=n+' of '+need+' uploaded'; ce.classList.toggle('ok',n>=need);
+  });
+}
+function cfMissing(){
+  const v=(id)=>String(($('#'+id)||{}).value||'').trim(), c=formId?S.clients.find((x)=>String(x.id)===String(formId)):null;
+  const idv=v('c_idnum').replace(/\D/g,''), hasId=(idv&&!saIdErr(idv))||(c&&c.id_number);
+  const ps=fdFiles('payslip').length, bk=fdFiles('bank').length, p=[], e=[], b=[], k=[];
+  if(v('c_name').length<3) p.push('full name'); if(!hasId) p.push('ID number'); if(digits(v('c_phone')).length<9) p.push('phone');
+  if(!v('c_employment')) e.push('employment status'); if(!v('c_employer')) e.push('employer'); if(!(Number(v('c_net_salary'))>0)) e.push('take-home pay'); if(ps<1) e.push('payslip');
+  const ex=EXP.filter(([x])=>v('c_x_'+x)==='').length; if(ex) b.push(ex+' expense'+(ex>1?'s':'')); if(ps<3) b.push('payslips ('+ps+' of 3)'); if(bk<3) b.push('bank statements ('+bk+' of 3)');
+  if(!v('c_bank')) k.push('bank'); if(!v('c_account_type')) k.push('account type');
+  return {'Personal':p,'Employment':e,'Monthly budget':b,'Banking':k};
+}
+function wzPaint(){
+  const f=$('#cf'); if(!f) return; const bar=f.querySelector('.wzbar'), head=f.querySelector('.wzhead'); if(!bar||!head) return;
+  const st=wzSteps(f), m=cfMissing(), miss=(i)=>(st[i]&&m[st[i].title])||[];
+  [...bar.children].forEach((sp,i)=>{const ms=miss(i); sp.className=(ms.length?'miss':'ok')+(i===WZ.step?' cur':''); sp.title=st[i].title+(ms.length?': missing '+ms.join(', '):': complete');});
+  const done=st.filter((x,i)=>!miss(i).length).length, t=head.querySelector('.wzt');
+  if(t&&!t.querySelector('.wzdone')) t.insertAdjacentHTML('beforeend',' · <span class="wzdone"></span>'); if(t) t.querySelector('.wzdone').textContent=done+' of '+st.length+' steps complete';
+  let w=head.querySelector('.wzmiss'); if(!w){w=document.createElement('div'); head.append(w);} const cm=miss(WZ.step);
+  w.className='wzmiss '+(cm.length?'miss':'ok'); w.textContent=cm.length?'Still missing: '+cm.join(', '):'✓ This step is complete';
+  if(!head.querySelector('.wzkey')) head.insertAdjacentHTML('beforeend','<div class="wzkey"><span><i style="background:var(--ok)"></i>Complete</span><span><i style="background:var(--warn)"></i>Something missing</span></div>');
+}
+document.addEventListener('input',(e)=>{if(!(e.target.closest&&e.target.closest('#cf'))||e.target.classList.contains('fdfile')) return; wzPaint(); const s=document.querySelector('[data-wz="save"]'); if(s) s.classList.add('dirty');});
+document.addEventListener('click',async(e)=>{const b=e.target.closest&&e.target.closest('[data-wz="save"]'); if(!b) return; e.preventDefault(); e.stopImmediatePropagation(); if(b.disabled) return;
+  b.disabled=true; b.textContent='Saving…'; const ok=await saveClient(true); if(b.isConnected){b.disabled=false; b.textContent='Save'; if(ok) b.classList.remove('dirty');}},true);
+document.addEventListener('change',async(e)=>{const inp=e.target.closest&&e.target.closest('#cf .fdfile'); if(!inp) return;
+  const type=inp.dataset.fdtype, files=[...inp.files], err=(m)=>{const x=document.querySelector('#cf [data-fdocs="'+type+'"] .fderr'); if(x) x.textContent=m;}; inp.value=''; if(!files.length) return;
+  for(const f of files){ if(f.size>10*1024*1024){err(f.name+' is bigger than 10 MB.'); return;} if(!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(f.type)){err(f.name+': only PDF, JPG, PNG or WEBP files.'); return;} }
+  err('');
+  if(!formId){ const ok=await saveClient(true); if(!ok){err('Fix the error above, then upload again. The client must be saved first.'); return;} }
+  const c=S.clients.find((x)=>String(x.id)===String(formId)); if(!c){err('Save the client first.'); return;} if(isOld(c)){err(LOCKMSG); return;}
+  const key='clients/'+c.id, busy=(on)=>document.querySelectorAll('#cf [data-fdocs="'+type+'"] .fdup').forEach((l)=>{l.classList.toggle('busy',on); const t=l.querySelector('.fdl'); if(t){if(on){t.dataset.t=t.textContent; t.textContent='Uploading…';} else if(t.dataset.t) t.textContent=t.dataset.t;}});
+  busy(true); let n=0;
+  try{
+    for(const f of files){
+      const safe=String(f.name).replace(/[^A-Za-z0-9._-]+/g,'_').slice(-80), name=type+'__'+(Date.now()+n)+'__'+safe;
+      if(DEMO){(DEMODOCS[key]=DEMODOCS[key]||[]).unshift({name,metadata:{size:f.size},_url:URL.createObjectURL(f)});}
+      else{const r=await sb.storage.from('ledger-docs').upload(key+'/'+name,f,{contentType:f.type,upsert:false}); if(r.error) throw new Error(r.error.message);
+        const r2=await sb.from('audit_log').insert({id:newLogId(),at:new Date().toISOString(),type:'DOCUMENT UPLOADED',ref:c.name,customer:c.name,amount:0,by:WHO,comment:(DOCT.find((x)=>x[0]===type)||[0,'Document'])[1]+': '+safe,updated_by:EMAIL}); if(r2.error) console.warn('audit',r2.error.message);}
+      n++;
+    }
+    delete DOCS[key]; await docList('clients',c.id); toast(n>1?n+' documents uploaded':'Document uploaded');
+  }catch(x){ delete DOCS[key]; try{await docList('clients',c.id);}catch(y){} err((n?n+' uploaded, then this failed: ':'')+x.message); }
+  busy(false); fdPaint(); wzPaint();
+});
+@@END
+@@FIND
+async function saveClient(){
+@@REPLACE
+async function saveClient(stay){
+@@END
+@@FIND
+      if(!ch.length&&!exCh&&!oiCh&&!idIn){E.textContent='Nothing was changed.'; btn.disabled=false; return;}
+@@REPLACE
+      if(!ch.length&&!exCh&&!oiCh&&!idIn){btn.disabled=false; if(stay){E.textContent=''; toast('Already saved. Nothing new to save.'); return true;} E.textContent='Nothing was changed.'; return;}
+@@END
+@@FIND
+      cid=c.id; view='client'; formId=null; render(); toast('Client details saved');
+@@REPLACE
+      if(stay){render(); toast('Saved. Carry on, or come back to it later.'); return true;}
+      cid=c.id; view='client'; formId=null; render(); toast('Client details saved');
+@@END
+@@FIND
+      cid=id; view='client'; formId=null; render(); toast('Client added. Upload their documents below.');
+@@REPLACE
+      if(stay){formId=id; WZ.key=view+'|'+id+'|'+(preApp?preApp.id:'')+'|cf'; render(); toast('Client saved. Carry on, or come back to it later.'); return true;}
+      cid=id; view='client'; formId=null; render(); toast('Client added. Upload their documents below.');
+@@END
+@@FIND
+  }catch(e){E.textContent=e.message; btn.disabled=false;}
+}
+// SA ID number
+@@REPLACE
+  }catch(e){E.textContent=e.message; btn.disabled=false; return false;}
+}
+// SA ID number
+@@END
