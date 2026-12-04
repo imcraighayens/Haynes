@@ -315,6 +315,12 @@
     .q-step { padding-bottom: calc(10px + env(safe-area-inset-bottom)) !important; }
     .q-auth-pad:has(input[data-q-idpin]) .q-pin-back { display: block; }
   }
+  /* Pop-up style (Statements, withdrawal status, withdraw steps): a card over the blurred dashboard. */
+  [data-q-pop="on"] { top: 0 !important; z-index: 47 !important; background: rgba(6,8,12,.38) !important; backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); }
+  [data-q-pop="on"] > div { top: calc(58px + var(--q-safe-top, env(safe-area-inset-top, 0px))) !important; left: 10px !important; right: 10px !important; bottom: calc(10px + env(safe-area-inset-bottom)) !important; border-radius: 28px !important; border: 1px solid rgba(255,255,255,.12) !important; box-shadow: 0 24px 60px -18px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.08) !important; animation: q-up .34s cubic-bezier(.33,1,.68,1) !important; }
+  [data-q-flowpop="on"] { position: absolute !important; left: 10px; right: 10px; top: calc(58px + var(--q-safe-top, env(safe-area-inset-top, 0px))); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 48; border-radius: 28px; overflow: hidden; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 24px 60px -18px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.08); animation: q-up .34s cubic-bezier(.33,1,.68,1); }
+  [data-q-flowpop="on"] > div:first-child { padding-top: 16px !important; }
+  @media (prefers-reduced-motion: reduce) { [data-q-pop="on"] > div, [data-q-flowpop="on"] { animation: none !important; } }
 </style>
 <script>
 /* This file lives in /quik1/. quik1.app rewrites "/" onto it while the
@@ -950,7 +956,7 @@ input,button,textarea{font-family:inherit}
 
     <!-- ── Menu drawer ───────────────────────────────────────── -->
     <sc-if value="{{ panelOpen }}">
-      <div sc-camel-on-click="{{ onClosePanel }}" style="position:absolute;top:{{ panelTop }};left:0;right:0;bottom:0;z-index:22;background:transparent;animation:{{ scrimAnim }}">
+      <div data-q-pop="{{ panelPopAttr }}" sc-camel-on-click="{{ onClosePanel }}" style="position:absolute;top:{{ panelTop }};left:0;right:0;bottom:0;z-index:22;background:transparent;animation:{{ scrimAnim }}">
         <div sc-camel-on-click="{{ stopClick }}" style="position:absolute;top:0;left:0;bottom:0;right:{{ panelRight }};border-radius:0;border:0;background:var(--q-panel);backdrop-filter:blur(34px) saturate(110%);-webkit-backdrop-filter:blur(34px) saturate(110%);box-shadow:none;color:var(--q-ink);display:flex;flex-direction:column;overflow:hidden;transition:right .46s cubic-bezier(.33,1,.68,1);animation:{{ drawerAnim }}">
           <sc-if value="{{ isSheetPage }}">
             <button sc-camel-on-click="{{ onClosePanel }}" aria-label="Close" style="position:absolute;right:20px;bottom:36px;z-index:40;opacity:{{ panelCloseOp }};pointer-events:{{ panelClosePe }};transition:opacity .25s ease;width:56px;height:56px;border-radius:50%;border:1px solid rgba(var(--q-fg),.14);background:var(--q-btn);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 14px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(var(--q-fg),.14);display:grid;place-items:center;cursor:pointer;animation:q-up .4s cubic-bezier(.22,1,.36,1);transition:transform .2s cubic-bezier(.33,1,.68,1)" style-hover="transform:scale(1.06)" style-active="transform:scale(.94)">
@@ -2208,8 +2214,11 @@ input,button,textarea{font-family:inherit}
     </sc-if>
 
     <!-- ── Application flow ──────────────────────────────────── -->
+    <sc-if value="{{ flowPopOn }}">
+      <div class="q-flow-scrim" data-q-flow-scrim="1" sc-camel-on-click="{{ onFlowScrim }}" style="position:absolute;inset:0;z-index:47;background:rgba(6,8,12,.38);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);animation:q-in .24s cubic-bezier(.2,.8,.2,1)"></div>
+    </sc-if>
     <sc-if value="{{ inFlow }}">
-      <div style="flex:1;display:flex;flex-direction:column;min-height:0;background:{{ flowBg }}">
+      <div data-q-flowpop="{{ flowPopAttr }}" style="flex:1;display:flex;flex-direction:column;min-height:0;background:{{ flowBg }}">
         <div data-q-safe-header="flow" style="flex:0 0 auto;padding:calc(8px + var(--q-safe-top, env(safe-area-inset-top, 0px))) 24px 14px;display:flex;flex-direction:column;gap:12px">
           <div style="display:flex;align-items:center;gap:12px">
             <button sc-camel-on-click="{{ nav.back }}" aria-label="Back" style="height:44px;display:flex;align-items:center;gap:6px;padding:0 16px 0 12px;border-radius:999px;cursor:pointer;-webkit-appearance:none;appearance:none;font-family:inherit;font-size:14px;font-weight:600;line-height:1;white-space:nowrap;color:{{ fInk }};border:1px solid rgba(253,209,13,.55);background:{{ backGlass }};backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px -8px rgba(0,0,0,.35)" style-hover="filter:brightness(1.06)">
@@ -3211,6 +3220,8 @@ input,button,textarea{font-family:inherit}
   const GLASS='rgba(255,255,255,.07)', GLASS_2='rgba(255,255,255,.12)', ON_GLASS='rgba(255,255,255,.62)';
   const NEW_FLOW=['docs','kyc'];
   const RE_FLOW=['amount','purpose'];
+  // Sheets shown as a pop-up card over the blurred dashboard instead of a full page.
+  const POP_SHEETS=['statements','tracker'];
   const LIMIT=8000;
   
   class Component extends DCLogic {
@@ -4256,6 +4267,8 @@ input,button,textarea{font-family:inherit}
       }
       this.finishBorrower('/login', {accountRef:ref, pin:pin});
     }
+    // Withdraw steps for a signed-in client open as a pop-up over the blurred dashboard.
+    withdrawPop(st){ const s=st||this.state; return !!s.customer&&!!s.withdrawMode&&(s.screen==='amount'||s.screen==='purpose'); }
     knownPhone(st){ return /^qb_[0-9a-f]{32}$/.test(((st||this.state).deviceRef)||''); }
     // Forgot PIN uses the remembered account only when the client did not switch to ID sign-in.
     // After "Not <name>? Sign in with ID" (or on the ID screen) the request goes by ID number.
@@ -5079,9 +5092,11 @@ input,button,textarea{font-family:inherit}
           this.setState({screen:'who',amount:amt,amountInput:String(amt),
             income:String(parseInt(String(s.estIncome).replace(/\D/g,'')||'0',10)||'')});
         },
-          isHome:s.screen==='home'||SHEETS.includes(s.screen)||s.closing==='panel',
+          isHome:s.screen==='home'||SHEETS.includes(s.screen)||s.closing==='panel'||this.withdrawPop(s),
           panelOpen:s.menuOpen||SHEETS.includes(s.screen)||s.closing==='panel',
         isSheetPage:SHEETS.includes(s.screen)&&s.closing!=='panel',
+        // Statements and the withdrawal status open as a pop-up card over the blurred dashboard.
+        panelPopAttr:POP_SHEETS.includes(s.screen)?'on':'off',
         menuView:!SHEETS.includes(s.screen),
         panelRight:'0px',
         onClosePanel:()=>{ clearTimeout(this._panelT); this.dismiss('panel',{menuOpen:false,panelPhase:'',screen:SHEETS.includes(s.screen)?'home':s.screen}); },
@@ -5108,7 +5123,10 @@ input,button,textarea{font-family:inherit}
           this.dismiss('panel',{screen:'home',panelPhase:''});
         },
         showFlowCta:stepIdx>=0&&s.screen!=='who'&&!(s.screen==='amount'&&s.customer&&((!!s.activeLoan&&!s.topUpMode)||this.headroom(s)<500)),
-        ctaBottom:(onTabScreen||(!!s.customer&&!['login','signup','signupPending','estimate','deciding'].includes(s.screen)))?'calc(72px + env(safe-area-inset-bottom))':'calc(8px + env(safe-area-inset-bottom))',
+        flowPopOn:this.withdrawPop(s),
+        flowPopAttr:this.withdrawPop(s)?'on':'off',
+        onFlowScrim:e=>{ if(e&&e.target!==e.currentTarget) return; this.go('home'); },
+        ctaBottom:this.withdrawPop(s)?'calc(14px)':(onTabScreen||(!!s.customer&&!['login','signup','signupPending','estimate','deciding'].includes(s.screen)))?'calc(72px + env(safe-area-inset-bottom))':'calc(8px + env(safe-area-inset-bottom))',
         ctaLabel:ctaLabel, ctaHint:ctaValid?'':ctaHint,
         ctaAction:ctaValid?ctaAction:()=>{},
         ctaBg:ctaValid?'#FDD10D':'rgba(255,255,255,.66)',

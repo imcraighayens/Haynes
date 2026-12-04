@@ -1,0 +1,146 @@
+# Build master changelog: Quik1 and the Ledger
+
+Newest first. Status is either **Preview** (built and tested, waiting for Craig's go) or **Live**.
+Screens are in `screens/<date>/`.
+
+---
+
+## 2026-12-04
+
+### Quik1: Statements, withdrawal status and the withdraw steps open as pop-ups
+- **Status:** Preview (PR #87, branch `quik1-pin-only-forgot`).
+- **Asked for:** "take the popup style to even the withdraw stages, statements".
+- **What changed:**
+  - Statements and the withdrawal status (tracker) open as a card over the blurred dashboard instead of a full page.
+  - Withdraw step 1 (amount) and step 2 (what for) for a signed-in client open the same way. The dashboard stays behind them, blurred.
+  - Tapping the blurred area closes the card. Back and the X still work as before.
+- **Where:** `quik1/index.html`: `POP_SHEETS`, `withdrawPop()`, `[data-q-pop]` and `[data-q-flowpop]` styles.
+- **Tested:** 390×844 and 320×568, no page errors. Full `npm test` passes.
+- **Screens:**
+  - `quik1/statements-popup.png`
+  - `quik1/withdrawal-status-popup.png`
+  - `quik1/withdraw-step1-popup.png`
+  - `quik1/withdraw-step2-popup.png`
+  - `quik1/withdraw-step1-popup-320.png`
+
+### Ledger: Activity card on the Quik1 access page
+- **Status:** Preview.
+- **Asked for:** "add a log card next to these cards to show who did wat and when".
+- **What changed:**
+  - A third card, "Activity", beside Clients and Access. For the chosen client it lists who did what and when: staff PIN sets, phone resets, client details changes, uploads, and client events from Quik1 (new phone, wrong PIN, PIN reset request, draw request).
+  - Newest first, latest 40 entries. Client events are marked "Client" and requests needing action are amber.
+  - Read-only: it reads the logbook with the signed-in staff session and writes nothing.
+- **Where:** `ledger-src/q1log.js`. It is added to `quik1.html` at build time by `ledger-src/brand.mjs`.
+- **Tested:**
+  - Sample rows in a local page.
+  - Real data, read-only, in Craig's signed-in browser, injected for one view only.
+- **Screen:** `ledger/quik1-access-activity-card-sample.png` (sample data).
+
+### Quik1: Forgot PIN as a pop-up with a blurred background
+- **Status:** Preview (PR #87).
+- **Asked for:** "i preafer popup with blurred background".
+- **What changed:**
+  - Forgot PIN opens as a pop-up over the blurred PIN screen. On a new phone it has its own ID keypad.
+  - X, tapping the background, or Escape closes it.
+- **Screens:**
+  - `quik1/forgot-pin-popup-known-phone.png`
+  - `quik1/forgot-pin-popup-new-phone.png`
+  - `quik1/forgot-pin-popup-sent-desktop.png`
+
+### Quik1: PIN only on a known phone, and Forgot PIN to the Ledger
+- **Status:** Preview (PR #87).
+- **Asked for:** "the app should recognise a deviec that loged in before … use pin only and be able to send pin reset to ledger if they forget it".
+- **What changed:**
+  - A phone that signed in before opens on the PIN pad ("Welcome back, <first name>"). "Not <name>? Sign in with ID" switches to ID + PIN.
+  - New phones still use ID + PIN. The server's trusted-phone and lockout rules are unchanged.
+  - Forgot PIN posts to `/api/quik1/pin-reset`. It writes `QUIK1 PIN RESET REQUESTED` to the Ledger logbook. Nothing on the account changes: staff confirm it is the client, then set a temporary PIN.
+  - Same reply whether or not the account exists. One logged request per client per day (keyed to the client id). 5 tries per network per 15 minutes.
+- **Review fixes (Codex):**
+  - On a shared phone, after "Sign in with ID", the reset uses the typed ID.
+  - The daily limit is per client, not per name.
+- **Where:**
+  - `quik1/index.html`
+  - `api/_lib/pin-reset.js`, `api/quik1.js` (route), `api/_lib/activity.js` (event name)
+  - `tests/quik1-pin-reset.test.js`
+- **Risk notes:**
+  - Shared phones need only the PIN.
+  - Staff must confirm identity before resetting a PIN (fraud, POPIA).
+- **Screen:** `quik1/pin-only-known-phone.png`.
+
+### Ledger: "Asked for a PIN reset" in the bell and activity log (patch61)
+- **Status:** Preview.
+- **What changed:**
+  - The bell shows "Asked for a PIN reset" with the reminder: "Call the number on file to confirm it is the client, then set a temporary PIN in Quik1 access."
+- **Where:** `ledger-src/patch61.txt`.
+
+### Ledger: the uploaded "The ledger" logo for all branding (patch60 + build step)
+- **Status:** Preview.
+- **Asked for:** "use the logo we upoladed for all branding" / "the ledger logo".
+- **What changed:**
+  - The sign-in page uses the logo in the product list and in the picture caption. On phones the corner logo is hidden so it doesn't repeat.
+  - The home-screen icon, install icons and favicon are built from the logo at deploy time. Before, they were the lime "L".
+  - The Quik1 access and Assess page headers show the logo.
+  - The service worker cache moves to `ledger-v2`, so installed phones get the new icons.
+- **Where:**
+  - `ledger-src/patch60.txt`
+  - `ledger-src/brand.mjs` (runs after the build)
+  - `ledger-src/vercel.json` (build command)
+- **Screens:**
+  - `ledger/sign-in-logo.jpg`
+  - `ledger/app-icons.jpg`
+  - `ledger/quik1-access-header-logo.png`
+  - `ledger/assess-header-logo.png`
+
+### Ledger: client form Save button, document uploads, progress colours (patch59)
+- **Status:** Preview.
+- **Asked for:** a Save button on the application pages, payslip upload in Employment, payslip and bank statement uploads in Monthly budget with a tray, and a progress indicator that changes colour when a page is incomplete.
+- **What changed:**
+  - **Save:** on every step. It saves and stays on the step; the first Save creates the client.
+  - **Employment:** payslip upload (1 needed).
+  - **Monthly budget:** 3 payslips and 3 bank statements (NCA proof of income for 3 months, Craig's choice).
+  - **Trays:** each file shows ✓, its name, the date and View.
+  - **Step bar:** green when complete, amber when something is missing, with "Still missing: …".
+  - **Green rules (Craig's default set):**
+    - Personal: name, ID and phone.
+    - Employment: status, employer, take-home pay and a payslip.
+    - Budget: all 5 expenses plus the documents.
+    - Banking: bank and account type.
+- **Where:** `ledger-src/patch59.txt`.
+- **Open:**
+  - Clients added before 30 Nov are locked "View only", so they don't get the form.
+  - Retention period for payslips and bank statements (POPIA).
+- **Screens:**
+  - `ledger/client-form-employment-payslip-desktop.png`
+  - `ledger/client-form-budget-amber-phone.png`
+  - `ledger/client-form-budget-complete-phone.png`
+
+### Ledger: ID number field under Personal information (patch58)
+- **Status:** Preview.
+- **Asked for:** "lets aDD ID filed for manual editing … under Personal information".
+- **What changed:**
+  - An ID number field, checked for 13 digits, a real date of birth and the check digit, and refused if it's a duplicate.
+  - Saved through the server, so Quik1 ID sign-in works.
+  - Only the last 4 digits are shown afterwards. The log records "ID number" without the number.
+  - "Fill from application" fills it too.
+- **Where:** `ledger-src/patch58.txt`.
+- **Open:** whether locked pre-30 Nov clients get an ID-only edit.
+- **Screen:** `ledger/client-form-id-number.png`.
+
+---
+
+## Earlier (live before 2026-12-04)
+
+- **Quik1, PR #85 (live):**
+  - The v5_2 design on every screen except sign-in.
+  - The v5 header menu and bottom-bar hide/show.
+  - Polish.
+- **Quik1, PR #84 (live):**
+  - Ubuntu as the only font.
+  - Desktop preview in a phone frame.
+  - The ID box uses the on-screen PIN pad.
+  - The action row sits above the dock on short screens.
+- **Quik1, PR #82 (live):**
+  - The v5 home dashboard and Banking "coming soon".
+  - Face ID pop-up and client activity log.
+  - ID on the PIN pad.
+- **Ledger, patch57 (live):** client activity bell, and an Activity log with a Who filter.
