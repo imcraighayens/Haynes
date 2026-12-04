@@ -24,7 +24,7 @@ Screens are in `screens/<date>/`.
   - `quik1/withdraw-step1-popup-320.png`
 
 ### Ledger: Activity card on the Quik1 access page
-- **Status:** Preview.
+- **Status:** Preview (Ledger preview `dpl_5G4irwqATTHAgPtEYMnzyRmfU364`, which also carries patches 58 to 61 and the logo).
 - **Asked for:** "add a log card next to these cards to show who did wat and when".
 - **What changed:**
   - A third card, "Activity", beside Clients and Access. For the chosen client it lists who did what and when: staff PIN sets, phone resets, client details changes, uploads, and client events from Quik1 (new phone, wrong PIN, PIN reset request, draw request).
@@ -34,6 +34,7 @@ Screens are in `screens/<date>/`.
 - **Tested:**
   - Sample rows in a local page.
   - Real data, read-only, in Craig's signed-in browser, injected for one view only.
+  - Preview build checked: `quik1.html` carries the card once; `sw.js` cache is `ledger-v2`.
 - **Screen:** `ledger/quik1-access-activity-card-sample.png` (sample data).
 
 ### Quik1: Forgot PIN as a pop-up with a blurred background
