@@ -7,6 +7,25 @@ Screens are in `screens/<date>/`.
 
 ## 2026-12-04
 
+### Quik1: shorter pop-ups, one close button that goes back
+- **Status:** Live once PR #87 is merged (Craig: "push all changes", 4 Dec 2026).
+- **Asked for:** "reduce context in the app popups and make it direct with a close button that takes you to previous screen all the time".
+- **What changed:**
+  - Every pop-up has one round X, top right. It always goes to the screen before:
+    - Statements or Status opened from another page go back to that page; from the dashboard, back to the dashboard.
+    - Withdraw step 2 goes back to step 1; step 1 goes back to the dashboard.
+    - Forgot PIN goes back to the PIN screen.
+  - Tapping the blurred background does the same as the X.
+  - In the withdraw pop-up the Back pill, the "Step 1 of 2" label and the logo are gone; the step name and progress bar stay.
+  - Less text:
+    - Statements: the intro line and the footer note are gone; the empty message is one short line.
+    - Status: the third detail line on each step and the fixed bank note are gone.
+    - Withdraw: "Up to R X. Paid into <bank>."
+    - Forgot PIN: "EcoLoans will call you to reset it." Sent: "EcoLoans will call you with a temporary PIN."
+- **Where:** `quik1/index.html`: `data-q-pop-x`, `data-q-flow-x`, `popPrev`, `onClosePanel`, `onFlowScrim`.
+- **Tested:** 390x844 and 320x568, close goes to the right screen in every case, no page errors. `tests/quik1-popups.test.js`.
+- **Screens:** `quik1/close-statements-390.png`, `close-tracker-390.png`, `close-amount-390.png`, `close-purpose-390.png`, `close-forgot-390.png`, `close-amount-320.png`.
+
 ### Quik1: Statements, withdrawal status and the withdraw steps open as pop-ups
 - **Status:** Preview (PR #87, branch `quik1-pin-only-forgot`).
 - **Asked for:** "take the popup style to even the withdraw stages, statements".
