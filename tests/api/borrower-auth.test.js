@@ -687,23 +687,27 @@ describe('borrower auth', { concurrency: false }, () => {
     });
     assert.equal(rotated.statusCode, 200, rotated.body);
     assert.equal(rotated.json().verifyRequired, undefined);
-    assert.notEqual(knownCookie(rotated), knownCookie(good));
-    const stale = await call(quik1, {
+    // The phone keeps its token, so a reply that never lands cannot lock it out.
+    assert.equal(knownCookie(rotated), knownCookie(good));
+    const again = await call(quik1, {
       method: 'POST', path: ['login'], headers: { cookie: knownCookie(good) }, body: { accountRef, pin: PIN_OK }
     });
-    assert.equal(stale.json().verifyRequired, true);
+    assert.equal(again.statusCode, 200, again.body);
+    assert.equal(again.json().verifyRequired, undefined);
+    // Signing out ends the session only; the phone stays linked for the next PIN sign-in.
     const out = await call(quik1, {
       method: 'POST', path: ['logout'], headers: { cookie: knownCookie(rotated) }
     });
-    assert.match(String(out.headers['set-cookie']), /q1_known=;/);
+    assert.equal(/q1_known=;/.test(String(out.headers['set-cookie'])), false);
     const afterOut = await call(quik1, {
       method: 'POST', path: ['login'], headers: { cookie: knownCookie(rotated) }, body: { accountRef, pin: PIN_OK }
     });
-    assert.equal(afterOut.json().verifyRequired, true);
+    assert.equal(afterOut.statusCode, 200, afterOut.body);
+    assert.equal(afterOut.json().verifyRequired, undefined);
     assert.equal(oldKnown.length > 0, true);
   });
 
-  test('logout revokes the device when the session table is missing', async () => {
+  test('logout ends the session and keeps the phone linked when the session table is missing', async () => {
     const created = await call(ledger, {
       method: 'POST', path: ['quik1-invites'], headers: staffHeaders(), body: { clientId: CLIENT_A }
     });
@@ -722,8 +726,8 @@ describe('borrower auth', { concurrency: false }, () => {
       headers: { cookie: 'q1_session=' + encodeURIComponent(session) + '; ' + known }
     });
     assert.equal(out.statusCode, 200, out.body);
-    assert.equal(fake.db.q1_devices.every(row => row.revoked_at), true);
-    assert.match(String(out.headers['set-cookie']), /q1_known=;/);
+    assert.equal(fake.db.q1_devices.some(row => !row.revoked_at), true, 'the phone stays linked');
+    assert.equal(/q1_known=;/.test(String(out.headers['set-cookie'])), false);
     assert.match(String(out.headers['set-cookie']), /q1_session=/);
   });
 

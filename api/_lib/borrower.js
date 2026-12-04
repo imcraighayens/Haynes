@@ -666,10 +666,16 @@ async function deviceRecognised(req, borrowerId) {
   });
   if (!row || row.revoked_at || row.borrower_id !== borrowerId) return '';
   if (!row.expires_at || new Date(row.expires_at).getTime() <= Date.now()) return '';
-  const nowIso = new Date().toISOString();
-  await update('q1_devices', { id: row.id }, { revoked_at: nowIso });
-  const next = await trustDevice(borrowerId);
-  return next.token;
+  // The phone keeps the same token. Each sign-in pushes the expiry forward, so a
+  // phone in use stays linked until staff reset it. Swapping the token here
+  // locked phones out whenever the reply with the new cookie never landed
+  // (an app update reload, a dropped connection).
+  const now = Date.now();
+  await update('q1_devices', { id: row.id }, {
+    last_seen_at: new Date(now).toISOString(),
+    expires_at: new Date(now + deviceTtlMs()).toISOString()
+  });
+  return token;
 }
 
 export function authCookies(minted, accountRef, req, deviceToken) {
@@ -1395,21 +1401,10 @@ export async function logoutBorrower(req) {
       if (!missingTable(err)) throw err;
     }
   }
-  const known = readKnownDevice(req);
-  if (known) {
-    try {
-      if (!(await relationMissing('q1_devices'))) {
-        await patchWhere('q1_devices', {
-          token_hash: eq(hashDeviceToken(known)),
-          revoked_at: 'is.null'
-        }, { revoked_at: nowIso });
-      }
-    } catch (err) {
-      if (!missingTable(err)) throw err;
-    }
-  }
+  // Signing out ends the session only. The phone stays linked, so the next
+  // sign-in is the PIN, not a device reset. Staff unlink a phone in Ledger.
   const secure = requestIsSecure(req);
-  return { cookies: [clearSessionCookie(secure), clearKnownCookie(secure), clearPendingCookie(secure), clearPinChangeCookie(secure)] };
+  return { cookies: [clearSessionCookie(secure), clearPendingCookie(secure), clearPinChangeCookie(secure)] };
 }
 
 export async function borrowerHome(req) {
