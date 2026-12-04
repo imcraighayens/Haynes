@@ -9,8 +9,23 @@ Screens are in `screens/<date>/`.
 
 > **Go-live, 4 Dec 2026, 09:40 SAST.** Quik1: PR #87 squash-merged to master (`9bc8351`), production deploy `dpl_364yuDMaAnDx3DWB6q5BWjCmQuJG` on quik1.app. Ledger: production deploy `dpl_CXySHr4Y1MGLUkSJMQVw8ppy1iTc` on quik1ledger.com (patches 58 to 61, logo, Activity card). To roll back the Ledger, promote `dpl_AVpQSbcmbTZbxkBfuiuRao9T7yun` (patch57).
 
+### Quik1: spacing and alignment pass on every sheet and pop-up
+- **Status:** Live once PR #89 is merged (Craig: "now go publish once done", 4 Dec 2026).
+- **Asked for:** "fix all small designs flaws like these where the padding and spacing is not well done" (screenshot of the Statements header).
+- **What changed:**
+  - Sheet titles had 2px under the yellow rule; they now have 18px above and 12px below.
+  - One left edge (20px) for the rule, the title and the body on every sheet. Before it was 24, 22 and 18.
+  - Settings title had its own tighter spacing; it now matches the rest.
+  - Pop-ups: the yellow rule is gone, the title lines up with the X, and the X sits 16px from the top and right.
+  - Withdraw pop-up: the progress bar and the X share one row; the repeated step name is gone.
+  - Empty states on Statements and My Agreement are a quiet centred card, not a stray divider.
+  - Quik1 Card: the card row no longer collapses on short phones (320x568).
+- **Where:** `quik1/index.html`: `data-q-sheet-rule`, `data-q-sheet-title`, `data-q-step-name`, pop-up CSS block.
+- **Tested:** all 11 sheets and both withdraw steps at 390x844 and 320x568, no page errors. Full `npm test` passes (471).
+- **Screens:** `quik1/spacing-all-sheets-390.png`, `spacing-all-sheets-320.png`, `spacing-withdraw-390.png`, `spacing-withdraw-step2-390.png`.
+
 ### Ledger: "Other loans" rows laid out in columns, and security headers
-- **Status:** Preview (`dpl_57j4RmT1eDQZGJD34NRaSdWzUkLV`), waiting for Craig's go.
+- **Status:** Live, 4 Dec 2026 10:04 SAST (Craig: "go"). Production deploy `dpl_ACuewqUDDhs9vWoKPLccVJ1rRDmh`.
 - **Asked for:** "fix the layout" (screenshot of "Other loans for <client>"), and "improve the design and safety of the app and the ledger".
 - **What changed:**
   - Each row is now fixed columns: reference, Lent, Instalments, Repaid or Left to pay, status. Every figure has a small label. On a phone the row is two lines.
