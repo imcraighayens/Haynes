@@ -90,3 +90,24 @@ test('too many requests from one network are refused', async () => {
     await assert.rejects(() => requestPinReset(reqFrom('10.9.9.9'), { accountRef: REF }), e => e.status === 429);
   } finally { undo(); }
 });
+
+test('two clients with the same name each get their own daily request', async () => {
+  const s = seed();
+  const REF2 = 'qb_' + 'd'.repeat(32);
+  s.q1_borrowers.push({ id: REF2, client_id: 'c2', pin_hash: 'y', failed_attempts: 0, locked_at: null, device_reset_until: null });
+  s.clients.push({ id: 'c2', name: 'Thandi Test', ref: 'EL-T', id_hmac: null, deleted_at: null });
+  const fake = createFakePostgrest(s); const undo = install(fake, BASE); pinResetLimiter.reset();
+  try {
+    await requestPinReset(reqFrom('10.0.2.1'), { accountRef: REF });
+    await requestPinReset(reqFrom('10.0.2.2'), { accountRef: REF2 });
+    const rows = fake.table('audit_log');
+    assert.equal(rows.length, 2);
+    assert.match(rows[0].comment + rows[1].comment, /\[client c1\][\s\S]*\[client c2\]|\[client c2\][\s\S]*\[client c1\]/);
+  } finally { undo(); }
+});
+
+test('after switching to ID sign-in on a shared phone, Forgot PIN goes by the ID typed', () => {
+  assert.match(quik, /forgotKnown\(st\)\{ const s=st\|\|this\.state; return this\.knownPhone\(s\)&&!s\.forgotById; \}/);
+  assert.match(quik, /const byId=s\.pinPhase==='idpin'\|\|!!s\.idTab;/);
+  assert.match(quik, /const known=this\.forgotKnown\(st\)/);
+});

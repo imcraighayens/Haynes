@@ -4223,11 +4223,14 @@ input,button,textarea{font-family:inherit}
       this.finishBorrower('/login', {accountRef:ref, pin:pin});
     }
     knownPhone(st){ return /^qb_[0-9a-f]{32}$/.test(((st||this.state).deviceRef)||''); }
+    // Forgot PIN uses the remembered account only when the client did not switch to ID sign-in.
+    // After "Not <name>? Sign in with ID" (or on the ID screen) the request goes by ID number.
+    forgotKnown(st){ const s=st||this.state; return this.knownPhone(s)&&!s.forgotById; }
     // Forgot PIN: a request to EcoLoans, written to the Ledger logbook. Nothing changes on the
     // account here. Staff confirm it is the client, then set a temporary PIN in Ledger.
     sendPinReset(){
       const st=this.state; if(st.pinBusy) return;
-      const known=this.knownPhone(st), id=String(st.liId||'').replace(/\D/g,'');
+      const known=this.forgotKnown(st), id=String(st.liId||'').replace(/\D/g,'');
       if(!known&&id.length!==13){ this.setState({pinNote:'Enter your 13-digit SA ID number first.'}); return; }
       this.setState({pinBusy:true, pinNote:''});
       this.apiFetch('/pin-reset',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','accept':'application/json'},body:JSON.stringify(known?{accountRef:st.deviceRef}:{idNumber:id})})
@@ -6406,7 +6409,7 @@ input,button,textarea{font-family:inherit}
             :s.pinPhase==='staff'
             ?'Staff can reset this device in Ledger. Your PIN stays the same.'
             :s.pinPhase==='forgot'
-            ?(this.knownPhone(s)?'We send a PIN reset request to EcoLoans. They call you on the number on file to check it is you, then give you a temporary PIN.':'Enter your SA ID number. We send a PIN reset request to EcoLoans. They call you on the number on file to check it is you.')
+            ?(this.forgotKnown(s)?'We send a PIN reset request to EcoLoans. They call you on the number on file to check it is you, then give you a temporary PIN.':'Enter your SA ID number. We send a PIN reset request to EcoLoans. They call you on the number on file to check it is you.')
             :s.pinPhase==='forgotsent'
             ?'EcoLoans will call you on the number on file to check it is you, then give you a temporary PIN. Sign in with it and choose a new PIN.'
             :'The '+PIN_LENGTH+' digits you chose when you signed up.';
@@ -6452,17 +6455,17 @@ input,button,textarea{font-family:inherit}
         pinNoteOn:!!s.pinNote&&s.pinPhase!=='email'&&s.pinPhase!=='staff',
         showPinBack:s.screen==='login'&&(s.pinPhase==='staff'||s.pinPhase==='unlinked'||s.pinPhase==='forgot'||(s.pinPhase==='idpin'&&this.pinStart(s)!=='idpin')),
         showUseId:false,
-        showIdEntry:s.screen==='login'&&(s.pinPhase==='idpin'||(s.pinPhase==='forgot'&&!this.knownPhone(s))),
+        showIdEntry:s.screen==='login'&&(s.pinPhase==='idpin'||(s.pinPhase==='forgot'&&!this.forgotKnown(s))),
         showPinCells:!(s.pinPhase==='forgot'||s.pinPhase==='forgotsent'),
-        showPinKeys:!(s.pinPhase==='forgotsent'||(s.pinPhase==='forgot'&&this.knownPhone(s))),
+        showPinKeys:!(s.pinPhase==='forgotsent'||(s.pinPhase==='forgot'&&this.forgotKnown(s))),
         showPinLinks:s.screen==='login'&&!s.inviteCode&&!s.smsChallenge&&(s.pinPhase==='sign'||s.pinPhase==='idpin')&&(s.loginMode==='pin'||s.pinPhase==='idpin'),
         showNotYou:s.pinPhase==='sign'&&this.knownPhone(s)&&!s.accountLink&&(Q1_ID_PIN||Q1_ID_SIGNIN),
         notYouName:s.deviceName||'you',
         onNotYou:()=>this.setState({pinPhase:'idpin',idTab:true,keyTarget:'',otp:'',pinNote:'',liId:''}),
-        onForgotPin:()=>this.setState({pinPhase:'forgot',otp:'',pinNote:'',keyTarget:'',liId:this.knownPhone(s)?'':String(s.liId||'')}),
+        onForgotPin:()=>{ const byId=s.pinPhase==='idpin'||!!s.idTab; this.setState({pinPhase:'forgot',forgotById:byId,otp:'',pinNote:'',keyTarget:'',liId:byId?String(s.liId||''):''}); },
         showForgotSend:s.pinPhase==='forgot',
         forgotSendLabel:s.pinBusy?'Sending…':'Send reset request',
-        forgotSendBg:(s.pinPhase==='forgot'&&(this.knownPhone(s)||/^\d{13}$/.test(s.liId||''))&&!s.pinBusy)?'#FDD10D':'rgba(253,209,13,.28)',
+        forgotSendBg:(s.pinPhase==='forgot'&&(this.forgotKnown(s)||/^\d{13}$/.test(s.liId||''))&&!s.pinBusy)?'#FDD10D':'rgba(253,209,13,.28)',
         onForgotSend:()=>this.sendPinReset(),
         showForgotDone:s.pinPhase==='forgotsent',
         onForgotDone:()=>this.setState({pinPhase:this.pinStart(),pinNote:'',otp:'',liId:''}),

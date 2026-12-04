@@ -28,12 +28,16 @@ async function findBorrower(body) {
   return b ? { borrower: b, via: 'ID number on a new phone' } : null;
 }
 
+// Each logged request ends with the client's own id, so the daily limit is per client,
+// never per name (two clients can share a name).
+const tagFor = client => '[client ' + String(client.id) + ']';
+
 async function askedToday(client, now) {
   try {
     const rows = await select('audit_log', {
       select: 'id',
       type: eq(CLIENT_EVENT.pinReset),
-      customer: eq(String(client.name || 'Client').slice(0, 120)),
+      comment: 'ilike.%' + tagFor(client) + '%',
       at: 'gte.' + new Date(now - DAY_MS).toISOString(),
       limit: 1
     });
@@ -54,7 +58,7 @@ export async function requestPinReset(req, body) {
         await logClientEvent({
           type: CLIENT_EVENT.pinReset,
           client,
-          comment: 'Asked from Quik1 using their ' + found.via + '. Call the number on file to confirm it is the client before setting a temporary PIN.'
+          comment: 'Asked from Quik1 using their ' + found.via + '. Call the number on file to confirm it is the client before setting a temporary PIN. ' + tagFor(client)
         });
       }
     }
