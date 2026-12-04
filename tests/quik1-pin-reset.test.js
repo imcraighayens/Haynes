@@ -46,7 +46,11 @@ test('Forgot PIN is on the PIN pad and posts to /pin-reset', () => {
   assert.match(quik, /data-q-forgot="1"/);
   assert.match(quik, /this\.apiFetch\('\/pin-reset'/);
   assert.match(quik, /known\?\{accountRef:st\.deviceRef\}:\{idNumber:id\}/);
-  assert.match(quik, /pinPhase:'forgotsent'/);
+  assert.match(quik, /forgot:'sent'/);
+  // A pop-up over a blurred PIN screen, closed by X, the backdrop or Escape.
+  assert.match(quik, /class="q-forgot" data-q-forgot-pop="1" role="dialog" aria-modal="true"/);
+  assert.match(quik, /backdrop-filter:blur\(14px\) saturate\(140%\);-webkit-backdrop-filter:blur\(14px\)/);
+  assert.match(quik, /if \(e\.key === 'Escape'\) pb = pop\.querySelector\('\[data-q-forgot-close\]'\);/);
 });
 
 test('a reset request from a remembered phone is logged once per day for staff', async () => {
@@ -109,5 +113,5 @@ test('two clients with the same name each get their own daily request', async ()
 test('after switching to ID sign-in on a shared phone, Forgot PIN goes by the ID typed', () => {
   assert.match(quik, /forgotKnown\(st\)\{ const s=st\|\|this\.state; return this\.knownPhone\(s\)&&!s\.forgotById; \}/);
   assert.match(quik, /const byId=s\.pinPhase==='idpin'\|\|!!s\.idTab;/);
-  assert.match(quik, /const known=this\.forgotKnown\(st\)/);
+  assert.match(quik, /const known=this\.forgotKnown\(st\), id=String\(st\.forgotId/);
 });

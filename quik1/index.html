@@ -384,6 +384,16 @@
    (digits, Backspace, Enter). Phones never get the system keyboard here. */
 document.addEventListener('keydown', function (e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  // The Forgot PIN pop-up takes the keys while it is open: Escape closes it.
+  var pop = document.querySelector('.q-forgot');
+  if (pop) {
+    var pb = null, fk = pop.querySelector('.q-forgot-keys');
+    if (e.key === 'Escape') pb = pop.querySelector('[data-q-forgot-close]');
+    else if (fk && /^[0-9]$/.test(e.key)) pb = [].find.call(fk.querySelectorAll('button'), function (b) { return b.textContent.trim() === e.key; });
+    else if (fk && e.key === 'Backspace') pb = fk.querySelector('button[aria-label="Delete"]');
+    if (pb) { e.preventDefault(); pb.click(); }
+    return;
+  }
   var pad = document.querySelector('.q-keys');
   if (!pad || !pad.getBoundingClientRect().width) return;
   var a = document.activeElement;
@@ -1950,30 +1960,16 @@ input,button,textarea{font-family:inherit}
                 <input value="{{ accountRefInput }}" sc-camel-on-change="{{ onAccountRef }}" autocomplete="off" spellcheck="false" placeholder="From your invite" style="height:52px;padding:0 18px;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#FFFFFF;font-size:15px">
               </label>
             </sc-if>
-            <sc-if value="{{ showPinCells }}">
             <div class="q-cells" sc-camel-on-click="{{ onPinTarget }}" style="display:flex;gap:10px">
               <sc-for list="{{ otpCells }}" as="cell" hint-placeholder-count="{{ pinCellCount }}">
                 <div style="flex:1;height:60px;border-radius:16px;background:rgba(255,255,255,.07);border:1.5px solid {{ cell.bd }};display:grid;place-items:center;font-size:24px;font-weight:700;color:#FDD10D">{{ cell.char }}</div>
               </sc-for>
             </div>
-            </sc-if>
-            <sc-if value="{{ showForgotSend }}">
-              <button data-q-forgot-send="1" sc-camel-on-click="{{ onForgotSend }}" style="width:100%;height:56px;border-radius:999px;border:0;background:{{ forgotSendBg }};cursor:pointer;font-size:16px;font-weight:700;color:#0B0620;font-family:inherit">{{ forgotSendLabel }}</button>
-            </sc-if>
-            <sc-if value="{{ showForgotDone }}">
-              <div data-q-forgot-done="1" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;background:rgba(61,220,132,.10);border:1px solid rgba(61,220,132,.35)">
-                <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:22px;height:22px;fill:none;stroke:#3DDC84;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
-                <span style="font-size:14px;line-height:1.45;color:rgba(255,255,255,.85)">Your request is with EcoLoans. Keep your phone nearby.</span>
-              </div>
-              <button sc-camel-on-click="{{ onForgotDone }}" style="width:100%;height:56px;border-radius:999px;border:0;background:#FDD10D;cursor:pointer;font-size:16px;font-weight:700;color:#0B0620;font-family:inherit">Back to sign in</button>
-            </sc-if>
-            <sc-if value="{{ showPinKeys }}">
             <div class="q-keys" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
               <sc-for list="{{ keypad }}" as="key" hint-placeholder-count="12">
                 <button sc-camel-on-click="{{ key.onClick }}" aria-label="{{ key.aria }}" style="height:52px;border-radius:14px;border:1px solid {{ key.border }};background:{{ key.bg }};color:{{ key.ink }};font-size:{{ key.size }};font-weight:{{ key.weight }};cursor:{{ key.cursor }};font-family:inherit;transition:background .2s ease,color .2s ease" style-active="background:rgba(253,209,13,.25)">{{ key.label }}</button>
               </sc-for>
             </div>
-            </sc-if>
             <sc-if value="{{ showPinLinks }}">
               <div class="q-pin-links" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
                 <sc-if value="{{ showNotYou }}">
@@ -1997,6 +1993,44 @@ input,button,textarea{font-family:inherit}
           </div>
         </sc-if>
       </div>
+      <sc-if value="{{ forgotOpen }}">
+        <div class="q-forgot" data-q-forgot-pop="1" role="dialog" aria-modal="true" aria-labelledby="q-forgot-h" sc-camel-on-click="{{ onForgotBackdrop }}" style="position:absolute;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(12px + env(safe-area-inset-bottom));background:rgba(6,8,12,.42);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);animation:q-in .24s cubic-bezier(.2,.8,.2,1)">
+          <div style="width:100%;max-width:420px;max-height:calc(100% - 24px);overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:14px;padding:22px 20px 20px;border-radius:28px;background:linear-gradient(180deg,rgba(32,36,46,.96) 0%,rgba(18,21,28,.98) 100%);border:1px solid rgba(255,255,255,.10);box-shadow:0 24px 60px -18px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08);color:#FFFFFF;animation:q-up .34s cubic-bezier(.33,1,.68,1)">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+              <h3 id="q-forgot-h" style="margin:0;font-size:24px;font-weight:500;letter-spacing:-.03em;line-height:1.15">
+                <sc-if value="{{ forgotAsk }}">Forgot your PIN?</sc-if><sc-if value="{{ forgotSent }}">Request sent</sc-if><span style="color:#FDD10D">.</span>
+              </h3>
+              <button data-q-forgot-close="1" sc-camel-on-click="{{ onForgotClose }}" aria-label="Close" style="flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);display:grid;place-items:center;cursor:pointer">
+                <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:#FFFFFF;stroke-width:2.2;stroke-linecap:round"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+              </button>
+            </div>
+            <sc-if value="{{ forgotAsk }}">
+              <p style="margin:0;font-size:14.5px;line-height:1.5;color:rgba(255,255,255,.68);text-wrap:pretty">{{ forgotSub }}</p>
+              <sc-if value="{{ forgotNeedsId }}">
+                <span class="q-pill" style="display:flex;align-items:center;gap:10px;height:56px;padding:0 20px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(253,209,13,.55)">
+                  <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:19px;height:19px;fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M3.5 6.5h17v11h-17zM7 14.5c.4-1.3 1.3-2 2.5-2s2.1.7 2.5 2M9.5 10.6h.01M14.5 10h3.5M14.5 13.5h3.5"></path></svg>
+                  <input data-q-forgot-id="1" value="{{ forgotId }}" readonly inputmode="none" tabindex="-1" aria-label="SA ID number" placeholder="SA ID number, 13 digits" style="caret-color:transparent;flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;color:#FFFFFF;font-size:16px;letter-spacing:.06em">
+                  <sc-if value="{{ forgotIdOk }}"><svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:18px;height:18px;fill:none;stroke:#3DDC84;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+                </span>
+                <div class="q-forgot-keys" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+                  <sc-for list="{{ forgotKeys }}" as="fk" hint-placeholder-count="12">
+                    <button sc-camel-on-click="{{ fk.onClick }}" aria-label="{{ fk.aria }}" style="visibility:{{ fk.vis }};height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#FFFFFF;font-size:18px;font-weight:500;cursor:pointer;font-family:inherit" style-active="background:rgba(253,209,13,.25)">{{ fk.label }}</button>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{ forgotNote }}"><p role="alert" style="margin:0;font-size:13px;line-height:1.4;color:#FF8A7A">{{ forgotNote }}</p></sc-if>
+              <button data-q-forgot-send="1" sc-camel-on-click="{{ onForgotSend }}" style="width:100%;height:56px;border-radius:999px;border:0;background:{{ forgotSendBg }};cursor:pointer;font-size:16px;font-weight:700;color:#0B0620;font-family:inherit">{{ forgotSendLabel }}</button>
+            </sc-if>
+            <sc-if value="{{ forgotSent }}">
+              <div data-q-forgot-done="1" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;background:rgba(61,220,132,.10);border:1px solid rgba(61,220,132,.35)">
+                <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:22px;height:22px;fill:none;stroke:#3DDC84;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+                <span style="font-size:14px;line-height:1.45;color:rgba(255,255,255,.85)">EcoLoans will call you on the number on file to check it is you, then give you a temporary PIN. Sign in with it and choose a new PIN.</span>
+              </div>
+              <button sc-camel-on-click="{{ onForgotClose }}" style="width:100%;height:56px;border-radius:999px;border:0;background:#FDD10D;cursor:pointer;font-size:16px;font-weight:700;color:#0B0620;font-family:inherit">Done</button>
+            </sc-if>
+          </div>
+        </div>
+      </sc-if>
     </sc-if>
 
     <!-- ── Sign up ───────────────────────────────────────────── -->
@@ -4230,17 +4264,17 @@ input,button,textarea{font-family:inherit}
     // account here. Staff confirm it is the client, then set a temporary PIN in Ledger.
     sendPinReset(){
       const st=this.state; if(st.pinBusy) return;
-      const known=this.forgotKnown(st), id=String(st.liId||'').replace(/\D/g,'');
-      if(!known&&id.length!==13){ this.setState({pinNote:'Enter your 13-digit SA ID number first.'}); return; }
-      this.setState({pinBusy:true, pinNote:''});
+      const known=this.forgotKnown(st), id=String(st.forgotId||'').replace(/\D/g,'');
+      if(!known&&id.length!==13){ this.setState({forgotNote:'Enter your 13-digit SA ID number first.'}); return; }
+      this.setState({pinBusy:true, forgotNote:''});
       this.apiFetch('/pin-reset',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','accept':'application/json'},body:JSON.stringify(known?{accountRef:st.deviceRef}:{idNumber:id})})
         .then(async r=>{
           let j=null; try{ j=await r.json(); }catch(e){ j=null; }
-          if(r.status===429){ this.setState({pinBusy:false, pinNote:'Too many requests. Wait a while, or call EcoLoans.'}); return; }
-          if(!r.ok){ this.setState({pinBusy:false, pinNote:String((j&&j.error)||'Could not send the request. Try again, or call EcoLoans.').slice(0,160)}); return; }
-          this.setState({pinBusy:false, pinPhase:'forgotsent', liId:'', otp:'', pinNote:''});
+          if(r.status===429){ this.setState({pinBusy:false, forgotNote:'Too many requests. Wait a while, or call EcoLoans.'}); return; }
+          if(!r.ok){ this.setState({pinBusy:false, forgotNote:String((j&&j.error)||'Could not send the request. Try again, or call EcoLoans.').slice(0,160)}); return; }
+          this.setState({pinBusy:false, forgot:'sent', forgotId:''});
         })
-        .catch(()=>this.setState({pinBusy:false, pinNote:'Could not reach Quik1. Try again.'}));
+        .catch(()=>this.setState({pinBusy:false, forgotNote:'Could not reach Quik1. Try again.'}));
     }
     pinStart(st){
       const s=st||this.state;
@@ -4428,7 +4462,7 @@ input,button,textarea{font-family:inherit}
       return {a,t,interest,total,monthly:total/t};
     }
     _ccEl=React.createRef();
-    keyTarget(st){ if(st.pinPhase==='forgot') return 'id'; if(st.pinPhase!=='idpin') return 'pin'; if(st.keyTarget) return st.keyTarget; return String(st.liId||'').replace(/\D/g,'').length<13?'id':'pin'; }
+    keyTarget(st){ if(st.pinPhase!=='idpin') return 'pin'; if(st.keyTarget) return st.keyTarget; return String(st.liId||'').replace(/\D/g,'').length<13?'id':'pin'; }
     tinyDock(){ try{ return window.innerWidth<340; }catch(e){ return false; } }
     narrowDock(){ try{ return window.innerWidth<380; }catch(e){ return false; } }
     bankWaitSaved(){ try{ return localStorage.getItem('q1BankWait')==='1'; }catch(e){ return false; } }
@@ -5455,8 +5489,8 @@ input,button,textarea{font-family:inherit}
         pinCellCount:PIN_LENGTH,
         otpCells:Array.from({length:PIN_LENGTH},(_,i)=>({char:s.otp[i]||'',bd:(this.keyTarget(s)==='pin'&&s.pinPhase==='idpin'&&i===s.otp.length)?'rgba(253,209,13,.7)':'rgba(255,255,255,.18)'})),
         keypad:['1','2','3','4','5','6','7','8','9','enter','0','⌫'].map(k=>{
-          const isEnter=k==='enter', idOk=s.pinPhase!=='idpin'||String(s.liId||'').replace(/\D/g,'').length===13, ready=isEnter&&!s.pinBusy&&(s.pinPhase==='forgot'?String(s.liId||'').replace(/\D/g,'').length===13:(s.otp.length===PIN_LENGTH&&idOk));
-          const submit=()=>{ if(this.state.pinPhase==='forgot') return this.sendPinReset(); const pin=this.state.otp; if(pin.length!==PIN_LENGTH||this.state.pinBusy) return;
+          const isEnter=k==='enter', idOk=s.pinPhase!=='idpin'||String(s.liId||'').replace(/\D/g,'').length===13, ready=isEnter&&s.otp.length===PIN_LENGTH&&idOk&&!s.pinBusy;
+          const submit=()=>{ const pin=this.state.otp; if(pin.length!==PIN_LENGTH||this.state.pinBusy) return;
             if(this.state.smsChallenge) this.submitSmsCode(pin); else this.submitBorrowerPin(pin); };
           return {
             label:isEnter?'Enter':k,
@@ -5473,7 +5507,7 @@ input,button,textarea{font-family:inherit}
                 return {otp:st.otp.slice(0,-1)};
               });
               this.setState(st=>{
-                if(this.keyTarget(st)==='id'){ const id=(String(st.liId||'').replace(/\D/g,'')+k).slice(0,13); return (id.length===13&&st.pinPhase!=='forgot')?{liId:id,keyTarget:'pin',pinNote:''}:{liId:id,pinNote:''}; }
+                if(this.keyTarget(st)==='id'){ const id=(String(st.liId||'').replace(/\D/g,'')+k).slice(0,13); return id.length===13?{liId:id,keyTarget:'pin',pinNote:''}:{liId:id,pinNote:''}; }
                 return {otp:(st.otp+k).slice(0,PIN_LENGTH)};
               });
             }
@@ -6380,12 +6414,12 @@ input,button,textarea{font-family:inherit}
         isSignup:s.screen==='signup',
         isSignupPending:s.screen==='signupPending',
         ...(()=>{
-          const accountPhase=['current','change','change2','choose','confirm','staff','unlinked','email','emailin','idpin','idphone','forgot','forgotsent'].includes(s.pinPhase);
+          const accountPhase=['current','change','change2','choose','confirm','staff','unlinked','email','emailin','idpin','idphone'].includes(s.pinPhase);
           const design=s.screen==='login'&&!accountPhase;
           const sms=!!s.smsChallenge&&design;
           const intro=design&&s.loginMode==='new'&&!s.otpMode&&s.loginIntro!==false&&!sms;
           const phoneStep=design&&s.loginMode==='new'&&s.loginIntro===false&&!sms&&!s.otpMode;
-          const phaseHead=s.pinPhase==='current'?'Enter your current PIN':s.pinPhase==='unlinked'?"This phone isn't linked yet":s.pinPhase==='change'?'Choose a new PIN':s.pinPhase==='change2'?'Confirm your new PIN':s.pinPhase==='choose'?'Choose a PIN':s.pinPhase==='confirm'?'Confirm your PIN':s.pinPhase==='email'?'Check your email':s.pinPhase==='emailin'?'Email a link':s.pinPhase==='idpin'?'Enter your ID and PIN':s.pinPhase==='idphone'?'ID and cellphone':s.pinPhase==='staff'?'Contact your loan officer':s.pinPhase==='forgot'?'Forgot your PIN?':s.pinPhase==='forgotsent'?'Request sent':(s.deviceName?'Welcome back, '+s.deviceName:'Enter your PIN');
+          const phaseHead=s.pinPhase==='current'?'Enter your current PIN':s.pinPhase==='unlinked'?"This phone isn't linked yet":s.pinPhase==='change'?'Choose a new PIN':s.pinPhase==='change2'?'Confirm your new PIN':s.pinPhase==='choose'?'Choose a PIN':s.pinPhase==='confirm'?'Confirm your PIN':s.pinPhase==='email'?'Check your email':s.pinPhase==='emailin'?'Email a link':s.pinPhase==='idpin'?'Enter your ID and PIN':s.pinPhase==='idphone'?'ID and cellphone':s.pinPhase==='staff'?'Contact your loan officer':(s.deviceName?'Welcome back, '+s.deviceName:'Enter your PIN');
           const phaseSub=s.pinPhase==='current'
             ?'Enter the '+PIN_LENGTH+'-digit PIN you use now. Then choose a new one.'
             :s.pinPhase==='unlinked'
@@ -6408,10 +6442,6 @@ input,button,textarea{font-family:inherit}
             ?'We match these to your loan file, then email a link. The ID and cellphone alone do not sign you in.'
             :s.pinPhase==='staff'
             ?'Staff can reset this device in Ledger. Your PIN stays the same.'
-            :s.pinPhase==='forgot'
-            ?(this.forgotKnown(s)?'We send a PIN reset request to EcoLoans. They call you on the number on file to check it is you, then give you a temporary PIN.':'Enter your SA ID number. We send a PIN reset request to EcoLoans. They call you on the number on file to check it is you.')
-            :s.pinPhase==='forgotsent'
-            ?'EcoLoans will call you on the number on file to check it is you, then give you a temporary PIN. Sign in with it and choose a new PIN.'
             :'The '+PIN_LENGTH+' digits you chose when you signed up.';
           const savedFace=this.readWebauthn();
           let head=phaseHead, sub=phaseSub;
@@ -6453,22 +6483,30 @@ input,button,textarea{font-family:inherit}
         onIdTarget:()=>this.setState({keyTarget:'id',pinNote:''}),
         onPinTarget:()=>this.setState({keyTarget:'pin'}),
         pinNoteOn:!!s.pinNote&&s.pinPhase!=='email'&&s.pinPhase!=='staff',
-        showPinBack:s.screen==='login'&&(s.pinPhase==='staff'||s.pinPhase==='unlinked'||s.pinPhase==='forgot'||(s.pinPhase==='idpin'&&this.pinStart(s)!=='idpin')),
+        showPinBack:s.screen==='login'&&(s.pinPhase==='staff'||s.pinPhase==='unlinked'||(s.pinPhase==='idpin'&&this.pinStart(s)!=='idpin')),
         showUseId:false,
-        showIdEntry:s.screen==='login'&&(s.pinPhase==='idpin'||(s.pinPhase==='forgot'&&!this.forgotKnown(s))),
-        showPinCells:!(s.pinPhase==='forgot'||s.pinPhase==='forgotsent'),
-        showPinKeys:!(s.pinPhase==='forgotsent'||(s.pinPhase==='forgot'&&this.forgotKnown(s))),
+        showIdEntry:s.screen==='login'&&s.pinPhase==='idpin',
         showPinLinks:s.screen==='login'&&!s.inviteCode&&!s.smsChallenge&&(s.pinPhase==='sign'||s.pinPhase==='idpin')&&(s.loginMode==='pin'||s.pinPhase==='idpin'),
         showNotYou:s.pinPhase==='sign'&&this.knownPhone(s)&&!s.accountLink&&(Q1_ID_PIN||Q1_ID_SIGNIN),
         notYouName:s.deviceName||'you',
         onNotYou:()=>this.setState({pinPhase:'idpin',idTab:true,keyTarget:'',otp:'',pinNote:'',liId:''}),
-        onForgotPin:()=>{ const byId=s.pinPhase==='idpin'||!!s.idTab; this.setState({pinPhase:'forgot',forgotById:byId,otp:'',pinNote:'',keyTarget:'',liId:byId?String(s.liId||''):''}); },
-        showForgotSend:s.pinPhase==='forgot',
+        onForgotPin:()=>{ const byId=s.pinPhase==='idpin'||!!s.idTab; this.setState({forgot:'ask',forgotById:byId,forgotNote:'',forgotId:byId?String(s.liId||'').replace(/\D/g,'').slice(0,13):''}); },
+        forgotOpen:s.screen==='login'&&!!s.forgot,
+        forgotAsk:s.forgot==='ask',
+        forgotSent:s.forgot==='sent',
+        forgotNeedsId:s.forgot==='ask'&&!this.forgotKnown(s),
+        forgotSub:this.forgotKnown(s)?'We send a PIN reset request to EcoLoans. They call you on the number on file to check it is you, then give you a temporary PIN.':'Enter your SA ID number. We send a PIN reset request to EcoLoans. They call you on the number on file to check it is you.',
+        forgotId:s.forgotId||'',
+        forgotIdOk:/^\d{13}$/.test(s.forgotId||''),
+        forgotNote:s.forgotNote||'',
         forgotSendLabel:s.pinBusy?'Sending…':'Send reset request',
-        forgotSendBg:(s.pinPhase==='forgot'&&(this.forgotKnown(s)||/^\d{13}$/.test(s.liId||''))&&!s.pinBusy)?'#FDD10D':'rgba(253,209,13,.28)',
+        forgotReady:(this.forgotKnown(s)||/^\d{13}$/.test(s.forgotId||''))&&!s.pinBusy,
+        forgotSendBg:((this.forgotKnown(s)||/^\d{13}$/.test(s.forgotId||''))&&!s.pinBusy)?'#FDD10D':'rgba(253,209,13,.28)',
+        forgotKeys:['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>({label:k, aria:k==='⌫'?'Delete':(k||'blank'), vis:k?'visible':'hidden',
+          onClick:()=>{ if(!k) return; this.setState(st=>{ const cur=String(st.forgotId||''); return {forgotNote:'', forgotId:k==='⌫'?cur.slice(0,-1):(cur+k).slice(0,13)}; }); }})),
         onForgotSend:()=>this.sendPinReset(),
-        showForgotDone:s.pinPhase==='forgotsent',
-        onForgotDone:()=>this.setState({pinPhase:this.pinStart(),pinNote:'',otp:'',liId:''}),
+        onForgotClose:()=>this.setState({forgot:'',forgotNote:'',forgotId:''}),
+        onForgotBackdrop:e=>{ if(e&&e.target===e.currentTarget) this.setState({forgot:'',forgotNote:'',forgotId:''}); },
         onUseId:()=>Q1_ID_SIGNIN&&this.setState({screen:'login',pinPhase:'idpin',keyTarget:'',otp:'',pinNote:'',liId:'',loginIntro:false}),
         signEmail:s.signEmail||'',
         onSignEmail:e=>this.setState({signEmail:String(e.target.value||'').slice(0,160), pinNote:''}),
