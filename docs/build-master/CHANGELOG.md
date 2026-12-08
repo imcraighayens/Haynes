@@ -5,6 +5,24 @@ Screens are in `screens/<date>/`.
 
 ---
 
+## 2026-12-08 (evening)
+
+### Face ID fix and quik1.app links: Live
+- **Face ID** (PR #96, `440d28b`): database rule fixed (applied 19:12 SAST), production deploy `dpl_73TZid2rV1VszAgm2d2DyrxYRE14`. Face ID could never be saved before. Clients 15, loans 81, unchanged.
+- **Client links** (PR #95, `c102817`): invite and sign-in links always open on quik1.app. Production deploy `dpl_FRgJxywo5srq8ThrXo4jTcdwLcZb`.
+
+### Withdrawal flow: pop-ups, payout account, decision
+- **Status:** Live, 8 Dec 21:44 SAST. PR #97 squash-merged (`74e61aa`), production deploy `dpl_CCdJusS3pa3Hdtk5UrGoTpDrbgzB` (roll back: `dpl_FRgJxywo5srq8ThrXo4jTcdwLcZb`). Table `q1_payout_changes` applied 21:30 (row security on, no public access). End-to-end run on a test client still to do.
+- **Asked for:** "I want these as pop up and also test the entire flow ... if approved then notification should come saying funds will reflect in the registered account if one is not loaded the app will pop up the edit card details".
+- **Quik1:** withdraw steps and Status are content-sized pop-ups. No payout account on file: "Add the account we pay into" pop-up, then the request is sent. Approved or declined shows once as a pop-up (approved names the bank and the last 4 digits only).
+- **Ledger Withdrawals:** payout chip per row; Approve needs a NuPay mandate and a verified account; decline needs a reason; "Check new account" with Verify or Reject.
+- **Fraud guard:** an account added in the app waits in `q1_payout_changes` and only reaches the client record when staff verify it (own name, bank letter or account check).
+- **Data:** 8 of 15 clients already have an account number on file; the other 7 will be asked for one on their next withdrawal.
+- **Not built:** phone push notifications (phase 2); a "change payout account" button in Profile.
+- **Screens (sample data):** `screens/2026-12-08/quik1/withdrawal-flow-sample.png`, `screens/2026-12-08/ledger/withdrawals-sample.png`.
+
+---
+
 ## 2026-12-08
 
 > **Go-live, 8 Dec 2026, 11:53 SAST** (Craig: "Go all"). Quik1 and server: PR #93 squash-merged (`15bb695`), ecoloans `dpl_4AB66i2t6qaFY163Jm67ocM167HR`. Ledger: `dpl_CyBm2oFoQ5hsRg9JEft9jHndgUKZ` on quik1ledger.com (rollback: `dpl_8jaNe2gyS8jrzrQLCxG4qBhu7Q5u`). Database: migration `20261208100000_ledger_docs_bucket_and_grants`.

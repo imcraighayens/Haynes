@@ -34,16 +34,17 @@ process.env.QUIK1_SESSION_SECRET = SECRET;
 
 const seed = {
   clients: [
-    { id: CLIENT_A, ref: 'EC-901', name: NAME_A, bank: 'Example Bank', deleted_at: null },
+    { id: CLIENT_A, ref: 'EC-901', name: NAME_A, bank: 'Example Bank', account_no: '62000001234', account_type: 'savings', deleted_at: null },
     { id: CLIENT_B, ref: 'EC-902', name: NAME_B, bank: 'Other Bank', deleted_at: null }
   ],
   loans: [
     { id: 'l_a_paid', ref: 'ECL-900', client_id: CLIENT_A, principal: 2000, status: 'paid', schedule: ['2026-07-25'], instalment_amount: 2000, issued_on: '2026-06-25', paid_dates: ['2026-07-25'], deleted_at: null },
-    { id: LOAN_A, ref: REF_A, client_id: CLIENT_A, principal: 500, status: 'issued', schedule: ['2099-12-25', '2026-11-25'], instalment_amount: 250, instalments_paid: 1, purpose: 'Stock', issued_on: '2026-10-25', paid_dates: ['2026-11-25'], deleted_at: null },
+    { id: LOAN_A, ref: REF_A, client_id: CLIENT_A, principal: 500, status: 'issued', schedule: ['2099-12-25', '2026-11-25'], instalment_amount: 250, instalments_paid: 1, purpose: 'Stock', issued_on: '2026-10-25', paid_dates: ['2026-11-25'], mandate_id: 'DCPRDTESTA01', deleted_at: null },
     { id: LOAN_B, ref: REF_B, client_id: CLIENT_B, principal: 900, status: 'issued', schedule: ['2026-11-25'], instalment_amount: 900, purpose: 'Fees', issued_on: '2026-10-01', deleted_at: null }
   ],
   applications: [],
   q1_messages: [],
+  q1_payout_changes: [],
   q1_borrowers: [],
   q1_invites: [],
   q1_sessions: [],
@@ -560,4 +561,150 @@ describe('borrower book', { concurrency: false }, () => {
       assert.equal(revoked.json().ok, undefined);
     }
   });
+  test('a withdrawal needs a PIN or Face ID check from the last five minutes', async () => {
+    const cookieA = await signIn(CLIENT_A, PIN_A);
+    const row = fake.db.q1_sessions.find(x => !x.revoked_at);
+    row.created_at = new Date(Date.now() - 6 * 60 * 1000).toISOString();
+    const stale = await call(quik1, {
+      method: 'POST', path: ['withdrawals'], headers: { cookie: cookieA },
+      body: { amount: 100, purpose: PURPOSE }
+    });
+    assert.equal(stale.statusCode, 403);
+    assert.equal(stale.json().code, 'confirm');
+    assert.equal(fake.db.applications.length, 0);
+
+    row.created_at = new Date().toISOString();
+    const fresh = await call(quik1, {
+      method: 'POST', path: ['withdrawals'], headers: { cookie: cookieA },
+      body: { amount: 100, purpose: PURPOSE }
+    });
+    assert.equal(fresh.statusCode, 201);
+  });
+
+  test('opening the app keeps the session alive until sign out', async () => {
+    const cookieA = await signIn(CLIENT_A, PIN_A);
+    const row = fake.db.q1_sessions.find(x => !x.revoked_at);
+    const soon = Date.now() + 2 * 24 * 3600 * 1000;
+    row.expires_at = new Date(soon).toISOString();
+    const home = await call(quik1, { method: 'GET', path: ['me'], headers: { cookie: cookieA } });
+    assert.equal(home.statusCode, 200);
+    assert.match(String(home.headers['set-cookie']), /q1_session=/);
+    assert.ok(new Date(row.expires_at).getTime() > Date.now() + 80 * 24 * 3600 * 1000);
+
+    // Renewed once a day at most: a second open does not write again.
+    const again = await call(quik1, { method: 'GET', path: ['me'], headers: { cookie: cookieA } });
+    assert.equal(again.headers['set-cookie'], undefined);
+
+    const out = await call(quik1, { method: 'POST', path: ['logout'], headers: { cookie: cookieA } });
+    assert.equal(out.statusCode, 200);
+    const after = await call(quik1, { method: 'GET', path: ['withdrawals'], headers: { cookie: cookieA } });
+    assert.notEqual(after.statusCode, 200);
+  });
+  test('Ledger lists Quik1 withdrawals with the mandate, and Approve needs one', async () => {
+    const cookieA = await signIn(CLIENT_A, PIN_A);
+    const cookieB = await signIn(CLIENT_B, PIN_B);
+    const a = await call(quik1, { method: 'POST', path: ['withdrawals'], headers: { cookie: cookieA }, body: { amount: 100, purpose: PURPOSE } });
+    assert.equal(a.statusCode, 201);
+    assert.ok(cookieB);
+    // Client B has no credit left to draw in this seed, so its request is placed directly.
+    fake.db.applications.push({ id: 'ap_b_wd', ref: 'AP-9002', client_id: CLIENT_B, name: NAME_B, amount: 100, purpose: PURPOSE,
+      source: 'quik1', status: 'new', meta: { kind: 'withdrawal' }, created_at: new Date().toISOString() });
+    const b = { json: () => ({ id: 'ap_b_wd' }) };
+
+    const anon = await call(ledger, { method: 'GET', path: ['quik1-withdrawals'] });
+    assert.equal(anon.statusCode, 401);
+    const list = await call(ledger, { method: 'GET', path: ['quik1-withdrawals'], headers: { authorization: 'Bearer ' + STAFF } });
+    assert.equal(list.statusCode, 200);
+    const rows = list.json().withdrawals;
+    assert.equal(rows.length, 2);
+    const rowA = rows.find(r => r.clientId === CLIENT_A);
+    const rowB = rows.find(r => r.clientId === CLIENT_B);
+    assert.equal(rowA.mandate.mandateId, 'DCPRDTESTA01');
+    assert.equal(rowB.mandate, null);
+
+    const blocked = await call(ledger, {
+      method: 'POST', path: ['quik1-applications', b.json().id], headers: { authorization: 'Bearer ' + STAFF }, body: { status: 'approved' }
+    });
+    assert.equal(blocked.statusCode, 409);
+    assert.equal(blocked.json().code, 'no_mandate');
+    const noReason = await call(ledger, {
+      method: 'POST', path: ['quik1-applications', b.json().id], headers: { authorization: 'Bearer ' + STAFF }, body: { status: 'declined' }
+    });
+    assert.equal(noReason.statusCode, 400);
+    assert.equal(noReason.json().code, 'reason');
+    const declined = await call(ledger, {
+      method: 'POST', path: ['quik1-applications', b.json().id], headers: { authorization: 'Bearer ' + STAFF }, body: { status: 'declined', note: 'An instalment is overdue.' }
+    });
+    assert.equal(declined.statusCode, 200);
+    const toB = fake.db.q1_messages.filter(m => m.client_id === CLIENT_B && m.author === 'staff');
+    assert.equal(toB.length, 1);
+    assert.match(toB[0].body, /^Declined: R100\.00 \(AP-9002\)\. An instalment is overdue\./);
+    const ok = await call(ledger, {
+      method: 'POST', path: ['quik1-applications', a.json().id], headers: { authorization: 'Bearer ' + STAFF }, body: { status: 'approved' }
+    });
+    assert.equal(ok.statusCode, 200);
+    const toA = fake.db.q1_messages.filter(m => m.client_id === CLIENT_A && m.author === 'staff');
+    assert.equal(toA.length, 1);
+    assert.match(toA[0].body, /will reflect in your Example Bank account ending 1234/);
+    assert.equal(toA[0].body.includes('62000001234'), false);
+    // Approving again does not message the client twice.
+    await call(ledger, { method: 'POST', path: ['quik1-applications', a.json().id], headers: { authorization: 'Bearer ' + STAFF }, body: { status: 'approved' } });
+    assert.equal(fake.db.q1_messages.filter(m => m.client_id === CLIENT_A && m.author === 'staff').length, 1);
+  });
+
+  test('payout account: none means no request; a change is held until staff verify it', async () => {
+    const cookieB = await signIn(CLIENT_B, PIN_B);
+    fake.db.loans.find(l => l.id === LOAN_B).mandate_id = 'DCPRDTESTB01';
+    const none = await call(quik1, { method: 'POST', path: ['withdrawals'], headers: { cookie: cookieB }, body: { amount: 50, purpose: PURPOSE } });
+    assert.equal(none.statusCode, 409);
+    assert.equal(none.json().code, 'no_account');
+    const bad = await call(quik1, { method: 'POST', path: ['payout-account'], headers: { cookie: cookieB }, body: { bank: 'Capitec', accountNo: '12', accountType: 'savings', holder: NAME_B } });
+    assert.equal(bad.statusCode, 400);
+    const anon = await call(quik1, { method: 'POST', path: ['payout-account'], body: { bank: 'Capitec', accountNo: '1234567890', accountType: 'savings', holder: NAME_B } });
+    assert.equal(anon.statusCode, 401);
+    const added = await call(quik1, { method: 'POST', path: ['payout-account'], headers: { cookie: cookieB }, body: { bank: 'Capitec', accountNo: '1234567890', accountType: 'savings', holder: NAME_B } });
+    assert.equal(added.statusCode, 201);
+    assert.deepEqual(added.json(), { status: 'pending', bank: 'Capitec', last4: '7890' });
+    assert.equal(fake.db.q1_payout_changes[0].branch_code, '470010');
+    assert.equal(fake.db.clients.find(c => c.id === CLIENT_B).account_no, undefined, 'clients untouched until verified');
+    const again = await call(quik1, { method: 'POST', path: ['payout-account'], headers: { cookie: cookieB }, body: { bank: 'FNB', accountNo: '62000009999', accountType: 'cheque', holder: NAME_B } });
+    assert.equal(again.statusCode, 409);
+    const book = await call(quik1, { method: 'GET', path: ['me'], headers: { cookie: cookieB } });
+    assert.equal(book.statusCode, 200);
+    assert.deepEqual(book.json().payout.pending, { bank: 'Capitec', last4: '7890' });
+    fake.db.applications.push({ id: 'ap_b_wd2', ref: 'AP-9003', client_id: CLIENT_B, name: NAME_B, amount: 50, purpose: PURPOSE,
+      source: 'quik1', status: 'new', meta: { kind: 'withdrawal' }, created_at: new Date().toISOString() });
+    const held = await call(ledger, { method: 'POST', path: ['quik1-applications', 'ap_b_wd2'], headers: { authorization: 'Bearer ' + STAFF }, body: { status: 'approved' } });
+    assert.equal(held.statusCode, 409);
+    assert.equal(held.json().code, 'payout_unverified');
+    const list = await call(ledger, { method: 'GET', path: ['quik1-payout-changes'], headers: { authorization: 'Bearer ' + STAFF } });
+    assert.equal(list.json().changes.length, 1);
+    const anonList = await call(ledger, { method: 'GET', path: ['quik1-payout-changes'] });
+    assert.equal(anonList.statusCode, 401);
+    const v = await call(ledger, { method: 'POST', path: ['quik1-payout-changes', list.json().changes[0].id], headers: { authorization: 'Bearer ' + STAFF }, body: { action: 'verify' } });
+    assert.equal(v.statusCode, 200);
+    assert.equal(fake.db.clients.find(c => c.id === CLIENT_B).account_no, '1234567890');
+    const paid = await call(ledger, { method: 'POST', path: ['quik1-applications', 'ap_b_wd2'], headers: { authorization: 'Bearer ' + STAFF }, body: { status: 'approved' } });
+    assert.equal(paid.statusCode, 200);
+    const last = fake.db.q1_messages.filter(m => m.client_id === CLIENT_B && m.author === 'staff').pop();
+    assert.match(last.body, /Capitec account ending 7890/);
+    // A second decision on the same request changes nothing.
+    const twice = await call(ledger, { method: 'POST', path: ['quik1-payout-changes', list.json().changes[0].id], headers: { authorization: 'Bearer ' + STAFF }, body: { action: 'reject', note: 'late' } });
+    assert.equal(twice.statusCode, 409);
+    assert.equal(fake.db.clients.find(c => c.id === CLIENT_B).account_no, '1234567890');
+    // The approved row keeps the account recorded at approval, even after another change.
+    fake.db.clients.find(c => c.id === CLIENT_B).account_no = '99990000';
+    const rows = (await call(ledger, { method: 'GET', path: ['quik1-withdrawals'], headers: { authorization: 'Bearer ' + STAFF } })).json().withdrawals;
+    const paidRow = rows.find(r => r.id === 'ap_b_wd2');
+    assert.equal(paidRow.payout.last4, '7890');
+    assert.equal(paidRow.payout.recorded, true);
+  });
+});
+
+test('the Withdrawals screen is served as a page with no data in it', async () => {
+  const page = await call(ledger, { method: 'GET', path: ['withdrawals'] });
+  assert.equal(page.statusCode, 200);
+  assert.match(String(page.headers['content-type']), /text\/html/);
+  assert.match(page.body, /quik1-withdrawals/);
+  assert.equal(page.body.includes(NAME_A), false);
 });

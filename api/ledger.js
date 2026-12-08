@@ -10,7 +10,9 @@ import { select, selectOne, upsert, insert, update, eq } from './_lib/supabase.j
 import { COLUMNS, pick, requireId } from './_lib/validate.js';
 import { aiStatus, completeAi, twilioStatus, sendTwilio } from './_lib/providers.js';
 import { createInvite, revokeInvite, listInvites, listAccessClients, revokeAccess, resetBorrowerDevices, setLoginPin } from './_lib/borrower.js';
-import { staffFeed, decideApplication, postStaffReply, signStaffDocument, LOAN_COLS } from './_lib/borrower-book.js';
+import { WITHDRAWALS_PAGE } from './_lib/withdrawals-page.js';
+import { staffPayoutChanges, decidePayoutChange } from './_lib/payout.js';
+import { staffFeed, staffWithdrawals, decideApplication, postStaffReply, signStaffDocument, LOAN_COLS } from './_lib/borrower-book.js';
 import { availabilityFromLoans } from './_lib/quik1-book.js';
 import { runNupayImport } from './_lib/nupay-import.js';
 import { stampClientIdentity } from './_lib/sa-id.js';
@@ -497,6 +499,15 @@ export default wrap('ledger', async (req, res) => {
 
   // Login and lock mint or clear the staff cookie. Bearer is not required to call them.
   // /unlock is gone: a PIN must not mint a session, even if a caller still posts one.
+  // The Withdrawals screen. The page carries no data; its rows need the staff token.
+  if (head === 'withdrawals' && rest.length === 0 && (req.method === 'GET' || req.method === 'HEAD')) {
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.end(req.method === 'HEAD' ? '' : WITHDRAWALS_PAGE);
+    return;
+  }
   if (head === 'unlock') throw new HttpError(404, 'Not found');
   if (head === 'login' && rest.length === 0) {
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
@@ -604,10 +615,24 @@ export default wrap('ledger', async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
     return json(res, 200, await staffFeed(), req);
   }
+  if (head === 'quik1-withdrawals' && rest.length === 0) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
+    return json(res, 200, await staffWithdrawals(), req);
+  }
+  if (head === 'quik1-payout-changes' && rest.length === 0) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
+    return json(res, 200, await staffPayoutChanges(), req);
+  }
+  if (head === 'quik1-payout-changes' && rest.length === 1) {
+    if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
+    const body = await readBody(req, 8192);
+    const who = staffIdentity(req);
+    return json(res, 200, await decidePayoutChange(rest[0], body && body.action, body && body.note, (who && who.displayName) || 'staff'), req);
+  }
   if (head === 'quik1-applications' && rest.length === 1) {
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
     const body = await readBody(req, 8192);
-    return json(res, 200, await decideApplication(rest[0], body && body.status, body && body.amount), req);
+    return json(res, 200, await decideApplication(rest[0], body && body.status, body && body.amount, body && body.note), req);
   }
   if (head === 'quik1-messages' && rest.length === 0) {
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');

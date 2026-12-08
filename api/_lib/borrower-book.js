@@ -6,10 +6,11 @@ import { select, selectOne, insert, update, count, eq } from './supabase.js';
 import { isSafeId, cleanText, parseAmount, num } from './validate.js';
 import { consoleApplicationId, consoleSourceLabel, inboxSourceFilter, isInboxSource, missingRelation } from './inbox.js';
 import { accountFromLoans, statementsFromLoans, publicProfile, unidentified } from './quik1-book.js';
-import { readSession } from './quik1-session.js';
+import { readSession, mintBorrowerToken, sessionCookie, requestIsSecure, sessionTtlMs, SESSION_RENEW_AFTER_MS, STEP_UP_MS } from './quik1-session.js';
 import { maskForBorrower } from './sa-id.js';
 import { logClientEvent, CLIENT_EVENT } from './activity.js';
 import { decodeDocument, uploadPrivate, signPrivate } from './storage.js';
+import { payoutFor, publicPayout, assertPayoutReady, requestPayoutChange, staffNote, last4 } from './payout.js';
 
 export const LOAN_COLS = 'id,ref,client_id,principal,status,schedule,instalment_amount,collection_fee,instalments_paid,paid_dates,purpose,issued_on,deleted_at';
 const APP_COLS = 'id,ref,client_id,name,amount,purpose,status,source,decision,created_at,meta';
@@ -54,7 +55,7 @@ export async function requireBorrower(req) {
   const sess = readSession(req);
   if (!sess) throw new HttpError(401, 'Sign in required');
   const session = await sessionRow('q1_sessions', {
-    select: 'id,borrower_id,client_id,expires_at,revoked_at',
+    select: 'id,borrower_id,client_id,expires_at,revoked_at,created_at',
     id: eq(sess.sid)
   });
   if (!session || session.revoked_at) throw new HttpError(401, 'Sign in required');
@@ -71,6 +72,37 @@ export async function requireBorrower(req) {
   });
   if (!client || client.deleted_at) throw new HttpError(401, 'Sign in required');
   return { session, borrower, client };
+}
+
+// Keeps an open session alive while the app is used. Returns a Set-Cookie value,
+// or '' when nothing needed renewing. Never throws: a failed renewal leaves the
+// current session as it is.
+export async function renewBorrowerSession(req, now = Date.now()) {
+  try {
+    const sess = readSession(req, now);
+    if (!sess) return '';
+    const session = await selectOne('q1_sessions', {
+      select: 'id,borrower_id,client_id,expires_at,revoked_at',
+      id: eq(sess.sid)
+    });
+    if (!session || session.revoked_at) return '';
+    if (session.borrower_id !== sess.bid || session.client_id !== sess.cid) return '';
+    const exp = new Date(session.expires_at).getTime();
+    if (!(exp > now)) return '';
+    if (exp - now > sessionTtlMs() - SESSION_RENEW_AFTER_MS) return '';
+    const minted = mintBorrowerToken({ sid: sess.sid, bid: sess.bid, cid: sess.cid }, now);
+    if (!minted) return '';
+    await update('q1_sessions', { id: sess.sid }, { expires_at: new Date(minted.exp).toISOString() });
+    return sessionCookie(minted.token, minted.exp, requestIsSecure(req));
+  } catch {
+    return '';
+  }
+}
+
+// True when the session was opened by a PIN or Face ID check in the last few minutes.
+export function freshlyConfirmed(session, now = Date.now()) {
+  const at = session && session.created_at ? new Date(session.created_at).getTime() : NaN;
+  return Number.isFinite(at) && now - at <= STEP_UP_MS && now - at >= -60 * 1000;
 }
 
 async function loansOf(clientId) {
@@ -102,7 +134,10 @@ export function publicApplication(row) {
     amount: num(row.amount),
     purpose: cleanText(row.purpose, 120),
     created_at: row.created_at || null,
-    verdict
+    verdict,
+    note: decision && decision.note ? cleanText(decision.note, 300) : '',
+    payTo: decision && decision.payTo ? { bank: cleanText(decision.payTo.bank, 60), last4: last4(decision.payTo.last4) } : null,
+    decidedAt: decision && decision.at ? decision.at : null
   };
 }
 
@@ -147,14 +182,16 @@ export async function borrowerBook(req) {
     throw err;
   }
   const loans = await loansOf(who.client.id);
-  const [applications, messages, idMasked] = await Promise.all([
+  const [applications, messages, idMasked, payout] = await Promise.all([
     applicationsOf(who.client.id),
     messagesOf(who.client.id),
-    maskForBorrower(who.borrower.id)
+    maskForBorrower(who.borrower.id),
+    payoutFor([who.client.id]).catch(() => ({}))
   ]);
   return {
     identified: true,
     profile: { ...publicProfile(who.client), idMasked: idMasked || '' },
+    payout: publicPayout(payout[who.client.id]),
     account: accountFromLoans(loans),
     statements: statementsFromLoans(loans),
     applications: applications.map(publicApplication),
@@ -195,10 +232,18 @@ export async function borrowerApplications(req) {
 
 // A request from a signed-in client. It is an inbox row, not a payout.
 export async function createWithdrawal(req, body) {
-  const { client } = await requireBorrower(req);
+  const { client, session } = await requireBorrower(req);
+  if (!freshlyConfirmed(session)) {
+    throw new HttpError(403, 'Confirm with your PIN or Face ID to send this', { code: 'confirm' });
+  }
   const purpose = cleanText(body && body.purpose, 120);
   if (!purpose) throw new HttpError(400, 'Say what the money is for');
   const amount = parseAmount(body && body.amount);
+  // Money needs somewhere to go: no account on file and none waiting -> the app asks for one.
+  const payout = (await payoutFor([client.id]))[client.id];
+  if (!payout || (!payout.verified && !payout.pending)) {
+    throw new HttpError(409, 'Add the account we pay into first', { code: 'no_account' });
+  }
   const loans = await loansOf(client.id);
   const account = accountFromLoans(loans);
   if (amount > account.available + 0.001) throw new HttpError(400, 'That is more than the credit still available');
@@ -230,7 +275,15 @@ export async function createWithdrawal(req, body) {
   };
   await insert('applications', [row], { returning: false });
   await logClientEvent({ type: CLIENT_EVENT.draw, client, amount, ref: row.ref, comment: purpose });
-  return { id, ref: row.ref, status: 'new', amount, purpose };
+  return { id, ref: row.ref, status: 'new', amount, purpose, payout: publicPayout(payout) };
+}
+
+export async function addPayoutAccount(req, body) {
+  const { client, session } = await requireBorrower(req);
+  if (!freshlyConfirmed(session)) {
+    throw new HttpError(403, 'Confirm with your PIN or Face ID to change your payout account', { code: 'confirm' });
+  }
+  return requestPayoutChange(client, body);
 }
 
 export async function borrowerMessages(req) {
@@ -272,16 +325,26 @@ export async function postStaffReply(clientId, body, now = Date.now()) {
 
 const DECIDED = new Set(['approved', 'declined', 'reviewing', 'new']);
 
-export async function decideApplication(id, status, amount) {
+export async function decideApplication(id, status, amount, note) {
   if (!isSafeId(id)) throw new HttpError(400, 'bad id');
   const next = String(status || '').toLowerCase();
   if (!DECIDED.has(next)) throw new HttpError(400, 'status must be new, reviewing, approved, or declined');
   const existing = await selectOne('applications', {
-    select: 'id,amount,status,source,client_id',
+    select: 'id,amount,status,source,client_id,meta',
     id: eq(id),
     source: eq('quik1')
   });
   if (!existing || existing.status === 'deleted') throw new HttpError(404, 'Application not found');
+  // A Quik1 withdrawal is only approved for a client with a NuPay mandate on an open loan.
+  if (next === 'approved' && isWithdrawal(existing)) {
+    const mandates = await openMandates([existing.client_id]);
+    if (!mandates[existing.client_id]) {
+      throw new HttpError(409, 'No active NuPay mandate for this client. Load one in NuPay first.', { code: 'no_mandate' });
+    }
+  }
+  const payout = next === 'approved' && isWithdrawal(existing) ? await assertPayoutReady(existing.client_id) : null;
+  const why = cleanText(note, 300);
+  if (next === 'declined' && isWithdrawal(existing) && !why) throw new HttpError(400, 'Give the client a reason', { code: 'reason' });
   const now = new Date().toISOString();
   const decided = next === 'approved' || next === 'declined';
   const patch = decided
@@ -289,11 +352,22 @@ export async function decideApplication(id, status, amount) {
       status: next,
       decided_at: now,
       decided_by: 'ledger',
-      decision: { verdict: next, amount: num(amount, num(existing.amount)), by: 'Ecoloans', note: '', at: now }
+      decision: { verdict: next, amount: num(amount, num(existing.amount)), by: 'Ecoloans', note: why, at: now,
+        ...(payout ? { payTo: { bank: payout.bank, last4: payout.last4 } } : {}) }
     }
     : { status: next, decided_at: null, decided_by: null, decision: null };
   const rows = await update('applications', { id, source: 'quik1' }, patch);
   if (!rows.length) throw new HttpError(404, 'Application not found');
+  // Tell the client once, when a withdrawal first gets its decision.
+  const was = String(existing.status || '').toLowerCase();
+  if (decided && was !== next && isWithdrawal(existing)) {
+    const fixed = num(amount, num(existing.amount)).toFixed(2).split('.');
+    const rand = 'R' + fixed[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + fixed[1];
+    const ref = cleanText(rows[0].ref, 40);
+    await staffNote(existing.client_id, next === 'approved'
+      ? `Approved: ${rand} (${ref}). The funds will reflect in your ${payout.bank} account ending ${payout.last4} once the payment clears.`
+      : `Declined: ${rand} (${ref}). ${why} The credit it held is free again.`);
+  }
   return publicApplication(rows[0]);
 }
 
@@ -348,6 +422,63 @@ async function listInboxApplications() {
     console.warn('[quik1-feed] applications unavailable (' + code + '); returning an empty list');
     return [];
   }
+}
+
+function isWithdrawal(row) {
+  return !!(row && row.client_id && row.meta && typeof row.meta === 'object' && row.meta.kind === 'withdrawal');
+}
+
+const CLOSED_LOAN = new Set(['paid', 'settled', 'closed', 'written_off', 'written off', 'cancelled', 'deleted']);
+
+// client_id -> { mandateId, loanRef } for the newest open loan that carries a NuPay mandate.
+export async function openMandates(clientIds) {
+  const ids = [...new Set((clientIds || []).filter(id => id && isSafeId(id)))];
+  const out = {};
+  if (!ids.length) return out;
+  const rows = await optionalRows('loans', {
+    select: 'id,ref,client_id,status,mandate_id,issued_on,deleted_at',
+    client_id: 'in.(' + ids.join(',') + ')'
+  });
+  const open = (rows || []).filter(r => r && !r.deleted_at && String(r.mandate_id || '').trim()
+    && !CLOSED_LOAN.has(String(r.status || '').toLowerCase()));
+  open.sort((a, b) => String(b.issued_on || '').localeCompare(String(a.issued_on || '')));
+  for (const r of open) {
+    if (!out[r.client_id]) out[r.client_id] = { mandateId: cleanText(r.mandate_id, 80), loanRef: cleanText(r.ref, 40) };
+  }
+  return out;
+}
+
+// Quik1 withdrawal requests for the Ledger Withdrawals list, newest first.
+export async function staffWithdrawals() {
+  const rows = (await optionalRows('applications', {
+    select: APP_COLS,
+    source: eq('quik1'),
+    order: 'created_at.desc',
+    limit: 300
+  })).filter(r => isWithdrawal(r) && r.status !== 'deleted');
+  const [mandates, payouts] = await Promise.all([
+    openMandates(rows.map(r => r.client_id)),
+    payoutFor(rows.map(r => r.client_id))
+  ]);
+  return {
+    withdrawals: rows.map(r => ({
+      id: r.id,
+      ref: cleanText(r.ref, 40),
+      clientId: r.client_id,
+      name: cleanText(r.name, 120) || 'Client',
+      amount: num(r.amount),
+      purpose: cleanText(r.purpose, 120),
+      status: String(r.status || 'new').toLowerCase(),
+      at: r.created_at || null,
+      decidedAt: r.decision && r.decision.at ? r.decision.at : null,
+      mandate: mandates[r.client_id] || null,
+      // A decided withdrawal shows the account recorded at approval, not today's account.
+      payout: r.decision && r.decision.payTo && String(r.status || '').toLowerCase() === 'approved'
+        ? { bank: cleanText(r.decision.payTo.bank, 60), last4: last4(r.decision.payTo.last4), verified: true, pending: null, recorded: true }
+        : (payouts[r.client_id] || null),
+      note: r.decision && r.decision.note ? cleanText(r.decision.note, 300) : ''
+    }))
+  };
 }
 
 export async function staffFeed() {

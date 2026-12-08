@@ -60,7 +60,7 @@ browser, in git, or in the staff UI.
 | `QUIK1_INVITE_TTL_HOURS` | Optional. Invite lifetime in hours. Default 72. |
 | `QUIK1_PIN_MAX_ATTEMPTS` | Optional. Failed PIN attempts before lockout. Default 5. |
 | `QUIK1_LOCKOUT_MINUTES` | Optional. How long that lock lasts before the counter resets. Default 15. A new invite still clears it immediately. |
-| `QUIK1_SESSION_TTL_HOURS` | Optional. Borrower session lifetime in hours. Default 12. |
+| `QUIK1_SESSION_IDLE_DAYS` | Optional. A borrower stays signed in until Sign out, revoke, or this many days without opening the app. Default 90. Opening the app renews it (at most once a day). `QUIK1_SESSION_TTL_HOURS` is no longer read. A withdrawal still needs a PIN or Face ID check from the last 5 minutes. |
 | `QUIK1_OTP_TTL_MINUTES` | Optional. Email device-link lifetime in minutes. Default 15. |
 | `QUIK1_AUTH_RATE_LIMIT` | Optional. Login, redeem, email link, and ID posts per IP per 15 minutes. Default 30. |
 | `QUIK1_EMAIL_FROM` / `QUIK1_EMAIL_API_URL` / `QUIK1_EMAIL_API_KEY` | Borrower email for a new-device link. Leave all three unset. Nothing is sent. The phone says "This phone isn't linked yet. Please contact EcoLoans and we'll reset your access." These are not the staff voice credentials. |

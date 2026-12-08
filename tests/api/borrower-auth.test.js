@@ -509,6 +509,19 @@ describe('borrower auth', { concurrency: false }, () => {
     assert.match(created.json().link, /^https:\/\/quik1\.app\/quik1\/#invite=[0-9a-f]{64}$/);
   });
 
+  test('a link made through a preview or forwarded Ledger address still opens on quik1.app', async () => {
+    for (const headers of [
+      { host: 'ecoloans-six.vercel.app', 'x-forwarded-host': 'ledger-v1-preview-fmhlj66bu-cr8ghaynes-projects.vercel.app' },
+      { host: 'ecoloans-six.vercel.app' }
+    ]) {
+      const created = await call(ledger, {
+        method: 'POST', path: ['quik1-invites'], headers: { ...staffHeaders(), ...headers }, body: { clientId: CLIENT_A }
+      });
+      assert.equal(created.statusCode, 201, created.body);
+      assert.match(created.json().link, /^https:\/\/quik1\.app\/quik1\/#invite=[0-9a-f]{64}$/, JSON.stringify(headers));
+    }
+  });
+
   test('borrower PIN follows the flag, and production also needs both ID keys', async () => {
     const created = await call(ledger, {
       method: 'POST', path: ['quik1-invites'], headers: staffHeaders(), body: { clientId: CLIENT_A }

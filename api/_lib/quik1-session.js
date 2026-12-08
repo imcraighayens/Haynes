@@ -23,11 +23,20 @@ export function sessionSecret() {
   return trimmed;
 }
 
+// A borrower stays signed in until they tap Sign out, staff revoke access, or the
+// phone goes unused for QUIK1_SESSION_IDLE_DAYS (default 90). /me renews the
+// session while the app is in use. QUIK1_SESSION_TTL_HOURS is no longer read.
 export function sessionTtlMs() {
-  const h = parseInt(process.env.QUIK1_SESSION_TTL_HOURS, 10);
-  const hours = Number.isFinite(h) && h >= 1 && h <= 24 * 14 ? h : 12;
-  return hours * 3600 * 1000;
+  const d = parseInt(process.env.QUIK1_SESSION_IDLE_DAYS, 10);
+  const days = Number.isFinite(d) && d >= 1 && d <= 365 ? d : 90;
+  return days * 24 * 3600 * 1000;
 }
+
+// Renew at most once a day so /me polling does not write on every call.
+export const SESSION_RENEW_AFTER_MS = 24 * 3600 * 1000;
+
+// A withdrawal needs a PIN or Face ID check within this window.
+export const STEP_UP_MS = 5 * 60 * 1000;
 
 function sigEqual(a, b) {
   const left = Buffer.from(String(a));
