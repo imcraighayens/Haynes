@@ -317,8 +317,11 @@
   }
   /* Pop-up style (Statements, withdrawal status, withdraw steps): a card over the blurred dashboard. */
   [data-q-pop="on"] { top: 0 !important; z-index: 47 !important; background: rgba(6,8,12,.38) !important; backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); }
-  [data-q-pop="on"] > div { top: calc(58px + var(--q-safe-top, env(safe-area-inset-top, 0px))) !important; left: 10px !important; right: 10px !important; bottom: calc(10px + env(safe-area-inset-bottom)) !important; border-radius: 28px !important; border: 1px solid rgba(255,255,255,.12) !important; box-shadow: 0 24px 60px -18px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.08) !important; animation: q-up .34s cubic-bezier(.33,1,.68,1) !important; }
-  [data-q-flowpop="on"] { position: absolute !important; left: 10px; right: 10px; top: calc(58px + var(--q-safe-top, env(safe-area-inset-top, 0px))); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 48; border-radius: 28px; overflow: hidden; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 24px 60px -18px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.08); animation: q-up .34s cubic-bezier(.33,1,.68,1); }
+  [data-q-pop="on"] > div { top: auto !important; max-height: calc(100% - 68px - var(--q-safe-top, env(safe-area-inset-top, 0px)) - env(safe-area-inset-bottom)) !important; left: 10px !important; right: 10px !important; bottom: calc(10px + env(safe-area-inset-bottom)) !important; border-radius: 28px !important; border: 1px solid rgba(255,255,255,.12) !important; box-shadow: 0 24px 60px -18px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.08) !important; animation: q-up .34s cubic-bezier(.33,1,.68,1) !important; }
+  [data-q-flowpop="on"] { position: absolute !important; left: 10px; right: 10px; top: auto !important; bottom: calc(10px + env(safe-area-inset-bottom)); max-height: calc(100% - 68px - var(--q-safe-top, env(safe-area-inset-top, 0px)) - env(safe-area-inset-bottom)); flex: 0 1 auto !important; z-index: 48; border-radius: 28px; overflow: hidden; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 24px 60px -18px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.08); animation: q-up .34s cubic-bezier(.33,1,.68,1); }
+  /* Pop-ups are sized to their content: drop the room kept for the full-screen floating close. */
+  [data-q-pop="on"] div[style*="20px 128px"], [data-q-pop="on"] div[style*="20px 124px"], [data-q-pop="on"] div[style*="20px 120px"] { padding-bottom: 22px !important; }
+  [data-q-flowpop="on"] div[style*="24px 128px"] { padding-bottom: 104px !important; }
   @media (prefers-reduced-motion: reduce) { [data-q-pop="on"] > div, [data-q-flowpop="on"] { animation: none !important; } }
   /* Pop-ups: one close button, top right. It always goes back to the screen before. */
   [data-q-pop="on"] [data-q-sheet-x], [data-q-pop="off"] [data-q-pop-x] { display: none !important; }
@@ -872,6 +875,63 @@ input,button,textarea{font-family:inherit}
           </div>
           <button sc-camel-on-click="{{ onBankWaitlist }}" style="width:100%;height:52px;border-radius:999px;border:0;background:{{ bankBtnBg }};cursor:pointer;font-size:15px;font-weight:700;color:{{ bankBtnInk }};transition:background .3s">{{ bankBtnLabel }}</button>
           <span style="font-size:11px;line-height:1.5;text-align:center;color:rgba(var(--q-fg),.6)">Banking and card services will be provided in partnership with a licensed South African bank. Not yet available.</span>
+        </div>
+      </div>
+    </sc-if>
+    <!-- Payout account: asked for when none is on file. A new account waits for staff to check it. -->
+    <sc-if value="{{ payoutPopOn }}">
+      <div sc-camel-on-click="{{ onClosePayout }}" style="position:absolute;inset:0;z-index:96;background:rgba(6,7,10,.5);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);display:flex;align-items:flex-end;justify-content:center;padding:0 10px calc(10px + env(safe-area-inset-bottom));animation:q-fade .28s cubic-bezier(.33,1,.68,1) reverse both">
+        <div sc-camel-on-click="{{ stopClick }}" class="q-bank-pop" role="dialog" aria-modal="true" aria-labelledby="q-payout-h" style="width:100%;max-width:420px;max-height:calc(100% - 68px - var(--q-safe-top, env(safe-area-inset-top, 0px)));overflow-y:auto;scrollbar-width:none;background:var(--q-surface);color:var(--q-ink);border:1px solid rgba(var(--q-fg),.12);border-radius:28px;padding:22px 20px 20px;display:flex;flex-direction:column;gap:16px;box-shadow:0 24px 60px -12px rgba(0,0,0,.55),inset 0 1px 0 rgba(var(--q-fg),.08);animation:q-up .34s cubic-bezier(.33,1,.68,1)">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <span id="q-payout-h" style="font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.1">Add the account<br>we pay into<span style="color:var(--q-accent)">.</span></span>
+              <span style="font-size:13.5px;line-height:1.5;color:rgba(var(--q-fg),.62)">{{ payoutIntro }}</span>
+            </div>
+            <button sc-camel-on-click="{{ onClosePayout }}" aria-label="Close" style="flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid rgba(var(--q-fg),.16);background:rgba(var(--q-fg),.08);display:grid;place-items:center;cursor:pointer"><svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:var(--q-ink);stroke-width:2.2;stroke-linecap:round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <span style="font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">Bank</span>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+              <sc-for list="{{ payoutBanks }}" as="b" hint-placeholder-count="9">
+                <button sc-camel-on-click="{{ b.onClick }}" aria-pressed="{{ b.on }}" style="min-height:44px;padding:0 6px;border-radius:14px;border:1.5px solid {{ b.border }};background:{{ b.bg }};color:{{ b.ink }};font:inherit;font-size:13.5px;font-weight:600;cursor:pointer">{{ b.name }}</button>
+              </sc-for>
+            </div>
+          </div>
+          <sc-if value="{{ payoutOther }}">
+            <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px">
+              <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:rgba(var(--q-fg),.6)">Bank name</span><input value="{{ payoutBankName }}" sc-camel-on-change="{{ onPayoutBankName }}" autocomplete="off" style="height:48px;padding:0 14px;border-radius:14px;border:1px solid rgba(var(--q-fg),.16);background:rgba(var(--q-fg),.05);color:var(--q-ink);font:inherit;font-size:16px;outline:none"></label>
+              <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:rgba(var(--q-fg),.6)">Branch code</span><input value="{{ payoutBranch }}" sc-camel-on-change="{{ onPayoutBranch }}" inputmode="numeric" maxlength="6" autocomplete="off" style="height:48px;padding:0 14px;border-radius:14px;border:1px solid rgba(var(--q-fg),.16);background:rgba(var(--q-fg),.05);color:var(--q-ink);font:inherit;font-size:16px;outline:none"></label>
+            </div>
+          </sc-if>
+          <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">Account number</span><input value="{{ payoutAcc }}" sc-camel-on-change="{{ onPayoutAcc }}" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="6 to 13 digits" style="height:52px;padding:0 16px;border-radius:16px;border:1px solid rgba(var(--q-fg),.16);background:rgba(var(--q-fg),.05);color:var(--q-ink);font:inherit;font-size:18px;font-weight:600;letter-spacing:.04em;outline:none"></label>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <span style="font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">Account type</span>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+              <sc-for list="{{ payoutTypes }}" as="t" hint-placeholder-count="3">
+                <button sc-camel-on-click="{{ t.onClick }}" aria-pressed="{{ t.on }}" style="min-height:44px;border-radius:14px;border:1.5px solid {{ t.border }};background:{{ t.bg }};color:{{ t.ink }};font:inherit;font-size:13.5px;font-weight:600;cursor:pointer">{{ t.name }}</button>
+              </sc-for>
+            </div>
+          </div>
+          <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">Account holder</span><input value="{{ payoutHolder }}" sc-camel-on-change="{{ onPayoutHolder }}" autocomplete="name" style="height:52px;padding:0 16px;border-radius:16px;border:1px solid rgba(var(--q-fg),.16);background:rgba(var(--q-fg),.05);color:var(--q-ink);font:inherit;font-size:16px;outline:none"></label>
+          <div style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:rgba(253,209,13,.10);border:1px solid rgba(253,209,13,.28)">
+            <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:18px;height:18px;margin-top:1px;fill:none;stroke:var(--q-accent);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3.5 5 6.4v5.2c0 4.3 3 7.6 7 8.9 4-1.3 7-4.6 7-8.9V6.4Z M9.2 12.2l2 2 3.8-4"></path></svg>
+            <span style="font-size:12.5px;line-height:1.5;color:rgba(var(--q-fg),.75)">The account must be in your own name. For your safety our team checks a new account before paying into it.</span>
+          </div>
+          <sc-if value="{{ payoutErrOn }}"><span role="alert" style="font-size:13px;color:#FF6B5E">{{ payoutErr }}</span></sc-if>
+          <button sc-camel-on-click="{{ onSavePayout }}" style="width:100%;height:56px;border-radius:999px;border:0;background:#FDD10D;color:#0B0620;font:inherit;font-size:16px;font-weight:700;cursor:pointer;opacity:{{ payoutBtnOp }}">{{ payoutBtnLabel }}</button>
+        </div>
+      </div>
+    </sc-if>
+    <!-- Decision on a withdrawal, shown once. -->
+    <sc-if value="{{ decisionPopOn }}">
+      <div sc-camel-on-click="{{ onCloseDecision }}" style="position:absolute;inset:0;z-index:95;background:rgba(6,7,10,.5);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);display:flex;align-items:flex-end;justify-content:center;padding:0 10px calc(10px + env(safe-area-inset-bottom))">
+        <div sc-camel-on-click="{{ stopClick }}" class="q-bank-pop" role="alertdialog" aria-modal="true" aria-labelledby="q-dec-h" style="width:100%;max-width:420px;background:var(--q-surface);color:var(--q-ink);border:1px solid rgba(var(--q-fg),.12);border-radius:28px;padding:24px 20px 20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 24px 60px -12px rgba(0,0,0,.55),inset 0 1px 0 rgba(var(--q-fg),.08);animation:q-up .34s cubic-bezier(.33,1,.68,1)">
+          <span style="width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:{{ decisionTint }}"><svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="width:26px;height:26px;fill:none;stroke:{{ decisionInk }};stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="{{ decisionIcon }}"></path></svg></span>
+          <span style="font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">{{ decisionRef }}</span>
+          <span id="q-dec-h" style="font-size:28px;font-weight:700;letter-spacing:-.035em;line-height:1.05">{{ decisionHead }}<span style="color:var(--q-accent)">.</span></span>
+          <span style="font-size:15px;line-height:1.5;color:rgba(var(--q-fg),.75)">{{ decisionBody }}</span>
+          <sc-if value="{{ decisionNoteOn }}"><span style="font-size:14px;line-height:1.5;padding:12px 14px;border-radius:16px;background:rgba(var(--q-fg),.06);border:1px solid rgba(var(--q-fg),.1)">{{ decisionNote }}</span></sc-if>
+          <button sc-camel-on-click="{{ onCloseDecision }}" style="margin-top:4px;width:100%;height:56px;border-radius:999px;border:0;background:#FDD10D;color:#0B0620;font:inherit;font-size:16px;font-weight:700;cursor:pointer">{{ decisionCta }}</button>
         </div>
       </div>
     </sc-if>
@@ -3278,7 +3338,7 @@ input,button,textarea{font-family:inherit}
       splashMs:0, splashDone:false, amountInput:null, toastSeen:false,
       screen:'login', loginMode:'new', authing:false, customer:false, activeLoan:null,
       pageOut:false, closing:'', panelPhase:'', menuIcon:0, payoutAt:0,
-    employment:'', estIncome:'', estExpenses:'', payMethod:'', hideAmounts:false, cardIdx:0, alertsOpen:false, mandateSigned:false, desktopView:false, agTicked:false, closedLoans:[], letter:null, sentNote:'', agreement:null, agreementLast:null,
+    employment:'', estIncome:'', estExpenses:'', payMethod:'', hideAmounts:false, cardIdx:0, alertsOpen:false, payoutPop:false, payoutForm:{bank:'',bankName:'',branch:'',acc:'',type:'',holder:''}, payoutErr:'', payoutBusy:false, payout:null, decisionPop:null, mandateSigned:false, desktopView:false, agTicked:false, closedLoans:[], letter:null, sentNote:'', agreement:null, agreementLast:null,
       baseAmount:0, interestPaid:0, graduated:false, approvedAmount:null, upgradeTo:null, amountError:'', otpMode:false, loginIntro:true, phone:'', phoneError:'', otp:'', smsChallenge:false, faceFail:false, menuOpen:false,
       linkId:null, linkDecision:null,
       borrower:'', amount:2500, term:3, purpose:'', purposeError:'',
@@ -3869,6 +3929,8 @@ input,button,textarea{font-family:inherit}
         bookStatements:Array.isArray(payload.statements)?payload.statements:[],
         bookApplications:Array.isArray(payload.applications)?payload.applications:[],
         bookMessages:Array.isArray(payload.messages)?payload.messages:[],
+        payout:identified&&payload.payout&&typeof payload.payout==='object'?payload.payout:null,
+        ...this.unseenDecision(Array.isArray(payload.applications)?payload.applications:[], identified),
         chat:(Array.isArray(payload.messages)?payload.messages:[]).map(m=>({from:m.from==='you'?'me':'them',text:String(m.body||'')})),
         aiChat:[{from:'bot',text:name?('Hi '+name.split(' ')[0]+'. Ask me about your ledger balance, dates or limit.'):'Ask me about your ledger balance, dates or limit.'}]
       };
@@ -3916,19 +3978,20 @@ input,button,textarea{font-family:inherit}
       const approved=/approv/.test(status), declined=/declin/.test(status);
       const waiting=!approved&&!declined;
       const ref=(app&&app.ref)||'';
+      const pt=app&&app.payTo, payTo=pt&&pt.last4?(pt.bank+' ending '+pt.last4):'';
       const steps=[
         {title:'Request received',who:'You',meta:ref||'Sent',admin:'It is in the Ledger applications inbox.',state:'done'},
         {title:'With the team',who:'Ledger',meta:waiting?'Waiting on a person':'Reviewed',admin:'Staff approve or decline it in Ledger. Nothing is paid out from the phone.',state:waiting?'active':'done'},
-        {title:approved?'Approved':declined?'Declined':'Decision',who:'Ledger',meta:approved?'Approved':declined?'Declined':'Not decided yet',admin:'This is a status only. No money moves.',state:waiting?'todo':'done'}
+        {title:approved?'Approved':declined?'Declined':'Decision',who:'Ledger',meta:approved?(payTo?('Paid to '+payTo):'Approved'):declined?(app&&app.note?app.note:'Declined'):'Not decided yet',admin:'This is a status only. No money moves.',state:waiting?'todo':'done'}
       ];
       const done=steps.filter(t=>t.state==='done').length;
       return {
         reference:ref||'—',
         trackerHead:approved?'Approved':declined?'Declined':'With the team',
-        trackerHead2:approved?'status':declined?'status':waiting?'now':'',
+        trackerHead2:approved?'and on its way':declined?'this time':waiting?'now':'',
         trackerStepLabel:steps.find(t=>t.state==='active')?steps.find(t=>t.state==='active').title:(approved?'Approved':'Declined'),
         trackerPct:Math.round(done/steps.length*100),
-        trackerNext:waiting?'The status updates here when Ledger decides.':'No money has moved. Your loan officer updates the book.',
+        trackerNext:waiting?'The status updates here when Ledger decides.':approved?('The funds will reflect in '+(payTo?('your '+payTo+' account'):'your registered account')+' once the payment clears.'):'The credit it held is free again.',
         timeline:this.paintSteps(steps),
         trkPct:Math.round(done/steps.length*100),
         trkNow:waiting?'Next: with the team':'Decision recorded'
@@ -4196,12 +4259,66 @@ input,button,textarea{font-family:inherit}
         reader.readAsDataURL(file);
       });
     }
+    // A withdrawal decided in the Ledger is shown once, as a pop-up.
+    seenDecisions(){ try{ const a=JSON.parse(localStorage.getItem('q1SeenDecisions')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+    unseenDecision(apps, identified){
+      if(!identified||(this.state&&this.state.decisionPop)) return {};
+      const seen=this.seenDecisions();
+      const fresh=apps.find(a=>a&&(a.verdict==='approved'||a.verdict==='declined')&&a.id&&!seen.includes(a.id)
+        &&(!a.decidedAt||Date.now()-new Date(a.decidedAt).getTime()<14*864e5));
+      return fresh?{decisionPop:fresh}:{};
+    }
+    closeDecision(){
+      const d=this.state.decisionPop;
+      if(d&&d.id){ try{ const a=this.seenDecisions().filter(x=>x!==d.id); a.unshift(d.id); localStorage.setItem('q1SeenDecisions',JSON.stringify(a.slice(0,60))); }catch(e){} }
+      this.setState({decisionPop:null});
+    }
+    payoutMissing(){ const p=this.state.payout; return !!p&&!p.verified&&!p.pending; }
+    openPayout(after){
+      this.wdAfterPayout=after||null;
+      const name=(this.state.profile&&this.state.profile.name)||'';
+      this.setState(st=>({payoutPop:true, payoutErr:'', payoutBusy:false, screen:st.screen==='tracker'?'home':st.screen, payoutForm:Object.assign({bank:'',bankName:'',branch:'',acc:'',type:'',holder:name}, st.payoutForm&&st.payoutForm.acc?st.payoutForm:{}, {holder:(st.payoutForm&&st.payoutForm.holder)||name})}));
+    }
+    setPayout(patch){ this.setState(st=>({payoutForm:Object.assign({},st.payoutForm,patch), payoutErr:''})); }
+    savePayout(){
+      const f=this.state.payoutForm||{};
+      if(this.state.payoutBusy) return;
+      const other=f.bank==='Other';
+      const bank=other?String(f.bankName||'').trim():f.bank;
+      const acc=String(f.acc||'').replace(/[\s-]/g,'');
+      if(!bank) return this.setState({payoutErr:'Choose your bank.'});
+      if(!/^\d{6,13}$/.test(acc)) return this.setState({payoutErr:'Account numbers are 6 to 13 digits.'});
+      if(!f.type) return this.setState({payoutErr:'Choose the account type.'});
+      if(String(f.holder||'').trim().length<2) return this.setState({payoutErr:'Enter the account holder name.'});
+      if(other&&!/^\d{6}$/.test(String(f.branch||''))) return this.setState({payoutErr:'Enter the 6-digit branch code.'});
+      this.setState({payoutBusy:true, payoutErr:''});
+      const body={bank, accountNo:acc, accountType:f.type, holder:String(f.holder).trim(), branchCode:other?f.branch:''};
+      this.apiFetch('/payout-account',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','accept':'application/json'},body:JSON.stringify(body)})
+        .then(async r=>{
+          let j=null; try{ j=await r.json(); }catch(e){ j=null; }
+          if(r.status===403&&j&&j.code==='confirm'&&!this.payoutConfirmTried){
+            this.payoutPendingSave={at:Date.now()};
+            this.setState({payoutBusy:false, payoutPop:false, screen:'login', customer:false, loginMode:'pin', pinPhase:'sign', pinFirst:'', otp:'', otpMode:true, loginIntro:false, smsChallenge:false, faceFail:false, pinNote:'Confirm with your PIN or Face ID to save your payout account.'});
+            return;
+          }
+          this.payoutConfirmTried=false;
+          if(!r.ok){ this.setState({payoutBusy:false, payoutErr:String((j&&j.error)||'Could not save that account.').slice(0,160)}); return; }
+          const after=this.wdAfterPayout; this.wdAfterPayout=null;
+          this.setState(st=>({payoutBusy:false, payoutPop:false, payoutForm:{bank:'',bankName:'',branch:'',acc:'',type:'',holder:''},
+            payout:Object.assign({},st.payout||{verified:false}, {pending:{bank:j.bank,last4:j.last4}}),
+            sentNote:'Saved '+j.bank+' ending '+j.last4+'. Our team checks it before paying into it.'}));
+          if(after) this.sendWithdrawal(after.amount, after.purpose);
+          else this.refreshBook();
+        })
+        .catch(()=>this.setState({payoutBusy:false, payoutErr:'Could not reach Quik1. Try again.'}));
+    }
     submitWithdrawal(){
       if(this.state.guest){ this.setState({guestGate:'Sign in to borrow.'}); return; }
       const st=this.state;
       const purpose=st.purpose==='Other'?(st.purposeOther||'').trim():(st.purpose||'');
       const amount=st.amount;
       if(!purpose){ this.setState({purposeError:'Say what the money is for.',screen:'purpose'}); return; }
+      if(this.payoutMissing()){ this.openPayout({amount,purpose}); return; }
       this.sendWithdrawal(amount,purpose);
     }
     // Every withdrawal needs a fresh PIN or Face ID check. The server answers
@@ -4218,6 +4335,7 @@ input,button,textarea{font-family:inherit}
             return;
           }
           this.wdConfirmTried=false;
+          if(r.status===409&&j&&j.code==='no_account'){ this.openPayout({amount,purpose}); return; }
           if(!r.ok){ this.setState({sentNote:String((j&&j.error)||'Could not send that request.').slice(0,160), screen:'amount'}); return; }
           this.setState({sentNote:'Request '+((j&&j.ref)||'')+' is in the Ledger inbox. No money has moved.', trackRef:j&&j.ref});
           this.refreshBook();
@@ -4263,6 +4381,8 @@ input,button,textarea{font-family:inherit}
         this.setState(Object.assign({pinBusy:false,authing:false,screen:'home',customer:true,otp:'',liId:'',pinNote:'',pinPhase:'sign',pinFirst:'',challengeId:''}, this.homeFromBook(payload)));
         const wd=this.wdPending; this.wdPending=null;
         if(wd&&payload&&payload.identified===true&&Date.now()-wd.at<5*60*1000){ this.wdConfirmTried=true; this.sendWithdrawal(wd.amount,wd.purpose); }
+        const ps=this.payoutPendingSave; this.payoutPendingSave=null;
+        if(ps&&payload&&payload.identified===true&&Date.now()-ps.at<5*60*1000){ this.payoutConfirmTried=true; this.setState({payoutPop:true}); setTimeout(()=>this.savePayout(),0); }
         if(payload&&payload.identified===true){
           this.startBookPoll();
           const raw=this.state.su&&this.state.su.idnum;
@@ -4541,6 +4661,36 @@ input,button,textarea{font-family:inherit}
     keyTarget(st){ if(st.pinPhase!=='idpin') return 'pin'; if(st.keyTarget) return st.keyTarget; return String(st.liId||'').replace(/\D/g,'').length<13?'id':'pin'; }
     tinyDock(){ try{ return window.innerWidth<340; }catch(e){ return false; } }
     narrowDock(){ try{ return window.innerWidth<380; }catch(e){ return false; } }
+    payoutView(s){
+      const f=s.payoutForm||{}, on=v=>v?{border:'#FDD10D',bg:'rgba(253,209,13,.16)',ink:'var(--q-ink)'}:{border:'rgba(var(--q-fg),.14)',bg:'rgba(var(--q-fg),.05)',ink:'var(--q-ink)'};
+      const d=s.decisionPop, ok=d&&d.verdict==='approved';
+      const amt=d?this.money(d.amount):'';
+      const pay=d&&d.payTo&&d.payTo.last4?('your '+d.payTo.bank+' account ending '+d.payTo.last4):'your registered account';
+      return {
+        payoutPopOn:!!s.payoutPop,
+        payoutIntro:this.wdAfterPayout?('Then we send your '+this.money(this.wdAfterPayout.amount)+' request to the team.'):'Approved withdrawals are paid into this account.',
+        onClosePayout:()=>{ this.wdAfterPayout=null; this.setState({payoutPop:false}); },
+        payoutBanks:['Capitec','FNB','Absa','Standard Bank','Nedbank','TymeBank','African Bank','Discovery Bank','Other'].map(n=>Object.assign({name:n==='Discovery Bank'?'Discovery':n,on:String(f.bank===n),onClick:()=>this.setPayout({bank:n})},on(f.bank===n))),
+        payoutOther:f.bank==='Other',
+        payoutBankName:f.bankName||'', onPayoutBankName:e=>this.setPayout({bankName:e.target.value.slice(0,60)}),
+        payoutBranch:f.branch||'', onPayoutBranch:e=>this.setPayout({branch:e.target.value.replace(/\D/g,'').slice(0,6)}),
+        payoutAcc:f.acc||'', onPayoutAcc:e=>this.setPayout({acc:e.target.value.replace(/[^\d\s-]/g,'').slice(0,16)}),
+        payoutTypes:[['cheque','Cheque'],['savings','Savings'],['transmission','Transmission']].map(([k,n])=>Object.assign({name:n,on:String(f.type===k),onClick:()=>this.setPayout({type:k})},on(f.type===k))),
+        payoutHolder:f.holder||'', onPayoutHolder:e=>this.setPayout({holder:e.target.value.slice(0,120)}),
+        payoutErrOn:!!s.payoutErr, payoutErr:s.payoutErr||'',
+        onSavePayout:()=>this.savePayout(),
+        payoutBtnLabel:s.payoutBusy?'Saving…':'Save account', payoutBtnOp:s.payoutBusy?.6:1,
+        decisionPopOn:!!d,
+        onCloseDecision:()=>this.closeDecision(),
+        decisionRef:d?('Withdrawal '+(d.ref||'')):'',
+        decisionHead:ok?'Approved':'Declined',
+        decisionBody:!d?'':ok?(amt+' will reflect in '+pay+' once the payment clears.'):('Your request for '+amt+' was declined. The credit it held is free again.'),
+        decisionNoteOn:!!(d&&!ok&&d.note), decisionNote:d&&d.note?d.note:'',
+        decisionCta:ok?'Done':'OK',
+        decisionTint:ok?'rgba(74,222,128,.16)':'rgba(255,107,94,.14)', decisionInk:ok?'#4ADE80':'#FF6B5E',
+        decisionIcon:ok?'M5 12.5l4.2 4.2L19 7':'M7 7l10 10M17 7 7 17'
+      };
+    }
     bankWaitSaved(){ try{ return localStorage.getItem('q1BankWait')==='1'; }catch(e){ return false; } }
     joinBankWaitlist(){
       const s=this.state;
@@ -4980,7 +5130,7 @@ input,button,textarea{font-family:inherit}
         eligibility:()=>this.setState(st=>{
           if(!st.purpose) return {purposeError:'Choose what the money is for.'};
           if(st.purpose==='Other'&&!st.purposeOther.trim()) return {purposeError:'Tell us what the money is for.'};
-          if(st.customer){ this.submitWithdrawal(); return {purposeError:'',screen:'tracker'}; }
+          if(st.customer){ setTimeout(()=>this.submitWithdrawal(),0); return {purposeError:''}; }
           return {purposeError:'',screen:'eligibility'};
         }),
         docs:()=>this.setState(st=>{
@@ -4996,7 +5146,7 @@ input,button,textarea{font-family:inherit}
         }),
         kyc:()=>this.setState(st=>st.docChecks.every(d=>d.state==='ok')?{docsError:'',screen:'kyc'}:{docsError:'Your statement must pass verification.'}),
         accept:()=>this.setState(st=>{
-          if(st.bookMode){ this.submitWithdrawal(); return {screen:'tracker'}; }
+          if(st.bookMode){ setTimeout(()=>this.submitWithdrawal(),0); return {}; }
           if(!st.customer){ this.submitPublicApplication(); return {}; }
           if(!st.customer){
             if(!st.docChecks.every(d=>d.state==='ok')) return {offerError:'Your bank statement must pass verification before payout.'};
@@ -6615,6 +6765,7 @@ input,button,textarea{font-family:inherit}
         bankBtnLabel:(s.bankWait||this.bankWaitSaved())?'You are on the waitlist':'Join the waitlist',
         bankBtnBg:(s.bankWait||this.bankWaitSaved())?'rgba(var(--q-fg),.10)':'#FDD10D', bankBtnInk:(s.bankWait||this.bankWaitSaved())?'var(--q-ink)':'#0B0620',
         onBankWaitlist:()=>this.joinBankWaitlist(),
+        ...this.payoutView(s),
         bankFeatures:[
           ['Everyday account','Get paid into Quik1 and see your money and credit together','M3.8 7.4h16.4v10.2a1.4 1.4 0 0 1-1.4 1.4H5.2a1.4 1.4 0 0 1-1.4-1.4ZM3.8 11h16.4M7.4 15h3'],
           ['Quik1 card','Tap to pay in store and shop online','M6.4 4.6h11.2a1.6 1.6 0 0 1 1.6 1.6v11.6a1.6 1.6 0 0 1-1.6 1.6H6.4a1.6 1.6 0 0 1-1.6-1.6V6.2a1.6 1.6 0 0 1 1.6-1.6ZM8 8.2h3.6v3H8ZM14 9.4a3 3 0 0 1 0 4.2M15.8 8a5 5 0 0 1 0 7'],

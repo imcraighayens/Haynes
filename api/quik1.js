@@ -21,7 +21,7 @@ import { requestPinReset } from './_lib/pin-reset.js';
 import { biometricStatus, registerOptions, registerCredential, loginOptions, loginCredential } from './_lib/borrower-webauthn.js';
 import {
   borrowerLoans, borrowerLoan, borrowerStatements, borrowerApplications,
-  createWithdrawal, borrowerMessages, postBorrowerMessage, attachDocument,
+  createWithdrawal, addPayoutAccount, borrowerMessages, postBorrowerMessage, attachDocument,
   previewClients, previewBook, requireBorrower, renewBorrowerSession, LOAN_COLS
 } from './_lib/borrower-book.js';
 import { availabilityFromLoans } from './_lib/quik1-book.js';
@@ -380,6 +380,10 @@ export default wrap('quik1', async (req, res) => {
     if (id) throw new HttpError(404, 'Not found');
     if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
     return json(res, 201, await createWithdrawal(req, await readBody(req, PUBLIC_BODY_CAP)), req);
+  } else if (head === 'payout-account') {
+    if (id) throw new HttpError(404, 'Not found');
+    if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
+    return json(res, 201, await addPayoutAccount(req, await readBody(req, PUBLIC_BODY_CAP)), req);
   } else if (head === 'documents') {
     if (id) throw new HttpError(404, 'Not found');
     if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
