@@ -636,3 +636,11 @@ describe('borrower book', { concurrency: false }, () => {
     assert.equal(ok.statusCode, 200);
   });
 });
+
+test('the Withdrawals screen is served as a page with no data in it', async () => {
+  const page = await call(ledger, { method: 'GET', path: ['withdrawals'] });
+  assert.equal(page.statusCode, 200);
+  assert.match(String(page.headers['content-type']), /text\/html/);
+  assert.match(page.body, /quik1-withdrawals/);
+  assert.equal(page.body.includes(NAME_A), false);
+});
