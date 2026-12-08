@@ -6,7 +6,7 @@ import { select, selectOne, insert, update, count, eq } from './supabase.js';
 import { isSafeId, cleanText, parseAmount, num } from './validate.js';
 import { consoleApplicationId, consoleSourceLabel, inboxSourceFilter, isInboxSource, missingRelation } from './inbox.js';
 import { accountFromLoans, statementsFromLoans, publicProfile, unidentified } from './quik1-book.js';
-import { readSession } from './quik1-session.js';
+import { readSession, mintBorrowerToken, sessionCookie, requestIsSecure, sessionTtlMs, SESSION_RENEW_AFTER_MS, STEP_UP_MS } from './quik1-session.js';
 import { maskForBorrower } from './sa-id.js';
 import { logClientEvent, CLIENT_EVENT } from './activity.js';
 import { decodeDocument, uploadPrivate, signPrivate } from './storage.js';
@@ -54,7 +54,7 @@ export async function requireBorrower(req) {
   const sess = readSession(req);
   if (!sess) throw new HttpError(401, 'Sign in required');
   const session = await sessionRow('q1_sessions', {
-    select: 'id,borrower_id,client_id,expires_at,revoked_at',
+    select: 'id,borrower_id,client_id,expires_at,revoked_at,created_at',
     id: eq(sess.sid)
   });
   if (!session || session.revoked_at) throw new HttpError(401, 'Sign in required');
@@ -71,6 +71,37 @@ export async function requireBorrower(req) {
   });
   if (!client || client.deleted_at) throw new HttpError(401, 'Sign in required');
   return { session, borrower, client };
+}
+
+// Keeps an open session alive while the app is used. Returns a Set-Cookie value,
+// or '' when nothing needed renewing. Never throws: a failed renewal leaves the
+// current session as it is.
+export async function renewBorrowerSession(req, now = Date.now()) {
+  try {
+    const sess = readSession(req, now);
+    if (!sess) return '';
+    const session = await selectOne('q1_sessions', {
+      select: 'id,borrower_id,client_id,expires_at,revoked_at',
+      id: eq(sess.sid)
+    });
+    if (!session || session.revoked_at) return '';
+    if (session.borrower_id !== sess.bid || session.client_id !== sess.cid) return '';
+    const exp = new Date(session.expires_at).getTime();
+    if (!(exp > now)) return '';
+    if (exp - now > sessionTtlMs() - SESSION_RENEW_AFTER_MS) return '';
+    const minted = mintBorrowerToken({ sid: sess.sid, bid: sess.bid, cid: sess.cid }, now);
+    if (!minted) return '';
+    await update('q1_sessions', { id: sess.sid }, { expires_at: new Date(minted.exp).toISOString() });
+    return sessionCookie(minted.token, minted.exp, requestIsSecure(req));
+  } catch {
+    return '';
+  }
+}
+
+// True when the session was opened by a PIN or Face ID check in the last few minutes.
+export function freshlyConfirmed(session, now = Date.now()) {
+  const at = session && session.created_at ? new Date(session.created_at).getTime() : NaN;
+  return Number.isFinite(at) && now - at <= STEP_UP_MS && now - at >= -60 * 1000;
 }
 
 async function loansOf(clientId) {
@@ -195,7 +226,10 @@ export async function borrowerApplications(req) {
 
 // A request from a signed-in client. It is an inbox row, not a payout.
 export async function createWithdrawal(req, body) {
-  const { client } = await requireBorrower(req);
+  const { client, session } = await requireBorrower(req);
+  if (!freshlyConfirmed(session)) {
+    throw new HttpError(403, 'Confirm with your PIN or Face ID to send this', { code: 'confirm' });
+  }
   const purpose = cleanText(body && body.purpose, 120);
   if (!purpose) throw new HttpError(400, 'Say what the money is for');
   const amount = parseAmount(body && body.amount);

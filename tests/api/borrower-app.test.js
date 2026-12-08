@@ -560,4 +560,43 @@ describe('borrower book', { concurrency: false }, () => {
       assert.equal(revoked.json().ok, undefined);
     }
   });
+  test('a withdrawal needs a PIN or Face ID check from the last five minutes', async () => {
+    const cookieA = await signIn(CLIENT_A, PIN_A);
+    const row = fake.db.q1_sessions.find(x => !x.revoked_at);
+    row.created_at = new Date(Date.now() - 6 * 60 * 1000).toISOString();
+    const stale = await call(quik1, {
+      method: 'POST', path: ['withdrawals'], headers: { cookie: cookieA },
+      body: { amount: 100, purpose: PURPOSE }
+    });
+    assert.equal(stale.statusCode, 403);
+    assert.equal(stale.json().code, 'confirm');
+    assert.equal(fake.db.applications.length, 0);
+
+    row.created_at = new Date().toISOString();
+    const fresh = await call(quik1, {
+      method: 'POST', path: ['withdrawals'], headers: { cookie: cookieA },
+      body: { amount: 100, purpose: PURPOSE }
+    });
+    assert.equal(fresh.statusCode, 201);
+  });
+
+  test('opening the app keeps the session alive until sign out', async () => {
+    const cookieA = await signIn(CLIENT_A, PIN_A);
+    const row = fake.db.q1_sessions.find(x => !x.revoked_at);
+    const soon = Date.now() + 2 * 24 * 3600 * 1000;
+    row.expires_at = new Date(soon).toISOString();
+    const home = await call(quik1, { method: 'GET', path: ['me'], headers: { cookie: cookieA } });
+    assert.equal(home.statusCode, 200);
+    assert.match(String(home.headers['set-cookie']), /q1_session=/);
+    assert.ok(new Date(row.expires_at).getTime() > Date.now() + 80 * 24 * 3600 * 1000);
+
+    // Renewed once a day at most: a second open does not write again.
+    const again = await call(quik1, { method: 'GET', path: ['me'], headers: { cookie: cookieA } });
+    assert.equal(again.headers['set-cookie'], undefined);
+
+    const out = await call(quik1, { method: 'POST', path: ['logout'], headers: { cookie: cookieA } });
+    assert.equal(out.statusCode, 200);
+    const after = await call(quik1, { method: 'GET', path: ['withdrawals'], headers: { cookie: cookieA } });
+    assert.notEqual(after.statusCode, 200);
+  });
 });

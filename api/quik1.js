@@ -22,7 +22,7 @@ import { biometricStatus, registerOptions, registerCredential, loginOptions, log
 import {
   borrowerLoans, borrowerLoan, borrowerStatements, borrowerApplications,
   createWithdrawal, borrowerMessages, postBorrowerMessage, attachDocument,
-  previewClients, previewBook, requireBorrower, LOAN_COLS
+  previewClients, previewBook, requireBorrower, renewBorrowerSession, LOAN_COLS
 } from './_lib/borrower-book.js';
 import { availabilityFromLoans } from './_lib/quik1-book.js';
 import { storeBorrowerId } from './_lib/sa-id.js';
@@ -353,7 +353,12 @@ async function postBorrowerLogout(req, res) {
 }
 
 async function getMe(req, res) {
-  json(res, 200, await borrowerHome(req), req);
+  const home = await borrowerHome(req);
+  if (home && home.identified === true) {
+    const renewed = await renewBorrowerSession(req);
+    if (renewed) setCookies(res, [renewed]);
+  }
+  json(res, 200, home, req);
 }
 
 export default wrap('quik1', async (req, res) => {

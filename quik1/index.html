@@ -4202,10 +4202,22 @@ input,button,textarea{font-family:inherit}
       const purpose=st.purpose==='Other'?(st.purposeOther||'').trim():(st.purpose||'');
       const amount=st.amount;
       if(!purpose){ this.setState({purposeError:'Say what the money is for.',screen:'purpose'}); return; }
+      this.sendWithdrawal(amount,purpose);
+    }
+    // Every withdrawal needs a fresh PIN or Face ID check. The server answers
+    // 403 code 'confirm' when the last check is older than a few minutes; the
+    // PIN pad opens, and the same request goes out once the check passes.
+    sendWithdrawal(amount,purpose){
       this.setState({screen:'tracker',purposeError:''});
       this.apiFetch('/withdrawals',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','accept':'application/json'},body:JSON.stringify({amount,purpose})})
         .then(async r=>{
           let j=null; try{ j=await r.json(); }catch(e){ j=null; }
+          if(r.status===403&&j&&j.code==='confirm'&&!this.wdConfirmTried){
+            this.wdPending={amount,purpose,at:Date.now()};
+            this.setState({screen:'login', customer:false, loginMode:'pin', pinPhase:'sign', pinFirst:'', otp:'', otpMode:true, loginIntro:false, smsChallenge:false, faceFail:false, pinNote:'Confirm with your PIN or Face ID to withdraw '+this.money(amount)+'.'});
+            return;
+          }
+          this.wdConfirmTried=false;
           if(!r.ok){ this.setState({sentNote:String((j&&j.error)||'Could not send that request.').slice(0,160), screen:'amount'}); return; }
           this.setState({sentNote:'Request '+((j&&j.ref)||'')+' is in the Ledger inbox. No money has moved.', trackRef:j&&j.ref});
           this.refreshBook();
@@ -4249,6 +4261,8 @@ input,button,textarea{font-family:inherit}
       this.setState({otp:'',pinBusy:true});
       const apply=payload=>{
         this.setState(Object.assign({pinBusy:false,authing:false,screen:'home',customer:true,otp:'',liId:'',pinNote:'',pinPhase:'sign',pinFirst:'',challengeId:''}, this.homeFromBook(payload)));
+        const wd=this.wdPending; this.wdPending=null;
+        if(wd&&payload&&payload.identified===true&&Date.now()-wd.at<5*60*1000){ this.wdConfirmTried=true; this.sendWithdrawal(wd.amount,wd.purpose); }
         if(payload&&payload.identified===true){
           this.startBookPoll();
           const raw=this.state.su&&this.state.su.idnum;
