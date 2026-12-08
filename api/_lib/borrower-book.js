@@ -311,11 +311,18 @@ export async function decideApplication(id, status, amount) {
   const next = String(status || '').toLowerCase();
   if (!DECIDED.has(next)) throw new HttpError(400, 'status must be new, reviewing, approved, or declined');
   const existing = await selectOne('applications', {
-    select: 'id,amount,status,source,client_id',
+    select: 'id,amount,status,source,client_id,meta',
     id: eq(id),
     source: eq('quik1')
   });
   if (!existing || existing.status === 'deleted') throw new HttpError(404, 'Application not found');
+  // A Quik1 withdrawal is only approved for a client with a NuPay mandate on an open loan.
+  if (next === 'approved' && isWithdrawal(existing)) {
+    const mandates = await openMandates([existing.client_id]);
+    if (!mandates[existing.client_id]) {
+      throw new HttpError(409, 'No active NuPay mandate for this client. Load one in NuPay first.', { code: 'no_mandate' });
+    }
+  }
   const now = new Date().toISOString();
   const decided = next === 'approved' || next === 'declined';
   const patch = decided
@@ -382,6 +389,55 @@ async function listInboxApplications() {
     console.warn('[quik1-feed] applications unavailable (' + code + '); returning an empty list');
     return [];
   }
+}
+
+function isWithdrawal(row) {
+  return !!(row && row.client_id && row.meta && typeof row.meta === 'object' && row.meta.kind === 'withdrawal');
+}
+
+const CLOSED_LOAN = new Set(['paid', 'settled', 'closed', 'written_off', 'written off', 'cancelled', 'deleted']);
+
+// client_id -> { mandateId, loanRef } for the newest open loan that carries a NuPay mandate.
+export async function openMandates(clientIds) {
+  const ids = [...new Set((clientIds || []).filter(id => id && isSafeId(id)))];
+  const out = {};
+  if (!ids.length) return out;
+  const rows = await optionalRows('loans', {
+    select: 'id,ref,client_id,status,mandate_id,issued_on,deleted_at',
+    client_id: 'in.(' + ids.join(',') + ')'
+  });
+  const open = (rows || []).filter(r => r && !r.deleted_at && String(r.mandate_id || '').trim()
+    && !CLOSED_LOAN.has(String(r.status || '').toLowerCase()));
+  open.sort((a, b) => String(b.issued_on || '').localeCompare(String(a.issued_on || '')));
+  for (const r of open) {
+    if (!out[r.client_id]) out[r.client_id] = { mandateId: cleanText(r.mandate_id, 80), loanRef: cleanText(r.ref, 40) };
+  }
+  return out;
+}
+
+// Quik1 withdrawal requests for the Ledger Withdrawals list, newest first.
+export async function staffWithdrawals() {
+  const rows = (await optionalRows('applications', {
+    select: APP_COLS,
+    source: eq('quik1'),
+    order: 'created_at.desc',
+    limit: 300
+  })).filter(r => isWithdrawal(r) && r.status !== 'deleted');
+  const mandates = await openMandates(rows.map(r => r.client_id));
+  return {
+    withdrawals: rows.map(r => ({
+      id: r.id,
+      ref: cleanText(r.ref, 40),
+      clientId: r.client_id,
+      name: cleanText(r.name, 120) || 'Client',
+      amount: num(r.amount),
+      purpose: cleanText(r.purpose, 120),
+      status: String(r.status || 'new').toLowerCase(),
+      at: r.created_at || null,
+      decidedAt: r.decision && r.decision.at ? r.decision.at : null,
+      mandate: mandates[r.client_id] || null
+    }))
+  };
 }
 
 export async function staffFeed() {

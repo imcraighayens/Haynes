@@ -10,7 +10,7 @@ import { select, selectOne, upsert, insert, update, eq } from './_lib/supabase.j
 import { COLUMNS, pick, requireId } from './_lib/validate.js';
 import { aiStatus, completeAi, twilioStatus, sendTwilio } from './_lib/providers.js';
 import { createInvite, revokeInvite, listInvites, listAccessClients, revokeAccess, resetBorrowerDevices, setLoginPin } from './_lib/borrower.js';
-import { staffFeed, decideApplication, postStaffReply, signStaffDocument, LOAN_COLS } from './_lib/borrower-book.js';
+import { staffFeed, staffWithdrawals, decideApplication, postStaffReply, signStaffDocument, LOAN_COLS } from './_lib/borrower-book.js';
 import { availabilityFromLoans } from './_lib/quik1-book.js';
 import { runNupayImport } from './_lib/nupay-import.js';
 import { stampClientIdentity } from './_lib/sa-id.js';
@@ -603,6 +603,10 @@ export default wrap('ledger', async (req, res) => {
   if (head === 'quik1-feed' && rest.length === 0) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
     return json(res, 200, await staffFeed(), req);
+  }
+  if (head === 'quik1-withdrawals' && rest.length === 0) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
+    return json(res, 200, await staffWithdrawals(), req);
   }
   if (head === 'quik1-applications' && rest.length === 1) {
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
