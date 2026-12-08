@@ -5,6 +5,24 @@ Screens are in `screens/<date>/`.
 
 ---
 
+## 2026-12-08 (evening)
+
+### Face ID fix and quik1.app links: Live
+- **Face ID** (PR #96, `440d28b`): database rule fixed (applied 19:12 SAST), production deploy `dpl_73TZid2rV1VszAgm2d2DyrxYRE14`. Face ID could never be saved before. Clients 15, loans 81, unchanged.
+- **Client links** (PR #95, `c102817`): invite and sign-in links always open on quik1.app. Production deploy `dpl_FRgJxywo5srq8ThrXo4jTcdwLcZb`.
+
+### Withdrawal flow: pop-ups, payout account, decision
+- **Status:** Preview. PR #97, branch `withdrawal-flow`. Waiting for: the new table (`q1_payout_changes`) to be applied, then Craig's go to merge.
+- **Asked for:** "I want these as pop up and also test the entire flow ... if approved then notification should come saying funds will reflect in the registered account if one is not loaded the app will pop up the edit card details".
+- **Quik1:** withdraw steps and Status are content-sized pop-ups. No payout account on file: "Add the account we pay into" pop-up, then the request is sent. Approved or declined shows once as a pop-up (approved names the bank and the last 4 digits only).
+- **Ledger Withdrawals:** payout chip per row; Approve needs a NuPay mandate and a verified account; decline needs a reason; "Check new account" with Verify or Reject.
+- **Fraud guard:** an account added in the app waits in `q1_payout_changes` and only reaches the client record when staff verify it (own name, bank letter or account check).
+- **Data:** 8 of 15 clients already have an account number on file; the other 7 will be asked for one on their next withdrawal.
+- **Not built:** phone push notifications (phase 2); a "change payout account" button in Profile.
+- **Screens (sample data):** `screens/2026-12-08/quik1/withdrawal-flow-sample.png`, `screens/2026-12-08/ledger/withdrawals-sample.png`.
+
+---
+
 ## 2026-12-04
 
 > **Go-live, 4 Dec 2026, 09:40 SAST.** Quik1: PR #87 squash-merged to master (`9bc8351`), production deploy `dpl_364yuDMaAnDx3DWB6q5BWjCmQuJG` on quik1.app. Ledger: production deploy `dpl_CXySHr4Y1MGLUkSJMQVw8ppy1iTc` on quik1ledger.com (patches 58 to 61, logo, Activity card). To roll back the Ledger, promote `dpl_AVpQSbcmbTZbxkBfuiuRao9T7yun` (patch57).
