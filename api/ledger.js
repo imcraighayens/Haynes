@@ -11,6 +11,7 @@ import { COLUMNS, pick, requireId } from './_lib/validate.js';
 import { aiStatus, completeAi, twilioStatus, sendTwilio } from './_lib/providers.js';
 import { createInvite, revokeInvite, listInvites, listAccessClients, revokeAccess, resetBorrowerDevices, setLoginPin } from './_lib/borrower.js';
 import { WITHDRAWALS_PAGE } from './_lib/withdrawals-page.js';
+import { staffPayoutChanges, decidePayoutChange } from './_lib/payout.js';
 import { staffFeed, staffWithdrawals, decideApplication, postStaffReply, signStaffDocument, LOAN_COLS } from './_lib/borrower-book.js';
 import { availabilityFromLoans } from './_lib/quik1-book.js';
 import { runNupayImport } from './_lib/nupay-import.js';
@@ -618,10 +619,20 @@ export default wrap('ledger', async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
     return json(res, 200, await staffWithdrawals(), req);
   }
+  if (head === 'quik1-payout-changes' && rest.length === 0) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
+    return json(res, 200, await staffPayoutChanges(), req);
+  }
+  if (head === 'quik1-payout-changes' && rest.length === 1) {
+    if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
+    const body = await readBody(req, 8192);
+    const who = staffIdentity(req);
+    return json(res, 200, await decidePayoutChange(rest[0], body && body.action, body && body.note, (who && who.displayName) || 'staff'), req);
+  }
   if (head === 'quik1-applications' && rest.length === 1) {
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
     const body = await readBody(req, 8192);
-    return json(res, 200, await decideApplication(rest[0], body && body.status, body && body.amount), req);
+    return json(res, 200, await decideApplication(rest[0], body && body.status, body && body.amount, body && body.note), req);
   }
   if (head === 'quik1-messages' && rest.length === 0) {
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');

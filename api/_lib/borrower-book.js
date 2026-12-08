@@ -10,6 +10,7 @@ import { readSession, mintBorrowerToken, sessionCookie, requestIsSecure, session
 import { maskForBorrower } from './sa-id.js';
 import { logClientEvent, CLIENT_EVENT } from './activity.js';
 import { decodeDocument, uploadPrivate, signPrivate } from './storage.js';
+import { payoutFor, publicPayout, assertPayoutReady, requestPayoutChange, staffNote, last4 } from './payout.js';
 
 export const LOAN_COLS = 'id,ref,client_id,principal,status,schedule,instalment_amount,collection_fee,instalments_paid,paid_dates,purpose,issued_on,deleted_at';
 const APP_COLS = 'id,ref,client_id,name,amount,purpose,status,source,decision,created_at,meta';
@@ -133,7 +134,10 @@ export function publicApplication(row) {
     amount: num(row.amount),
     purpose: cleanText(row.purpose, 120),
     created_at: row.created_at || null,
-    verdict
+    verdict,
+    note: decision && decision.note ? cleanText(decision.note, 300) : '',
+    payTo: decision && decision.payTo ? { bank: cleanText(decision.payTo.bank, 60), last4: last4(decision.payTo.last4) } : null,
+    decidedAt: decision && decision.at ? decision.at : null
   };
 }
 
@@ -178,14 +182,16 @@ export async function borrowerBook(req) {
     throw err;
   }
   const loans = await loansOf(who.client.id);
-  const [applications, messages, idMasked] = await Promise.all([
+  const [applications, messages, idMasked, payout] = await Promise.all([
     applicationsOf(who.client.id),
     messagesOf(who.client.id),
-    maskForBorrower(who.borrower.id)
+    maskForBorrower(who.borrower.id),
+    payoutFor([who.client.id]).catch(() => ({}))
   ]);
   return {
     identified: true,
     profile: { ...publicProfile(who.client), idMasked: idMasked || '' },
+    payout: publicPayout(payout[who.client.id]),
     account: accountFromLoans(loans),
     statements: statementsFromLoans(loans),
     applications: applications.map(publicApplication),
@@ -233,6 +239,11 @@ export async function createWithdrawal(req, body) {
   const purpose = cleanText(body && body.purpose, 120);
   if (!purpose) throw new HttpError(400, 'Say what the money is for');
   const amount = parseAmount(body && body.amount);
+  // Money needs somewhere to go: no account on file and none waiting -> the app asks for one.
+  const payout = (await payoutFor([client.id]))[client.id];
+  if (!payout || (!payout.verified && !payout.pending)) {
+    throw new HttpError(409, 'Add the account we pay into first', { code: 'no_account' });
+  }
   const loans = await loansOf(client.id);
   const account = accountFromLoans(loans);
   if (amount > account.available + 0.001) throw new HttpError(400, 'That is more than the credit still available');
@@ -264,7 +275,15 @@ export async function createWithdrawal(req, body) {
   };
   await insert('applications', [row], { returning: false });
   await logClientEvent({ type: CLIENT_EVENT.draw, client, amount, ref: row.ref, comment: purpose });
-  return { id, ref: row.ref, status: 'new', amount, purpose };
+  return { id, ref: row.ref, status: 'new', amount, purpose, payout: publicPayout(payout) };
+}
+
+export async function addPayoutAccount(req, body) {
+  const { client, session } = await requireBorrower(req);
+  if (!freshlyConfirmed(session)) {
+    throw new HttpError(403, 'Confirm with your PIN or Face ID to change your payout account', { code: 'confirm' });
+  }
+  return requestPayoutChange(client, body);
 }
 
 export async function borrowerMessages(req) {
@@ -306,7 +325,7 @@ export async function postStaffReply(clientId, body, now = Date.now()) {
 
 const DECIDED = new Set(['approved', 'declined', 'reviewing', 'new']);
 
-export async function decideApplication(id, status, amount) {
+export async function decideApplication(id, status, amount, note) {
   if (!isSafeId(id)) throw new HttpError(400, 'bad id');
   const next = String(status || '').toLowerCase();
   if (!DECIDED.has(next)) throw new HttpError(400, 'status must be new, reviewing, approved, or declined');
@@ -323,6 +342,9 @@ export async function decideApplication(id, status, amount) {
       throw new HttpError(409, 'No active NuPay mandate for this client. Load one in NuPay first.', { code: 'no_mandate' });
     }
   }
+  const payout = next === 'approved' && isWithdrawal(existing) ? await assertPayoutReady(existing.client_id) : null;
+  const why = cleanText(note, 300);
+  if (next === 'declined' && isWithdrawal(existing) && !why) throw new HttpError(400, 'Give the client a reason', { code: 'reason' });
   const now = new Date().toISOString();
   const decided = next === 'approved' || next === 'declined';
   const patch = decided
@@ -330,11 +352,22 @@ export async function decideApplication(id, status, amount) {
       status: next,
       decided_at: now,
       decided_by: 'ledger',
-      decision: { verdict: next, amount: num(amount, num(existing.amount)), by: 'Ecoloans', note: '', at: now }
+      decision: { verdict: next, amount: num(amount, num(existing.amount)), by: 'Ecoloans', note: why, at: now,
+        ...(payout ? { payTo: { bank: payout.bank, last4: payout.last4 } } : {}) }
     }
     : { status: next, decided_at: null, decided_by: null, decision: null };
   const rows = await update('applications', { id, source: 'quik1' }, patch);
   if (!rows.length) throw new HttpError(404, 'Application not found');
+  // Tell the client once, when a withdrawal first gets its decision.
+  const was = String(existing.status || '').toLowerCase();
+  if (decided && was !== next && isWithdrawal(existing)) {
+    const fixed = num(amount, num(existing.amount)).toFixed(2).split('.');
+    const rand = 'R' + fixed[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + fixed[1];
+    const ref = cleanText(rows[0].ref, 40);
+    await staffNote(existing.client_id, next === 'approved'
+      ? `Approved: ${rand} (${ref}). The funds will reflect in your ${payout.bank} account ending ${payout.last4} once the payment clears.`
+      : `Declined: ${rand} (${ref}). ${why} The credit it held is free again.`);
+  }
   return publicApplication(rows[0]);
 }
 
@@ -423,7 +456,10 @@ export async function staffWithdrawals() {
     order: 'created_at.desc',
     limit: 300
   })).filter(r => isWithdrawal(r) && r.status !== 'deleted');
-  const mandates = await openMandates(rows.map(r => r.client_id));
+  const [mandates, payouts] = await Promise.all([
+    openMandates(rows.map(r => r.client_id)),
+    payoutFor(rows.map(r => r.client_id))
+  ]);
   return {
     withdrawals: rows.map(r => ({
       id: r.id,
@@ -435,7 +471,9 @@ export async function staffWithdrawals() {
       status: String(r.status || 'new').toLowerCase(),
       at: r.created_at || null,
       decidedAt: r.decision && r.decision.at ? r.decision.at : null,
-      mandate: mandates[r.client_id] || null
+      mandate: mandates[r.client_id] || null,
+      payout: payouts[r.client_id] || null,
+      note: r.decision && r.decision.note ? cleanText(r.decision.note, 300) : ''
     }))
   };
 }

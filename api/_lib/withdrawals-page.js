@@ -51,6 +51,12 @@ h1{font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:-.02em;margin:0
 .box p{margin:0}
 .box .acts .btn{flex:1}
 .err{color:var(--bad);font-size:13px;min-height:1em}
+.box textarea{width:100%;min-height:84px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;resize:vertical}
+.quick{display:flex;gap:6px;flex-wrap:wrap}
+.quick button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;font-size:13px;cursor:pointer}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600;word-break:break-all}
+.tick{display:flex;gap:10px;align-items:flex-start;font-size:14px}.tick input{width:20px;height:20px;margin-top:1px;accent-color:var(--accent)}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-weight:600;z-index:70}
 @media (max-width:560px){.pop{place-items:end center;padding:0 10px calc(10px + env(safe-area-inset-bottom))}.amt{font-size:18px}}
 </style>
@@ -131,12 +137,22 @@ h1{font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:-.02em;margin:0
     $('#list').innerHTML = list.map(function(r){
       var m = r.mandate;
       var mandate = m ? '<span class="chip ok">Mandate ' + esc(m.mandateId) + (m.loanRef ? ' · ' + esc(m.loanRef) : '') + '</span>' : '<span class="chip warn">No NuPay mandate</span>';
+      var p = r.payout, payReady = !!(p && p.verified && !p.pending);
+      var pay = !p ? '<span class="chip bad">No payout account</span>'
+        : p.pending ? '<span class="chip warn">New account to check: ' + esc(p.pending.bank) + ' ···· ' + esc(p.pending.last4) + '</span>'
+        : p.verified ? '<span class="chip ok">Pays to ' + esc(p.bank) + ' ···· ' + esc(p.last4) + '</span>'
+        : '<span class="chip bad">No payout account</span>';
       var st = '<span class="chip st-' + esc(r.status) + '">' + esc(isWaiting(r.status) ? 'Waiting' : r.status.charAt(0).toUpperCase() + r.status.slice(1)) + '</span>';
+      var why = !m ? 'Load a NuPay mandate for this client before approving.'
+        : p && p.pending ? 'The client changed their payout account. Check it before approving.'
+        : !payReady ? 'The client has not added the account we pay into.' : '';
       var acts = isWaiting(r.status)
-        ? '<div class="acts"><button class="btn go" data-ok="' + esc(r.id) + '"' + (m ? '' : ' disabled') + '>Approve</button><button class="btn no" data-no="' + esc(r.id) + '">Decline</button></div>' + (m ? '' : '<p class="why">Load a NuPay mandate for this client before approving.</p>')
-        : '';
+        ? '<div class="acts"><button class="btn go" data-ok="' + esc(r.id) + '"' + (m && payReady ? '' : ' disabled') + '>Approve</button><button class="btn no" data-no="' + esc(r.id) + '">Decline</button>'
+          + (p && p.pending ? '<button class="btn" data-chk="' + esc(p.pending.id) + '" data-name="' + esc(r.name) + '">Check new account</button>' : '') + '</div>'
+          + (why ? '<p class="why">' + esc(why) + '</p>' : '')
+        : (r.note ? '<p class="meta" style="grid-column:1/-1;margin:0">Reason: ' + esc(r.note) + '</p>' : '');
       return '<div class="row"><div><div class="who">' + esc(r.name) + '</div><div class="meta">' + esc(r.ref) + ' · ' + esc(r.purpose || 'No purpose') + ' · ' + esc(day(r.at)) + '</div></div>'
-        + '<div class="amt">' + money(r.amount) + '</div><div class="chips">' + st + mandate + '</div>' + acts + '</div>';
+        + '<div class="amt">' + money(r.amount) + '</div><div class="chips">' + st + mandate + pay + '</div>' + acts + '</div>';
     }).join('');
   }
   function load(){
@@ -158,22 +174,57 @@ h1{font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:-.02em;margin:0
     var w = document.createElement('div'); w.id = 'pop'; w.className = 'pop'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
     var approve = verdict === 'approved';
     w.innerHTML = '<div class="box"><h2>' + (approve ? 'Approve' : 'Decline') + ' withdrawal</h2><p><b>' + esc(r.name) + '</b> · ' + money(r.amount) + '</p>'
-      + '<p class="meta">' + (approve ? 'The client sees it as approved. No money moves from here: pay it out at FNB once the mandate is in place.' : 'The client sees it as declined.') + '</p>'
+      + (approve
+        ? '<p class="meta">Pay to <b>' + esc(r.payout.bank) + ' ···· ' + esc(r.payout.last4) + '</b>. The client is told the funds will reflect in that account. No money moves from here: pay it out at FNB.</p>'
+        : '<p class="meta">The client sees this reason in Quik1.</p><div class="quick"><button data-q="Your credit limit does not cover this right now.">Over limit</button><button data-q="An instalment is overdue. Bring your account up to date and ask again.">Arrears</button><button data-q="We could not confirm your payout account.">Account not confirmed</button></div><textarea id="preason" maxlength="300" placeholder="Reason for the client"></textarea>')
       + '<div class="err" id="perr" role="alert"></div><div class="acts"><button class="btn ' + (approve ? 'go' : 'no') + '" id="pgo">' + (approve ? 'Approve' : 'Decline') + '</button><button class="btn" id="px">Cancel</button></div></div>';
     document.body.append(w);
     $('#pgo').focus();
+    w.querySelectorAll('[data-q]').forEach(function(q){ q.onclick = function(){ $('#preason').value = q.dataset.q; }; });
     $('#px').onclick = closePop;
     w.addEventListener('click', function(e){ if (e.target === w) closePop(); });
     $('#pgo').onclick = function(){
+      var note = approve ? '' : String(($('#preason') || {}).value || '').trim();
+      if (!approve && !note) { $('#perr').textContent = 'Give the client a reason.'; return; }
       var b = $('#pgo'); b.disabled = true; b.textContent = approve ? 'Approving…' : 'Declining…';
-      api('quik1-applications/' + encodeURIComponent(id), {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({status: verdict})})
+      api('quik1-applications/' + encodeURIComponent(id), {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({status: verdict, note: note})})
         .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(j){ if (!res.ok) throw new Error(j.error || 'That did not work.'); return j; }); })
-        .then(function(){ r.status = verdict; closePop(); render(); toast(approve ? 'Approved.' : 'Declined.'); })
+        .then(function(){ r.status = verdict; r.note = note; closePop(); render(); toast(approve ? 'Approved. The client has been told.' : 'Declined. The client has been told.'); })
         .catch(function(e){ $('#perr').textContent = e.message || 'That did not work.'; b.disabled = false; b.textContent = approve ? 'Approve' : 'Decline'; });
     };
   }
 
+  function check(changeId, name){
+    closePop();
+    api('quik1-payout-changes').then(function(res){ return res.json(); }).then(function(j){
+      var c = ((j && j.changes) || []).find(function(x){ return x.id === changeId; });
+      if (!c) { toast('That request is no longer waiting.'); load(); return; }
+      var w = document.createElement('div'); w.id = 'pop'; w.className = 'pop'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+      w.innerHTML = '<div class="box"><h2>Check new payout account</h2>'
+        + '<dl class="kv"><dt>Client</dt><dd>' + esc(name) + '</dd><dt>Holder</dt><dd>' + esc(c.holder) + '</dd><dt>Bank</dt><dd>' + esc(c.bank) + '</dd><dt>Account</dt><dd>' + esc(c.account_no) + '</dd><dt>Type</dt><dd>' + esc(c.account_type) + '</dd><dt>Branch</dt><dd>' + esc(c.branch_code) + '</dd></dl>'
+        + '<p class="meta">Changing the payout account is how money gets redirected. Verify only when the account is in the client\u2019s own name, confirmed by a bank letter or an account check.</p>'
+        + '<label class="tick"><input type="checkbox" id="pown"> In the client\u2019s own name, checked with a bank letter or account check</label>'
+        + '<textarea id="preason" maxlength="300" placeholder="Note (required to reject)"></textarea>'
+        + '<div class="err" id="perr" role="alert"></div><div class="acts"><button class="btn go" id="pver">Verify</button><button class="btn no" id="prej">Reject</button><button class="btn" id="px">Cancel</button></div></div>';
+      document.body.append(w);
+      $('#px').onclick = closePop;
+      w.addEventListener('click', function(e){ if (e.target === w) closePop(); });
+      function send(action){
+        var note = String($('#preason').value || '').trim();
+        if (action === 'verify' && !$('#pown').checked) { $('#perr').textContent = 'Tick the check first.'; return; }
+        if (action === 'reject' && !note) { $('#perr').textContent = 'Say why, so the client knows.'; return; }
+        api('quik1-payout-changes/' + encodeURIComponent(changeId), {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({action: action, note: note})})
+          .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(j){ if (!res.ok) throw new Error(j.error || 'That did not work.'); return j; }); })
+          .then(function(){ closePop(); toast(action === 'verify' ? 'Account verified. The client has been told.' : 'Rejected. The client has been told.'); load(); })
+          .catch(function(e){ $('#perr').textContent = e.message || 'That did not work.'; });
+      }
+      $('#pver').onclick = function(){ send('verify'); };
+      $('#prej').onclick = function(){ send('reject'); };
+    }).catch(function(){ toast('Could not load the account. Try again.'); });
+  }
+
   document.addEventListener('click', function(e){
+    var ck = e.target.closest('[data-chk]'); if (ck) { check(ck.dataset.chk, ck.dataset.name); return; }
     var t = e.target.closest('[data-f]'); if (t) { filter = t.dataset.f; render(); return; }
     var ok = e.target.closest('[data-ok]'); if (ok && !ok.disabled) { ask(ok.dataset.ok, 'approved'); return; }
     var no = e.target.closest('[data-no]'); if (no) { ask(no.dataset.no, 'declined'); }
