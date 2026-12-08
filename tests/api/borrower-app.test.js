@@ -183,7 +183,10 @@ describe('borrower book', { concurrency: false }, () => {
     assert.equal(created.status, 'new');
     assert.equal(created.purpose, PURPOSE);
     assert.equal(created.phone, undefined);
-    assert.equal(JSON.stringify(created).includes(PIN_A), false);
+    // The id and the AP- reference are random and can contain the PIN's digits by chance;
+    // check every other field.
+    const { id: _id, ref: _ref, ...rest } = created;
+    assert.equal(JSON.stringify(rest).includes(PIN_A), false);
     const borrowersBefore = fake.db.q1_borrowers.length;
 
     // The waiting request holds its share: the full available amount cannot be asked for again.
