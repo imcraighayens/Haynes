@@ -63,3 +63,48 @@ const swp=dir+'/sw.js'; if(fs.existsSync(swp)){const s=fs.readFileSync(swp,'utf8
 { const p=dir+'/quik1.html', js=fs.existsSync('q1log.js')?fs.readFileSync('q1log.js','utf8'):'';
   if(js&&fs.existsSync(p)){ let h=fs.readFileSync(p,'utf8');
     if(!h.includes('id="q1-log"')){ const tag='<script id="q1-log">'+js.replace(/<\/script/gi,'<\\/script')+'</script>'; h=/<\/body>/i.test(h)?h.replace(/<\/body>(?![\s\S]*<\/body>)/i,tag+'</body>'):h+tag; fs.writeFileSync(p,h); console.log('activity card added to quik1.html'); } } }
+
+// Quik1 access page: the three "Are you sure?" questions (new access code, reset phone, remove
+// access) use the page's own pop-up instead of the browser's confirm box. The browser box freezes
+// the page while it is open, so nothing else can run and Vercel reports the wait as a slow button.
+{ const p=dir+'/quik1.html';
+  if(fs.existsSync(p)){ let h=fs.readFileSync(p,'utf8');
+    const ask=`  // The page's own "Are you sure?" pop-up. The first tap opens it; Confirm runs the same
+  // action again with the question already answered.
+  function askOk(name, text, okLabel, danger){
+    if (state.okFor === name) { state.okFor = ''; return true; }
+    var old = document.getElementById('q1ask'); if (old) old.remove();
+    var back = document.createElement('div');
+    back.id = 'q1ask'; back.setAttribute('role', 'dialog'); back.setAttribute('aria-modal', 'true'); back.setAttribute('aria-labelledby', 'q1askt');
+    back.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(6,8,12,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)';
+    back.innerHTML = '<div style="width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.5)">' +
+      '<p id="q1askt" style="margin:0 0 18px;font-size:15px;line-height:1.5">' + esc(text) + '</p>' +
+      '<div class="btns" style="justify-content:flex-end"><button class="btn" type="button" data-ask="no">Cancel</button>' +
+      '<button class="btn ' + (danger ? 'danger' : 'primary') + '" type="button" data-ask="yes">' + esc(okLabel) + '</button></div></div>';
+    var shut = function(){ back.remove(); document.removeEventListener('keydown', key, true); var b = document.querySelector('#detail [data-act="' + name + '"]'); if (b) b.focus(); };
+    var key = function(e){ if (e.key === 'Escape') { e.preventDefault(); shut(); } };
+    back.addEventListener('click', function(e){
+      var b = e.target.closest('[data-ask]');
+      if (e.target === back || (b && b.getAttribute('data-ask') === 'no')) { shut(); return; }
+      if (b) { shut(); state.okFor = name; act(name); }
+    });
+    document.addEventListener('keydown', key, true);
+    document.body.appendChild(back);
+    var c = back.querySelector('[data-ask="no"]'); if (c) c.focus();
+    return false;
+  }
+  function act(name){`;
+    const swaps=[
+      ["  function act(name){", ask],
+      ["!confirm('Send a new access code? The client is signed out until they use it, and their current PIN stops working.')",
+       "!askOk('issue', 'Send a new access code? The client is signed out until they use it, and their current PIN stops working.', 'Send new code', false)"],
+      ["!confirm('Remove Quik1 access for this client? They will need a new code or PIN to sign in again.')",
+       "!askOk('revoke-access', 'Remove Quik1 access for this client? They will need a new code or PIN to sign in again.', 'Remove access', true)"],
+      ["!confirm('Reset this client\\'s phone? They are signed out and can then sign in on a new phone with their PIN.')",
+       "!askOk('reset-device', 'Reset this client\\'s phone? They are signed out and can then sign in on a new phone with their PIN.', 'Reset phone', false)"]
+    ];
+    if(!h.includes('function askOk(')){
+      const ok=swaps.every(([a])=>h.split(a).length===2);
+      if(ok){ for(const [a,b] of swaps) h=h.split(a).join(b); fs.writeFileSync(p,h); console.log('quik1.html: confirm boxes replaced'); }
+      else console.log('quik1.html: confirm boxes NOT replaced (page changed)', swaps.map(([a])=>h.split(a).length-1).join(','));
+    } } }

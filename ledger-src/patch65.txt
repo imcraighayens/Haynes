@@ -1,0 +1,79 @@
+@@FIND
+    var m = (box.textContent || '').match(/\b(EW|AP)-\d+\b/);
+@@REPLACE
+    // The heading puts the client's name right before the reference ("NameEW-1100"), so no
+    // word boundary in front: match the reference wherever it sits.
+    var m = (box.textContent || '').match(/(?:EW|AP)-\d+(?!\d)/);
+@@END
+@@FIND
+  function preview(doc) {
+@@REPLACE
+  // A 2-minute link to the file. download=1 makes the browser save it instead of showing it.
+  function signed(doc, download) {
+    var path = doc.path.split('/').map(encodeURIComponent).join('/');
+    return api('/storage/v1/object/sign/q1-documents/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 120 }) })
+      .then(function (j) {
+        var u = j.signedURL || j.signedUrl; if (!u) throw new Error('No link');
+        u = u.indexOf('http') === 0 ? u : SB + '/storage/v1' + u;
+        if (download) u += (u.indexOf('?') < 0 ? '?' : '&') + 'download=' + encodeURIComponent(doc.name || 'document');
+        return u;
+      });
+  }
+  function save(doc, btn) {
+    var was = btn.textContent; btn.disabled = true; btn.textContent = 'Getting…';
+    signed(doc, true).then(function (u) {
+      var a = document.createElement('a'); a.href = u; a.rel = 'noopener'; a.download = doc.name || ''; document.body.appendChild(a); a.click(); a.remove();
+    }).catch(function (e) { alert(e.message); }).then(function () { btn.disabled = false; btn.textContent = was; });
+  }
+  function preview(doc) {
+@@END
+@@FIND
+    var open = el('a', '', 'Open in new tab'); open.className = 'edv-btn'; open.target = '_blank'; open.rel = 'noopener'; open.style.textDecoration = 'none';
+    var close = el('button', '', 'Close'); close.className = 'edv-btn';
+    right.appendChild(open); right.appendChild(close); top.appendChild(right);
+@@REPLACE
+    var open = el('a', '', 'Open in new tab'); open.className = 'edv-btn'; open.target = '_blank'; open.rel = 'noopener'; open.style.textDecoration = 'none';
+    var dl = el('button', '', 'Download'); dl.className = 'edv-btn'; dl.type = 'button'; dl.onclick = function () { save(doc, dl); };
+    var close = el('button', '', 'Close'); close.className = 'edv-btn';
+    right.appendChild(open); right.appendChild(dl); right.appendChild(close); top.appendChild(right);
+@@END
+@@FIND
+        var b = el('button', '', 'View'); b.className = 'edv-btn'; b.type = 'button';
+        b.onclick = function (e) { e.stopPropagation(); preview(d); };
+        row.appendChild(b); slot.appendChild(row);
+@@REPLACE
+        var b = el('button', '', 'View'); b.className = 'edv-btn'; b.type = 'button';
+        b.onclick = function (e) { e.stopPropagation(); preview(d); };
+        var s2 = el('button', '', 'Download'); s2.className = 'edv-btn'; s2.type = 'button'; s2.setAttribute('aria-label', 'Download ' + (d.name || 'file'));
+        s2.onclick = function (e) { e.stopPropagation(); save(d, s2); };
+        var acts = el('span', 'display:flex;gap:4px;flex:none;overflow:visible'); acts.appendChild(b); acts.appendChild(s2);
+        row.appendChild(acts); slot.appendChild(row);
+@@END
+@@FIND
+    sec.appendChild(grid);
+  }
+@@REPLACE
+    // Anything the website sends under another type still shows, so no file is ever hidden.
+    var other = stored.filter(function (d) { return !known[d.kind]; });
+    if (other.length) {
+      var oslot = el('div'); oslot.className = 'edv-slot';
+      oslot.appendChild(el('b', '', '✓ Other'));
+      other.forEach(function (d) {
+        var row = el('div'); row.className = 'edv-file';
+        row.appendChild(el('span', '', d.name || 'file'));
+        var b = el('button', '', 'View'); b.className = 'edv-btn'; b.type = 'button'; b.onclick = function (e) { e.stopPropagation(); preview(d); };
+        var s2 = el('button', '', 'Download'); s2.className = 'edv-btn'; s2.type = 'button'; s2.onclick = function (e) { e.stopPropagation(); save(d, s2); };
+        var acts = el('span', 'display:flex;gap:4px;flex:none'); acts.appendChild(b); acts.appendChild(s2);
+        row.appendChild(acts); oslot.appendChild(row);
+      });
+      grid.appendChild(oslot);
+    }
+    sec.appendChild(grid);
+  }
+@@END
+@@FIND
+    '.edv-miss{font-size:11px;color:var(--muted,#8b8f97)}' +
+@@REPLACE
+    '.edv-miss{font-size:11px;color:var(--muted,#8b8f97)}' +
+    '.edv-file{flex-wrap:wrap;row-gap:6px}.edv-file>span:first-child{flex:1 1 100%;font-size:12px;color:var(--fg,#f3f4f1)}' +
+@@END

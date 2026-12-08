@@ -94,3 +94,16 @@ test('two pages of a big book join with no row skipped or repeated', async () =>
     assert.equal(new Set(rows.map(r => r.id)).size, 1500);
   });
 });
+
+test('a reply that starts and then stalls is also a 504, not an internal error', async () => {
+  await withFetch(async () => ({
+    ok: true, status: 200, headers: { get: () => null },
+    text: async () => { const err = new Error('The operation was aborted due to timeout'); err.name = 'TimeoutError'; throw err; }
+  }), async (db) => {
+    await assert.rejects(() => db.select('loans', { select: 'id', limit: 1 }), (err) => {
+      assert.equal(err.status, 504);
+      assert.equal(err.code, 'timeout');
+      return true;
+    });
+  });
+});

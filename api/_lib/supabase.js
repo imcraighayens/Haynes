@@ -41,12 +41,16 @@ async function request(method, table, query, { body, prefer, headers } = {}) {
     ...(headers || {})
   };
   let res;
+  let text = '';
   try {
     res = await fetch(target, {
       method, headers: h,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(DB_TIMEOUT_MS)
     });
+    // The body is read inside the same guard: a reply that starts and then stalls is cut off
+    // by the same time limit and gets the same answer.
+    text = typeof res.text === 'function' ? await res.text() : '';
   } catch (err) {
     // A stalled database call is cut off here so the page gets an answer it can retry,
     // instead of hanging until the platform kills the function.
@@ -57,7 +61,6 @@ async function request(method, table, query, { body, prefer, headers } = {}) {
     }
     throw new HttpError(502, 'Database unreachable');
   }
-  const text = typeof res.text === 'function' ? await res.text() : '';
   let data = null;
   if (text) { try { data = JSON.parse(text); } catch { data = null; } }
   if (!res.ok) {

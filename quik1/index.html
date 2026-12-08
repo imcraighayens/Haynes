@@ -3181,6 +3181,48 @@ input,button,textarea{font-family:inherit}
     var obs = new MutationObserver(sync);
     obs.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
+  // A home-screen shortcut left open keeps showing the page it started with. When the client
+  // comes back to it, ask the server whether the page has changed (a HEAD request, which the
+  // service worker leaves alone) and load the new one. This only happens on the sign-in
+  // screen with nothing typed, so a signed-in client is never thrown out of what they are doing.
+  (function () {
+    var path = location.pathname || '/';
+    var atRoot = path === '/' || path === '/index.html';
+    if (!(atRoot || path === '/quik1' || path.indexOf('/quik1/') === 0)) return;
+    var mine = null, newer = false, asked = 0, touched = 0;
+    function pageTag() {
+      return fetch(location.pathname, { method: 'HEAD', cache: 'no-store', credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? (r.headers.get('etag') || null) : null; })
+        .catch(function () { return null; });
+    }
+    function idle() {
+      if (Date.now() - touched < 15000) return false;
+      if (document.querySelector('.q-dock:not(.q-auth-dock)')) return false;
+      var fields = document.querySelectorAll('input, textarea');
+      for (var i = 0; i < fields.length; i++) { if (fields[i].value) return false; }
+      return true;
+    }
+    function check() {
+      if (document.hidden) return;
+      if (newer) { if (idle()) location.reload(); return; }
+      var now = Date.now();
+      if (now - asked < 60000) return;
+      asked = now;
+      pageTag().then(function (tag) {
+        if (!tag) return;
+        if (mine === null) { mine = tag; return; }
+        if (tag !== mine) { newer = true; if (idle()) location.reload(); }
+      });
+    }
+    ['pointerdown', 'keydown'].forEach(function (ev) {
+      document.addEventListener(ev, function () { touched = Date.now(); }, true);
+    });
+    window.addEventListener('load', function () { pageTag().then(function (tag) { if (mine === null) mine = tag; }); });
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('pageshow', function (e) { if (e.persisted) check(); });
+    setInterval(check, 5 * 60000);
+    window.__q1FreshCheck = check;
+  })();
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
       var path = location.pathname || '/';
