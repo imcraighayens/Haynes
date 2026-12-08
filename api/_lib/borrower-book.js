@@ -472,7 +472,10 @@ export async function staffWithdrawals() {
       at: r.created_at || null,
       decidedAt: r.decision && r.decision.at ? r.decision.at : null,
       mandate: mandates[r.client_id] || null,
-      payout: payouts[r.client_id] || null,
+      // A decided withdrawal shows the account recorded at approval, not today's account.
+      payout: r.decision && r.decision.payTo && String(r.status || '').toLowerCase() === 'approved'
+        ? { bank: cleanText(r.decision.payTo.bank, 60), last4: last4(r.decision.payTo.last4), verified: true, pending: null, recorded: true }
+        : (payouts[r.client_id] || null),
       note: r.decision && r.decision.note ? cleanText(r.decision.note, 300) : ''
     }))
   };

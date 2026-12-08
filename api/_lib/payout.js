@@ -145,13 +145,23 @@ export async function decidePayoutChange(id, action, note, by) {
   if (row.status !== 'pending') throw new HttpError(409, 'Already ' + row.status);
   const now = new Date().toISOString();
   const who = cleanText(by, 80) || 'ledger';
-  if (action === 'verify') {
-    await update('clients', { id: row.client_id }, {
-      bank: row.bank, account_no: row.account_no, account_type: row.account_type, branch_code: row.branch_code
-    });
-  }
   const status = action === 'verify' ? 'verified' : 'rejected';
-  await update('q1_payout_changes', { id }, { status, note: cleanText(note, 300) || null, decided_at: now, decided_by: who });
+  // Claim the request first, only while it is still pending: of two staff clicking
+  // Verify and Reject at once, exactly one wins, and the loser changes nothing.
+  const claimed = await update('q1_payout_changes', { id, status: 'pending' },
+    { status, note: cleanText(note, 300) || null, decided_at: now, decided_by: who });
+  if (!claimed || !claimed.length) throw new HttpError(409, 'Someone else already decided this');
+  if (action === 'verify') {
+    try {
+      await update('clients', { id: row.client_id }, {
+        bank: row.bank, account_no: row.account_no, account_type: row.account_type, branch_code: row.branch_code
+      });
+    } catch (err) {
+      // The account did not reach the client record: put the request back so it can be retried.
+      await update('q1_payout_changes', { id, status: 'verified' }, { status: 'pending', note: null, decided_at: null, decided_by: null }).catch(() => {});
+      throw err;
+    }
+  }
   const body = action === 'verify'
     ? `Your new payout account (${row.bank} ending ${last4(row.account_no)}) is verified. Approved withdrawals will be paid into it.`
     : `We could not verify the payout account ${row.bank} ending ${last4(row.account_no)}.${note ? ' ' + cleanText(note, 300) : ''} Your previous account stays on file.`;

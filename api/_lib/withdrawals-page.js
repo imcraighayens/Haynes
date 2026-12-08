@@ -140,7 +140,7 @@ h1{font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:-.02em;margin:0
       var p = r.payout, payReady = !!(p && p.verified && !p.pending);
       var pay = !p ? '<span class="chip bad">No payout account</span>'
         : p.pending ? '<span class="chip warn">New account to check: ' + esc(p.pending.bank) + ' ···· ' + esc(p.pending.last4) + '</span>'
-        : p.verified ? '<span class="chip ok">Pays to ' + esc(p.bank) + ' ···· ' + esc(p.last4) + '</span>'
+        : p.verified ? '<span class="chip ok">' + (p.recorded ? 'Paid to ' : 'Pays to ') + esc(p.bank) + ' ···· ' + esc(p.last4) + '</span>'
         : '<span class="chip bad">No payout account</span>';
       var st = '<span class="chip st-' + esc(r.status) + '">' + esc(isWaiting(r.status) ? 'Waiting' : r.status.charAt(0).toUpperCase() + r.status.slice(1)) + '</span>';
       var why = !m ? 'Load a NuPay mandate for this client before approving.'

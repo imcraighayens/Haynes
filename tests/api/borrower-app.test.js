@@ -688,6 +688,16 @@ describe('borrower book', { concurrency: false }, () => {
     assert.equal(paid.statusCode, 200);
     const last = fake.db.q1_messages.filter(m => m.client_id === CLIENT_B && m.author === 'staff').pop();
     assert.match(last.body, /Capitec account ending 7890/);
+    // A second decision on the same request changes nothing.
+    const twice = await call(ledger, { method: 'POST', path: ['quik1-payout-changes', list.json().changes[0].id], headers: { authorization: 'Bearer ' + STAFF }, body: { action: 'reject', note: 'late' } });
+    assert.equal(twice.statusCode, 409);
+    assert.equal(fake.db.clients.find(c => c.id === CLIENT_B).account_no, '1234567890');
+    // The approved row keeps the account recorded at approval, even after another change.
+    fake.db.clients.find(c => c.id === CLIENT_B).account_no = '99990000';
+    const rows = (await call(ledger, { method: 'GET', path: ['quik1-withdrawals'], headers: { authorization: 'Bearer ' + STAFF } })).json().withdrawals;
+    const paidRow = rows.find(r => r.id === 'ap_b_wd2');
+    assert.equal(paidRow.payout.last4, '7890');
+    assert.equal(paidRow.payout.recorded, true);
   });
 });
 
