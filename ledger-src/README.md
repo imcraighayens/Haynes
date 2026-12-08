@@ -15,10 +15,17 @@ Ledger source is moved in. Every change is also written up in
 - `patch60.txt`: the uploaded "The ledger" logo on the sign-in product list and
   caption.
 - `patch61.txt`: "Asked for a PIN reset" label and staff reminder in the bell.
+- `patch62.txt`: other-loans row layout on the loan page.
+- `patch63.txt`: admin can delete a test application with the manager code.
+- `patch64.txt`: Ledger says when bank entries fail to load or a read hits the
+  1,000-row cap; the bell pauses while the tab is hidden.
+- `patch65.txt`: application documents open again (View, Download, preview), and
+  files of any type show under "Other".
 - `brand.mjs`: runs after the build (see `vercel.json`). Builds the app icons and
   favicon from `img/logo-word.png`, puts the logo on the Quik1 access and Assess
   pages, adds the Activity card (`q1log.js`) to the Quik1 access page, and bumps
-  the service worker cache.
+  the service worker cache. It also swaps the browser confirm boxes on the Quik1
+  access page for the page's own pop-up.
 - `q1log.js`: the read-only Activity card (who did what and when) for the chosen
   client on the Quik1 access page.
 - `vercel.json`: the build command, ending with `node brand.mjs out`.

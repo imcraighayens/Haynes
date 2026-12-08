@@ -25,6 +25,9 @@ function qs(query) {
 // PostgREST filter value: `eq.<value>` with the value percent-encoded by URLSearchParams.
 export function eq(value) { return `eq.${String(value)}`; }
 
+// One database call may take this long before it is abandoned.
+const DB_TIMEOUT_MS = 12000;
+
 async function request(method, table, query, { body, prefer, headers } = {}) {
   const { url, key } = env();
   const q = qs(query);
@@ -38,19 +41,33 @@ async function request(method, table, query, { body, prefer, headers } = {}) {
     ...(headers || {})
   };
   let res;
+  let text = '';
   try {
-    res = await fetch(target, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
-  } catch {
+    res = await fetch(target, {
+      method, headers: h,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(DB_TIMEOUT_MS)
+    });
+    // The body is read inside the same guard: a reply that starts and then stalls is cut off
+    // by the same time limit and gets the same answer.
+    text = typeof res.text === 'function' ? await res.text() : '';
+  } catch (err) {
+    // A stalled database call is cut off here so the page gets an answer it can retry,
+    // instead of hanging until the platform kills the function.
+    if (err && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+      const slow = new HttpError(504, 'Database timed out');
+      slow.code = 'timeout';
+      throw slow;
+    }
     throw new HttpError(502, 'Database unreachable');
   }
-  const text = typeof res.text === 'function' ? await res.text() : '';
   let data = null;
   if (text) { try { data = JSON.parse(text); } catch { data = null; } }
   if (!res.ok) {
     // Surface the PostgREST error code (23505 duplicate, 42P01 missing relation, PGRST205
     // table absent from the schema cache) but never its message/details, which can echo row values.
     const code = data && typeof data === 'object' && data.code ? String(data.code) : String(res.status);
-    const err = new HttpError(res.status === 404 ? 502 : (res.status >= 500 ? 502 : 502), `Database error ${code}`);
+    const err = new HttpError(502, `Database error ${code}`);
     err.code = code; err.upstream = res.status;
     throw err;
   }
@@ -65,12 +82,20 @@ function rowsOf(data) { return Array.isArray(data) ? data : (data == null ? [] :
 // the first page's Content-Range. A snapshot that cannot be completed is refused (503) rather
 // than returned truncated: the clients tolerate a failed /state, not a silently incomplete one.
 const PAGE = 1000;
+const PAGE_BY_ID = new Set(['clients', 'loans', 'employees', 'applications', 'audit_log', 'bank_tx', 'petty_cash', 'expenses']);
 const MAX_PAGES = 100;
 export async function select(table, query) {
   const q = typeof query === 'string' ? Object.fromEntries(new URLSearchParams(query)) : { ...(query || {}) };
   if (q.limit != null) {
     const { data } = await request('GET', table, q);
     return rowsOf(data);
+  }
+  // Paging by offset only works on a fixed order. A caller that gave none is paged by id, and one
+  // that sorts on a column with repeats (a date, a name) gets id as the tie-break, so a book of
+  // more than one page can never skip or repeat a row between pages.
+  if (PAGE_BY_ID.has(table)) {
+    if (q.order == null) q.order = 'id.asc';
+    else if (!/(^|,)id(\.|,|$)/.test(String(q.order))) q.order = String(q.order) + ',id.asc';
   }
   const out = [];
   let total = null;
