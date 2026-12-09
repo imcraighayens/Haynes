@@ -57,6 +57,15 @@ h1{font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:-.02em;margin:0
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
 .kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600;word-break:break-all}
 .tick{display:flex;gap:10px;align-items:flex-start;font-size:14px}.tick input{width:20px;height:20px;margin-top:1px;accent-color:var(--accent)}
+.lim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;grid-column:1/-1}
+.lim div{padding:10px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
+.lim b{display:block;font-size:16px}
+.lim span{color:var(--muted);font-size:12px}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.field input{min-height:48px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;font-size:18px;font-weight:600}
+.field input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.note{color:var(--warn);font-size:12px;margin:0}
+button,input{font-family:inherit}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-weight:600;z-index:70}
 @media (max-width:560px){.pop{place-items:end center;padding:0 10px calc(10px + env(safe-area-inset-bottom))}.amt{font-size:18px}}
 </style>
@@ -65,21 +74,22 @@ h1{font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:-.02em;margin:0
 <div class="wrap">
   <div class="top"><a class="back" href="/quik1.html">&larr; Quik1</a><img class="logo" src="/img/logo-word.png" alt="The Ledger"></div>
   <h1>Withdrawals</h1>
-  <p class="sub">Requests from the Quik1 app. Approve only once a NuPay mandate covers the amount.</p>
+  <p class="sub">Requests from the Quik1 app, and what each client may draw. Approve only once a NuPay mandate covers the amount.</p>
   <div class="tabs" role="group" aria-label="Filter">
     <button data-f="waiting" aria-pressed="true">Waiting</button>
     <button data-f="approved" aria-pressed="false">Approved</button>
     <button data-f="declined" aria-pressed="false">Declined</button>
     <button data-f="all" aria-pressed="false">All</button>
+    <button data-f="limits" aria-pressed="false">Client limits</button>
   </div>
   <div id="list" class="list"><div class="empty">Loading…</div></div>
 </div>
 <script>
 (function(){
-  var rows = [], filter = 'waiting', sb = null;
+  var rows = [], filter = 'waiting', sb = null, limits = [], canEdit = false, limitsLoaded = false;
   var $ = function(s){ return document.querySelector(s); };
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  function money(n){ return 'R' + Number(n || 0).toLocaleString('en-ZA', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+  function money(n){ var v = Number(n || 0); return 'R' + v.toLocaleString('en-ZA', {minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2}); }
   function day(iso){ var d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.toLocaleDateString('en-ZA', {day:'2-digit', month:'short', year:'numeric'}) : ''; }
   function toast(m){ var t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(function(){ t.remove(); }, 2600); }
 
@@ -126,12 +136,56 @@ h1{font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:-.02em;margin:0
       return r.status === filter;
     });
   }
+  function renderLimits(){
+    if (!limitsLoaded) { $('#list').innerHTML = '<div class="empty">Loading…</div>'; return; }
+    var list = limits.slice().sort(function(a, b){ return (b.quik1 - a.quik1) || a.name.localeCompare(b.name); });
+    if (!list.length) { $('#list').innerHTML = '<div class="empty">No clients yet.</div>'; return; }
+    $('#list').innerHTML = (canEdit ? '' : '<div class="msg">Only a Ledger admin can change limits.</div>') + list.map(function(c){
+      var how = c.limitSet == null ? 'Earned limit' : 'Set by admin';
+      var chips = '<span class="chip ' + (c.quik1 ? 'ok' : '') + '">' + (c.quik1 ? 'On Quik1' : 'Not on Quik1') + '</span><span class="chip">' + how + '</span>'
+        + (c.locked ? '<span class="chip bad">' + (c.lockReason === 'arrears' ? 'In arrears: draw locked' : 'Payment due: draw locked') + '</span>' : '');
+      return '<div class="row"><div><div class="who">' + esc(c.name) + '</div><div class="meta">' + esc(c.ref) + '</div></div><div></div>'
+        + '<div class="lim"><div><b>' + money(c.limit) + '</b><span>Limit</span></div><div><b>' + money(c.outstanding) + '</b><span>Still out</span></div><div><b>' + money(c.available) + '</b><span>Can draw now</span></div></div>'
+        + '<div class="chips">' + chips + '</div>'
+        + (canEdit ? '<div class="acts"><button class="btn go" data-lim="' + esc(c.clientId) + '">Change limit</button></div>' : '') + '</div>';
+    }).join('');
+  }
+  function loadLimits(){
+    api('quik1-limits').then(function(r){ if (!r.ok) throw new Error('load'); return r.json(); })
+      .then(function(j){ limits = (j && j.clients) || []; canEdit = !!(j && j.canEdit); limitsLoaded = true; if (filter === 'limits') render(); })
+      .catch(function(e){ if (filter === 'limits') $('#list').innerHTML = e && e.signin ? '<div class="msg">Sign in to the Ledger first. <a href="/">Open the Ledger</a></div>' : '<div class="msg">Client limits did not load. Try again.</div>'; });
+  }
+  function editLimit(id){
+    var c = limits.find(function(x){ return x.clientId === id; }); if (!c) return;
+    closePop();
+    var w = document.createElement('div'); w.id = 'pop'; w.className = 'pop'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+    w.innerHTML = '<form class="box" novalidate><h2>Quik1 limit</h2><p><b>' + esc(c.name) + '</b> · earned limit ' + money(c.earned) + '</p>'
+      + '<label class="field">New limit (R)<input id="limv" inputmode="decimal" autocomplete="off" placeholder="' + esc(String(c.earned)) + '" value="' + (c.limitSet == null ? '' : esc(String(c.limitSet))) + '"></label>'
+      + '<p class="meta">Can draw = limit minus ' + money(c.outstanding) + ' still out. Reset goes back to the earned limit.</p>'
+      + '<p class="note">Raising a limit extends more credit: check affordability first (NCA).</p>'
+      + '<div class="err" id="perr" role="alert"></div><div class="acts"><button type="submit" class="btn go" id="pgo">Save</button><button type="button" class="btn" id="pclr">Reset</button><button type="button" class="btn" id="px">Cancel</button></div></form>';
+    document.body.append(w);
+    var input = $('#limv'); input.focus(); input.select();
+    $('#px').onclick = closePop;
+    w.addEventListener('click', function(e){ if (e.target === w) closePop(); });
+    function save(v){
+      var b = $('#pgo'); b.disabled = true; b.textContent = 'Saving…';
+      api('quik1-limits', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({clientId: id, limit: v})})
+        .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(j){ if (!res.ok) throw new Error(j.error || 'That did not work.'); return j; }); })
+        .then(function(){ closePop(); toast('Limit saved.'); limitsLoaded = false; render(); loadLimits(); })
+        .catch(function(e){ $('#perr').textContent = e.message || 'That did not work.'; b.disabled = false; b.textContent = 'Save'; });
+    }
+    $('#pclr').onclick = function(){ save(''); };
+    w.querySelector('form').addEventListener('submit', function(e){ e.preventDefault(); save(input.value.trim()); });
+  }
   function render(){
     document.querySelectorAll('.tabs button').forEach(function(b){
+      if (b.dataset.f === 'limits') { b.setAttribute('aria-pressed', String(filter === 'limits')); return; }
       var n = b.dataset.f === 'all' ? rows.length : rows.filter(function(r){ return b.dataset.f === 'waiting' ? isWaiting(r.status) : r.status === b.dataset.f; }).length;
       b.textContent = b.dataset.f.charAt(0).toUpperCase() + b.dataset.f.slice(1) + ' (' + n + ')';
       b.setAttribute('aria-pressed', String(b.dataset.f === filter));
     });
+    if (filter === 'limits') { renderLimits(); return; }
     var list = shown();
     if (!list.length) { $('#list').innerHTML = '<div class="empty">No ' + (filter === 'all' ? '' : filter + ' ') + 'withdrawals.</div>'; return; }
     $('#list').innerHTML = list.map(function(r){
@@ -225,7 +279,8 @@ h1{font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:-.02em;margin:0
 
   document.addEventListener('click', function(e){
     var ck = e.target.closest('[data-chk]'); if (ck) { check(ck.dataset.chk, ck.dataset.name); return; }
-    var t = e.target.closest('[data-f]'); if (t) { filter = t.dataset.f; render(); return; }
+    var t = e.target.closest('[data-f]'); if (t) { filter = t.dataset.f; render(); if (filter === 'limits' && !limitsLoaded) loadLimits(); return; }
+    var lim = e.target.closest('[data-lim]'); if (lim) { editLimit(lim.dataset.lim); return; }
     var ok = e.target.closest('[data-ok]'); if (ok && !ok.disabled) { ask(ok.dataset.ok, 'approved'); return; }
     var no = e.target.closest('[data-no]'); if (no) { ask(no.dataset.no, 'declined'); }
   });

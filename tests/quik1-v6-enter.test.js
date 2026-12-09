@@ -11,7 +11,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, 'quik1/manifest.webm
 
 test('the empty keypad key is Enter and a full PIN no longer sends itself', () => {
   assert.match(quik, /keypad:\['1','2','3','4','5','6','7','8','9','enter','0','⌫'\]/);
-  assert.match(quik, /label:isEnter\?'Enter':k/);
+  assert.match(quik, /label:isEnter\?'Enter':\(k==='⌫'\?'':k\)/);
   assert.equal(/if\(next\.length===PIN_LENGTH\) setTimeout/.test(quik), false);
   // Enter waits for a full PIN, and on the ID screen for all 13 ID digits.
   assert.match(quik, /ready=isEnter&&s\.otp\.length===PIN_LENGTH&&idOk&&!s\.pinBusy/);

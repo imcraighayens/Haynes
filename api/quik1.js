@@ -22,7 +22,7 @@ import { biometricStatus, registerOptions, registerCredential, loginOptions, log
 import {
   borrowerLoans, borrowerLoan, borrowerStatements, borrowerApplications,
   createWithdrawal, addPayoutAccount, borrowerMessages, postBorrowerMessage, attachDocument,
-  previewClients, previewBook, requireBorrower, renewBorrowerSession, LOAN_COLS
+  previewClients, previewBook, requireBorrower, renewBorrowerSession, clientLimit, LOAN_COLS
 } from './_lib/borrower-book.js';
 import { availabilityFromLoans } from './_lib/quik1-book.js';
 import { storeBorrowerId } from './_lib/sa-id.js';
@@ -200,7 +200,7 @@ async function getAvailableForApplication(req, res, applicationId) {
   // The same rule engine as the home screen: credit comes back as each instalment is collected.
   json(res, 200, {
     application_id: app.id,
-    ...availabilityFromLoans(loans),
+    ...availabilityFromLoans(loans, { limit: await clientLimit(client.id) }),
     server_time: new Date().toISOString()
   }, req);
 }

@@ -677,7 +677,8 @@ document.addEventListener('keydown', function (e) {
 }
 </style>
 <style>
-body{margin:0;background:#000000;font-family:Ubuntu,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:#000000;font-family:Ubuntu,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:lining-nums tabular-nums}
+button,input,select,textarea,svg text{font-family:inherit;font-variant-numeric:inherit}
 a{color:#0B0620}a:hover{color:#0B0620}
 *{box-sizing:border-box}
 @keyframes q-in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
@@ -1906,7 +1907,7 @@ input,button,textarea{font-family:inherit}
 
         <sc-if value="{{ loginIntroStep }}" hint-placeholder-val="{{ true }}">
           <div class="q-intro" style="position:relative;z-index:1;display:flex;flex-direction:column;gap:16px;padding-bottom:92px;animation:q-up .44s cubic-bezier(.33,1,.68,1)">
-            <p style="margin:0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.7);max-width:32ch;text-wrap:pretty">Borrow from R500 and pay it back on payday. One flat fee, no hidden costs, and you'll know in minutes.</p>
+            <p style="margin:0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.7);max-width:32ch;text-wrap:pretty">Borrow from R 500 and pay it back on payday. One flat fee, no hidden costs, and you'll know in minutes.</p>
           </div>
         </sc-if>
 
@@ -2039,7 +2040,7 @@ input,button,textarea{font-family:inherit}
             </div>
             <div class="q-keys" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
               <sc-for list="{{ keypad }}" as="key" hint-placeholder-count="12">
-                <button sc-camel-on-click="{{ key.onClick }}" aria-label="{{ key.aria }}" style="height:52px;border-radius:14px;border:1px solid {{ key.border }};background:{{ key.bg }};color:{{ key.ink }};font-size:{{ key.size }};font-weight:{{ key.weight }};cursor:{{ key.cursor }};font-family:inherit;transition:background .2s ease,color .2s ease" style-active="background:rgba(253,209,13,.25)">{{ key.label }}</button>
+                <button sc-camel-on-click="{{ key.onClick }}" aria-label="{{ key.aria }}" style="height:52px;border-radius:14px;border:1px solid {{ key.border }};background:{{ key.bg }};color:{{ key.ink }};font-size:{{ key.size }};font-weight:{{ key.weight }};cursor:{{ key.cursor }};font-family:inherit;transition:background .2s ease,color .2s ease" style-active="background:rgba(253,209,13,.25)">{{ key.label }}<svg aria-hidden="true" sc-camel-view-box="0 0 24 24" style="display:{{ key.delIcon }};width:24px;height:24px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M9 5h10.5A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H9l-6-7z"></path><path d="m12 9.5 5 5m0-5-5 5"></path></svg></button>
               </sc-for>
             </div>
             <sc-if value="{{ showPinLinks }}">
@@ -2086,7 +2087,7 @@ input,button,textarea{font-family:inherit}
                 </span>
                 <div class="q-forgot-keys" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
                   <sc-for list="{{ forgotKeys }}" as="fk" hint-placeholder-count="12">
-                    <button sc-camel-on-click="{{ fk.onClick }}" aria-label="{{ fk.aria }}" style="visibility:{{ fk.vis }};height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#FFFFFF;font-size:18px;font-weight:500;cursor:pointer;font-family:inherit" style-active="background:rgba(253,209,13,.25)">{{ fk.label }}</button>
+                    <button sc-camel-on-click="{{ fk.onClick }}" aria-label="{{ fk.aria }}" style="visibility:{{ fk.vis }};height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#FFFFFF;font-size:18px;font-weight:500;cursor:pointer;font-family:inherit" style-active="background:rgba(253,209,13,.25)">{{ fk.label }}<svg aria-hidden="true" sc-camel-view-box="0 0 24 24" style="display:{{ fk.delIcon }};width:24px;height:24px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M9 5h10.5A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H9l-6-7z"></path><path d="m12 9.5 5 5m0-5-5 5"></path></svg></button>
                   </sc-for>
                 </div>
               </sc-if>
@@ -2408,13 +2409,22 @@ input,button,textarea{font-family:inherit}
                 <svg sc-camel-view-box="0 0 24 24" style="flex:0 0 auto;width:18px;height:18px;fill:none;stroke:{{ fInk }};stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform:rotate({{ purposeDDRot }});transition:transform .3s cubic-bezier(.32,.72,0,1)"><path d="m6 9.5 6 6 6-6"></path></svg>
               </button>
               <sc-if value="{{ purposeDDOpen }}">
-                <div role="listbox" style="position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;padding:6px;border-radius:18px;background:{{ fDDBg }};border:1px solid {{ fLine2 }};box-shadow:0 20px 40px -12px rgba(0,0,0,.45);animation:q-up .25s cubic-bezier(.22,1,.36,1)">
+                <div class="q-reason-pop" style="position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(12px + env(safe-area-inset-bottom))">
+                <div aria-hidden="true" sc-camel-on-click="{{ onPurposeDD }}" style="position:absolute;inset:0;background:rgba(6,6,14,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:q-fade .25s ease reverse"></div>
+                <div role="dialog" aria-modal="true" aria-label="What is the money for" style="position:relative;width:100%;max-width:420px;padding:18px 12px 12px;border-radius:26px;background:{{ fDDBg }};border:1px solid {{ fLine2 }};box-shadow:0 24px 60px -12px rgba(0,0,0,.6);animation:q-up .3s cubic-bezier(.22,1,.36,1)">
+                  <div style="display:flex;align-items:center;gap:12px;padding:0 6px 10px">
+                    <p style="flex:1;margin:0;font-size:19px;font-weight:700;letter-spacing:-.02em;color:{{ fInk }}">What is the money for<span style="color:#FDD10D">?</span></p>
+                    <button sc-camel-on-click="{{ onPurposeDD }}" aria-label="Close" style="flex:0 0 auto;width:40px;height:40px;display:grid;place-items:center;border-radius:999px;border:1px solid {{ fLine2 }};background:transparent;cursor:pointer;color:{{ fInk }}"><svg sc-camel-view-box="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+                  </div>
+                <div role="listbox" style="display:flex;flex-direction:column;gap:2px">
                   <sc-for list="{{ purposes }}" as="p" hint-placeholder-count="7">
-                    <button sc-camel-on-click="{{ p.onClick }}" role="option" style="width:100%;display:flex;align-items:center;gap:10px;padding:11px 12px;border:0;border-radius:12px;background:{{ p.rowBg }};cursor:pointer;text-align:left;font-size:15px;font-weight:500;color:{{ fInk }}" style-hover="background:{{ fCard }}">
+                    <button sc-camel-on-click="{{ p.onClick }}" role="option" style="width:100%;min-height:48px;display:flex;align-items:center;gap:10px;padding:12px 14px;border:0;border-radius:14px;font-family:inherit;background:{{ p.rowBg }};cursor:pointer;text-align:left;font-size:15px;font-weight:500;color:{{ fInk }}" style-hover="background:{{ fCard }}">
                       <span style="flex:1">{{ p.label }}</span>
                       <sc-if value="{{ p.on }}"><svg sc-camel-view-box="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:{{ fInk }};stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5 10 17.5 19 7.5"></path></svg></sc-if>
                     </button>
                   </sc-for>
+                </div>
+                </div>
                 </div>
               </sc-if>
             </div>
@@ -3471,7 +3481,7 @@ input,button,textarea{font-family:inherit}
         email:!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u.email||'')?'Enter a valid email address':'',
         code:!/^[0-9a-f]{64}$/.test(u.code||s.inviteCode||'')?'Enter the invite code from your loan officer':'',
         employer:(u.employment!=='Self-employed'&&!(u.employer||'').trim())?'Who do you work for?':'',
-        income:(parseInt(u.income||'0',10)<1000)?'Monthly take-home pay, at least R1 000':'',
+        income:(parseInt(u.income||'0',10)<1000)?'Monthly take-home pay, at least R 1,000':'',
         pin:!new RegExp('^\\d{'+PIN_LENGTH+'}$').test(u.pin||'')?'Choose '+PIN_LENGTH+' digits':'',
         pin2:(u.pin2!==u.pin)?'PINs do not match':''
       };
@@ -4585,8 +4595,8 @@ input,button,textarea{font-family:inherit}
       const amount=Math.max(0,Math.min(cap,raw,LIMIT));
       return {eligible:amount>=500&&inc>=3000, amount, spare,
         charge:amount*this.rate(), repay:amount*(1+this.rate()),
-        reason:inc<3000?'We fund from R3 000 a month upward.'
-          :(amount<500?'What is left after your expenses is too tight for a R500 loan right now.':'')};
+        reason:inc<3000?'We fund from R 3,000 a month upward.'
+          :(amount<500?'What is left after your expenses is too tight for a R 500 loan right now.':'')};
     }
     assess(){
       const s=this.state, L=this.calc();
@@ -4607,7 +4617,8 @@ input,button,textarea{font-family:inherit}
         affordability:Math.round((1-Math.min(1,ratio))*100),
         recommended:Math.max(0,Math.min(LIMIT,rec))};
     }
-    money(n){ return 'R ' + String(Math.round(n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,','); }
+    money(n){ const v=Math.round((Number(n)||0)*100)/100, neg=v<0, a=Math.abs(v), w=Math.floor(a+1e-9), c=Math.round((a-w)*100); return (neg?'-':'')+'R '+String(w).replace(/\B(?=(\d{3})+(?!\d))/g,',')+(c?'.'+String(c).padStart(2,'0'):''); }
+    groupDigits(t){ const d=String(t==null?'':t).replace(/[^0-9]/g,''); return d?String(parseInt(d,10)).replace(/\B(?=(\d{3})+(?!\d))/g,','):''; }
     moneyParts(n){ const v=Math.round((n||0)*100)/100; const whole=Math.floor(v); return ['R '+String(whole).replace(/\B(?=(\d{3})+(?!\d))/g,','), '.'+String(Math.round((v-whole)*100)).padStart(2,'0')]; }
     rate(){ return (this.props.interestRate ?? 35) / 100; }
     flow(){ return this.state.customer?RE_FLOW:NEW_FLOW; }
@@ -4832,7 +4843,7 @@ input,button,textarea{font-family:inherit}
           let history=this.state.aiChat.slice(-8).map(m=>({role:m.from==='me'?'user':'assistant',content:m.text}));
           while(history.length&&history[0].role!=='user') history.shift();
           const system='You are Q1, the in-app assistant for Quik1, a South African short-term lender. '
-            +'Answer in at most three short sentences, plain and factual, no lists, no emoji. Use rands as "R 1 350". '
+            +'Answer in at most three short sentences, plain and factual, no lists, no emoji. Use rands as "R 1,350". '
             +'Quik1 charges ONE flat '+((this.props.interestRate ?? 35))+'% of the amount drawn — no monthly fees, no initiation fee, no penalty for settling early. '
             +'Only use the account facts below; if something is not covered, say the Help chat will pick it up.\n\n'
             +this.accountBrief();
@@ -5138,7 +5149,7 @@ input,button,textarea{font-family:inherit}
           const patch={incomeError:'',consentError:'',proofError:''};
           let ok=true;
           if(!v){ patch.incomeError='Enter an amount.'; ok=false; }
-          else if(v<3000){ patch.incomeError='We fund from R3 000 a month upward. Try a smaller loan or apply again later.'; ok=false; }
+          else if(v<3000){ patch.incomeError='We fund from R 3,000 a month upward. Try a smaller loan or apply again later.'; ok=false; }
           if(!st.proof){ patch.proofError='Upload proof of income so we can verify it.'; ok=false; }
           if(st.consent.length<2){ patch.consentError='Both boxes are needed before we can score the application.'; ok=false; }
           if(ok) patch.screen='docs';
@@ -5727,7 +5738,8 @@ input,button,textarea{font-family:inherit}
           const submit=()=>{ const pin=this.state.otp; if(pin.length!==PIN_LENGTH||this.state.pinBusy) return;
             if(this.state.smsChallenge) this.submitSmsCode(pin); else this.submitBorrowerPin(pin); };
           return {
-            label:isEnter?'Enter':k,
+            label:isEnter?'Enter':(k==='⌫'?'':k),
+            delIcon:k==='⌫'?'inline-block':'none',
             aria:isEnter?'Enter PIN':(k==='⌫'?'Delete':k),
             bg:isEnter?(ready?'#FDD10D':'rgba(253,209,13,.10)'):'rgba(255,255,255,.05)',
             ink:isEnter?(ready?'#0B0620':'rgba(253,209,13,.45)'):'#FFFFFF',
@@ -5918,7 +5930,7 @@ input,button,textarea{font-family:inherit}
         onSubmit:()=>this.submitApplication(),
   
         decisionSteps:['Bank statement read','We checked you can afford it','Offer prepared'].map((label,i)=>({
-          label:(s.decisionTick>i?'✓  ':'·  ')+label,
+          label:(s.decisionTick>i?'•  ':'·  ')+label,
           color:s.decisionTick>i?YEL:'rgba(255,255,255,.6)',
           opacity:s.decisionTick>i?1:.55
         })),
@@ -6510,8 +6522,8 @@ input,button,textarea{font-family:inherit}
         dueRowLabel:planMulti?(topUp?'New monthly instalment':'Monthly instalment')
           :(topUp?('Total due '+DUE.replace(' 2026','')):'You repay next month'),
         dueRowValue:this.money(planMulti?projInstal:projTotal),
-        drawRowLabel:(topUp&&canTopUp)?'This top-up':'Loan amount',
-        drawTotalLabel:(topUp&&canTopUp)?'Top-up repays as':(planMulti?('Total over '+planTerm+' months'):'Total to repay'),
+        drawRowLabel:s.withdrawMode?'This withdrawal':(topUp&&canTopUp)?'This top-up':'Loan amount',
+        drawTotalLabel:s.withdrawMode?'Withdrawal repays as':(topUp&&canTopUp)?'Top-up repays as':(planMulti?('Total over '+planTerm+' months'):'Total to repay'),
         showTermPicker:(!s.customer||unlocked)&&!topUp,
         amountTitle:s.customer?(s.withdrawMode?'Withdraw':(s.topUpMode&&hasLoan)?'Top up':'Withdraw'):'How much do you need',
         amountTitleMark:s.customer?'.':'?',
@@ -6524,9 +6536,9 @@ input,button,textarea{font-family:inherit}
             :('One month at '+ratePct+' of the loan. You qualify for up to '+this.money(available)+'.')),
         calcLabel:s.customer?'Withdrawal amount':'Loan amount',
         owingLabel:this.money(s.activeLoan?s.activeLoan.total:0),
-        amountInput:s.amountInput===null?String(s.amount):s.amountInput,
+        amountInput:this.groupDigits(s.amountInput===null?String(s.amount):s.amountInput),
         ...(()=>{ const on=!!s.withdrawMode&&!!s.activeLoan; if(!on) return {wdOn:false};
-          const f=n=>{ const v=Math.round((n||0)*100)/100; return 'R '+v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,','); };
+          const f=n=>this.money(n);
           const owed=s.activeLoan.total||0, a=s.amount||0, fee=a*this.rate(), add=a+fee;
           return {wdOn:true,wdOwed:f(owed),wdAdds:f(add),wdBreak:f(a)+' to you + '+f(fee)+' fee ('+Math.round(this.rate()*100)+'%)',wdNew:f(owed+add),wdLimit:f(LIMIT),wdMax:f(this.headroom(s))}; })(),
         onAmountFocus:e=>{ try{ e.target.select(); }catch(x){} },
@@ -6549,8 +6561,8 @@ input,button,textarea{font-family:inherit}
         purposeCta:s.customer?'Confirm withdrawal':'Continue',
         canTopUp:available>=500,
         topUpNote:available>=500
-          ?('You owe '+this.money(L.total)+' of your R8 000 limit. You can borrow up to '+this.money(available)+' more, which repays as '+this.money(available*(1+this.rate()))+'.')
-          :'Settle this loan before applying again. Your R8 000 limit is fully drawn.',
+          ?('You owe '+this.money(L.total)+' of your '+this.money(LIMIT)+' limit. You can borrow up to '+this.money(available)+' more, which repays as '+this.money(available*(1+this.rate()))+'.')
+          :'Settle this loan before applying again. Your '+this.money(LIMIT)+' limit is fully drawn.',
   
         chat:s.chat.map(m=>({text:m.text,align:m.from==='me'?'flex-end':'flex-start',
           bg:m.from==='me'?YEL:'rgba(var(--q-fg),.08)', fg:m.from==='me'?INK:'var(--q-ink)'})),
@@ -6736,7 +6748,7 @@ input,button,textarea{font-family:inherit}
         forgotSendLabel:s.pinBusy?'Sending…':'Send reset request',
         forgotReady:(this.forgotKnown(s)||/^\d{13}$/.test(s.forgotId||''))&&!s.pinBusy,
         forgotSendBg:((this.forgotKnown(s)||/^\d{13}$/.test(s.forgotId||''))&&!s.pinBusy)?'#FDD10D':'rgba(253,209,13,.28)',
-        forgotKeys:['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>({label:k, aria:k==='⌫'?'Delete':(k||'blank'), vis:k?'visible':'hidden',
+        forgotKeys:['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>({label:k==='⌫'?'':k, delIcon:k==='⌫'?'inline-block':'none', aria:k==='⌫'?'Delete':(k||'blank'), vis:k?'visible':'hidden',
           onClick:()=>{ if(!k) return; this.setState(st=>{ const cur=String(st.forgotId||''); return {forgotNote:'', forgotId:k==='⌫'?cur.slice(0,-1):(cur+k).slice(0,13)}; }); }})),
         onForgotSend:()=>this.sendPinReset(),
         onForgotClose:()=>this.setState({forgot:'',forgotNote:'',forgotId:''}),

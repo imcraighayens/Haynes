@@ -12,7 +12,7 @@ import { aiStatus, completeAi, twilioStatus, sendTwilio } from './_lib/providers
 import { createInvite, revokeInvite, listInvites, listAccessClients, revokeAccess, resetBorrowerDevices, setLoginPin } from './_lib/borrower.js';
 import { WITHDRAWALS_PAGE } from './_lib/withdrawals-page.js';
 import { staffPayoutChanges, decidePayoutChange } from './_lib/payout.js';
-import { staffFeed, staffWithdrawals, decideApplication, postStaffReply, signStaffDocument, LOAN_COLS } from './_lib/borrower-book.js';
+import { staffFeed, staffWithdrawals, staffLimits, setClientLimit, clientLimit, decideApplication, postStaffReply, signStaffDocument, LOAN_COLS } from './_lib/borrower-book.js';
 import { availabilityFromLoans } from './_lib/quik1-book.js';
 import { runNupayImport } from './_lib/nupay-import.js';
 import { stampClientIdentity } from './_lib/sa-id.js';
@@ -488,7 +488,7 @@ async function getAvailable(req, res, clientId) {
   json(res, 200, {
     client_id: client.id,
     ref: client.ref || null,
-    ...availabilityFromLoans(loans),
+    ...availabilityFromLoans(loans, { limit: await clientLimit(client.id) }),
     server_time: new Date().toISOString()
   }, req);
 }
@@ -614,6 +614,16 @@ export default wrap('ledger', async (req, res) => {
   if (head === 'quik1-feed' && rest.length === 0) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
     return json(res, 200, await staffFeed(), req);
+  }
+  if (head === 'quik1-limits' && rest.length === 0) {
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      return json(res, 200, { ...(await staffLimits()), canEdit: await staffIsAdmin(req) }, req);
+    }
+    if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
+    if (!(await staffIsAdmin(req))) throw new HttpError(403, 'Only a Ledger admin can set a Quik1 limit');
+    const body = await readBody(req, 4096);
+    const who = staffIdentity(req);
+    return json(res, 200, await setClientLimit(body && body.clientId, body ? body.limit : null, who && who.email), req);
   }
   if (head === 'quik1-withdrawals' && rest.length === 0) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');

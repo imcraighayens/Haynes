@@ -708,3 +708,31 @@ test('the Withdrawals screen is served as a page with no data in it', async () =
   assert.match(page.body, /quik1-withdrawals/);
   assert.equal(page.body.includes(NAME_A), false);
 });
+
+test('an admin sets a client Quik1 limit; the app and Ledger use it, and clearing it goes back to earned', async () => {
+  publicLimiter.reset(); authLimiter.reset(); fake.reset(); process.env.QUIK1_BORROWER_PIN = '1';
+  const undo = install(fake, URL);
+  try {
+    const cookieA = await signIn(CLIENT_A, PIN_A);
+    const before = (await call(quik1, { method: 'GET', path: ['me'], headers: { cookie: cookieA } })).json().account;
+    const list = await call(ledger, { method: 'GET', path: ['quik1-limits'], headers: { authorization: 'Bearer ' + STAFF } });
+    assert.equal(list.statusCode, 200);
+    const rowA = list.json().clients.find(c => c.clientId === CLIENT_A);
+    assert.equal(rowA.limitSet, null);
+    assert.equal(rowA.limit, before.credit_limit);
+
+    const bad = await call(ledger, { method: 'POST', path: ['quik1-limits'], headers: { authorization: 'Bearer ' + STAFF }, body: { clientId: CLIENT_A, limit: -5 } });
+    assert.equal(bad.statusCode, 400);
+    const set = await call(ledger, { method: 'POST', path: ['quik1-limits'], headers: { authorization: 'Bearer ' + STAFF }, body: { clientId: CLIENT_A, limit: 5000 } });
+    assert.equal(set.statusCode, 200);
+    assert.equal(fake.db.clients.find(c => c.id === CLIENT_A).quik1_limit, 5000);
+    const after = (await call(quik1, { method: 'GET', path: ['me'], headers: { cookie: cookieA } })).json().account;
+    assert.equal(after.credit_limit, 5000);
+    assert.ok(after.available > before.available);
+
+    const cleared = await call(ledger, { method: 'POST', path: ['quik1-limits'], headers: { authorization: 'Bearer ' + STAFF }, body: { clientId: CLIENT_A, limit: '' } });
+    assert.equal(cleared.statusCode, 200);
+    const back = (await call(quik1, { method: 'GET', path: ['me'], headers: { cookie: cookieA } })).json().account;
+    assert.equal(back.credit_limit, before.credit_limit);
+  } finally { undo(); }
+});

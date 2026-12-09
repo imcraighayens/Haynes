@@ -11,7 +11,8 @@ export const CLIENT_EVENT = {
   wrongPin: 'QUIK1 WRONG PIN',
   locked: 'QUIK1 LOCKED',
   faceOn: 'QUIK1 FACE ID ON',
-  pinReset: 'QUIK1 PIN RESET REQUESTED'
+  pinReset: 'QUIK1 PIN RESET REQUESTED',
+  limitSet: 'QUIK1 LIMIT SET'
 };
 
 // Wrong PIN tries in a row before staff are told.

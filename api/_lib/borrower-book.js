@@ -5,7 +5,7 @@ import { HttpError } from './http.js';
 import { select, selectOne, insert, update, count, eq } from './supabase.js';
 import { isSafeId, cleanText, parseAmount, num } from './validate.js';
 import { consoleApplicationId, consoleSourceLabel, inboxSourceFilter, isInboxSource, missingRelation } from './inbox.js';
-import { accountFromLoans, statementsFromLoans, publicProfile, unidentified } from './quik1-book.js';
+import { accountFromLoans, statementsFromLoans, publicProfile, unidentified, earnedLimit } from './quik1-book.js';
 import { readSession, mintBorrowerToken, sessionCookie, requestIsSecure, sessionTtlMs, SESSION_RENEW_AFTER_MS, STEP_UP_MS } from './quik1-session.js';
 import { maskForBorrower } from './sa-id.js';
 import { logClientEvent, CLIENT_EVENT } from './activity.js';
@@ -105,6 +105,23 @@ export function freshlyConfirmed(session, now = Date.now()) {
   return Number.isFinite(at) && now - at <= STEP_UP_MS && now - at >= -60 * 1000;
 }
 
+// The Quik1 limit an admin set for this client, or null for the earned limit.
+// A database without the column (before the migration) reads as null.
+export async function clientLimit(clientId) {
+  if (!clientId) return null;
+  try {
+    const row = await selectOne('clients', { select: 'id,quik1_limit', id: eq(clientId) });
+    const n = row && row.quik1_limit != null ? Number(row.quik1_limit) : NaN;
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+async function accountOf(clientId, loans) {
+  return accountFromLoans(loans, { limit: await clientLimit(clientId) });
+}
+
 async function loansOf(clientId) {
   const rows = await select('loans', {
     select: LOAN_COLS,
@@ -192,7 +209,7 @@ export async function borrowerBook(req) {
     identified: true,
     profile: { ...publicProfile(who.client), idMasked: idMasked || '' },
     payout: publicPayout(payout[who.client.id]),
-    account: accountFromLoans(loans),
+    account: await accountOf(who.client.id, loans),
     statements: statementsFromLoans(loans),
     applications: applications.map(publicApplication),
     messages: messages.map(publicMessage)
@@ -201,7 +218,7 @@ export async function borrowerBook(req) {
 
 export async function borrowerLoans(req) {
   const { client } = await requireBorrower(req);
-  const account = accountFromLoans(await loansOf(client.id));
+  const account = await accountOf(client.id, await loansOf(client.id));
   return { loans: account.loans.map(publicLoan) };
 }
 
@@ -245,7 +262,7 @@ export async function createWithdrawal(req, body) {
     throw new HttpError(409, 'Add the account we pay into first', { code: 'no_account' });
   }
   const loans = await loansOf(client.id);
-  const account = accountFromLoans(loans);
+  const account = await accountOf(client.id, loans);
   if (amount > account.available + 0.001) throw new HttpError(400, 'That is more than the credit still available');
   // Requests still waiting on a staff decision hold their share of the credit,
   // so the same money cannot be asked for twice.
@@ -481,6 +498,61 @@ export async function staffWithdrawals() {
   };
 }
 
+const LIMIT_MAX = 1000000;
+
+// Every live client with their Quik1 credit: the limit an admin set (or null),
+// the earned limit, principal still out, and what they can draw now.
+export async function staffLimits() {
+  const [clients, loans, borrowers] = await Promise.all([
+    optionalRows('clients', { select: 'id,ref,name,quik1_limit,deleted_at', order: 'name.asc' })
+      .catch(() => optionalRows('clients', { select: 'id,ref,name,deleted_at', order: 'name.asc' })),
+    optionalRows('loans', { select: LOAN_COLS }),
+    optionalRows('q1_borrowers', { select: 'id,client_id' })
+  ]);
+  const byClient = {};
+  for (const l of loans || []) { if (l && l.client_id) (byClient[l.client_id] = byClient[l.client_id] || []).push(l); }
+  const onQuik1 = new Set((borrowers || []).map(b => b && b.client_id).filter(Boolean));
+  return {
+    clients: (clients || []).filter(c => c && !c.deleted_at).map(c => {
+      const set = c.quik1_limit != null && Number.isFinite(Number(c.quik1_limit)) ? Number(c.quik1_limit) : null;
+      const rows = byClient[c.id] || [];
+      const acct = accountFromLoans(rows, { limit: set });
+      return {
+        clientId: c.id,
+        ref: cleanText(c.ref, 40),
+        name: cleanText(c.name, 120) || 'Client',
+        quik1: onQuik1.has(c.id),
+        limitSet: set,
+        earned: earnedLimit(rows),
+        limit: acct.credit_limit,
+        outstanding: acct.outstanding_principal,
+        available: acct.available,
+        locked: acct.locked,
+        lockReason: acct.lock_reason
+      };
+    })
+  };
+}
+
+// Admin sets one client's Quik1 limit. null or '' clears it back to the earned limit.
+export async function setClientLimit(clientId, raw, by) {
+  if (!isSafeId(clientId)) throw new HttpError(400, 'bad id');
+  let limit = null;
+  if (raw !== null && raw !== undefined && String(raw).trim() !== '') {
+    limit = Number(String(raw).replace(/[\s,R]/g, ''));
+    if (!Number.isFinite(limit) || limit < 0 || limit > LIMIT_MAX) throw new HttpError(400, 'Enter a limit between R0 and R1,000,000, or leave it empty');
+    limit = Math.round(limit * 100) / 100;
+  }
+  const client = await selectOne('clients', { select: 'id,ref,name,deleted_at', id: eq(clientId) });
+  if (!client || client.deleted_at) throw new HttpError(404, 'Client not found');
+  await update('clients', { id: clientId }, { quik1_limit: limit });
+  await logClientEvent({
+    type: CLIENT_EVENT.limitSet, client, amount: limit || 0,
+    comment: (limit == null ? 'Quik1 limit back to earned' : 'Quik1 limit set to R' + limit) + (by ? ' by ' + cleanText(by, 120) : '')
+  });
+  return { clientId, limitSet: limit };
+}
+
 export async function staffFeed() {
   const [applications, messages, clients] = await Promise.all([
     listInboxApplications(),
@@ -586,7 +658,7 @@ export async function previewBook(clientId) {
     identified: true,
     preview: true,
     profile: publicProfile(client),
-    account: accountFromLoans(loans),
+    account: await accountOf(client.id, loans),
     statements: statementsFromLoans(loans),
     applications: [],
     messages: []
