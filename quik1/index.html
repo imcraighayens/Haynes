@@ -3621,7 +3621,7 @@ input,button,textarea{font-family:inherit}
           E('span',{key:'eyes',style:{display:'flex',alignItems:'center',gap:'5px',height:'7px'}},eye(-1),eye(1)),
           E('span',{key:'mouth',style:{display:'block',width:mouth.w+'px',height:mouth.h+'px',borderRadius:mouth.rad||'1px',background:'#FDD10D',opacity:.85,transform:'translateY('+mouth.y+'px) rotate('+mouth.r+'deg)',transition:T}})));
     }
-    componentWillUnmount(){ clearTimeout(this._botT); clearTimeout(this._bubT); if(this._unSu) this._unSu(); window.removeEventListener('resize',this._onResize); clearInterval(this._splash); clearInterval(this._menuIconT); clearInterval(this._hovT); clearTimeout(this._tipT); clearInterval(this._bookPoll); clearInterval(this._appPoll); if(this._unRep) this._unRep(); if(this._unlink) this._unlink(); if(this._vidWake){ document.removeEventListener('visibilitychange',this._vidWake); window.removeEventListener('pageshow',this._vidWake); window.removeEventListener('focus',this._vidWake); window.removeEventListener('touchstart',this._vidWake); window.removeEventListener('click',this._vidWake); } }
+    componentWillUnmount(){ clearTimeout(this._botT); clearTimeout(this._bubT); if(this._unSu) this._unSu(); window.removeEventListener('resize',this._onResize); clearInterval(this._splash); clearInterval(this._menuIconT); clearInterval(this._hovT); clearTimeout(this._tipT); clearInterval(this._bookPoll); clearInterval(this._appPoll); if(this._bookWake){ document.removeEventListener('visibilitychange',this._bookWake); window.removeEventListener('focus',this._bookWake); window.removeEventListener('online',this._bookWake); } if(this._unRep) this._unRep(); if(this._unlink) this._unlink(); if(this._vidWake){ document.removeEventListener('visibilitychange',this._vidWake); window.removeEventListener('pageshow',this._vidWake); window.removeEventListener('focus',this._vidWake); window.removeEventListener('touchstart',this._vidWake); window.removeEventListener('click',this._vidWake); } }
   
     _cards=React.createRef();
     _aiScroll=React.createRef();
@@ -4282,7 +4282,14 @@ input,button,textarea{font-family:inherit}
     }
     startBookPoll(){
       clearInterval(this._bookPoll);
-      this._bookPoll=setInterval(()=>{ if(this.state.bookMode) this.refreshBook(); },8000);
+      // Live book: every 5 seconds while open, and at once when the client comes back to the app.
+      this._bookPoll=setInterval(()=>{ if(this.state.bookMode&&!document.hidden) this.refreshBook(); },5000);
+      if(!this._bookWake){
+        this._bookWake=()=>{ if(!document.hidden&&this.state.bookMode&&!this.state.guest) this.refreshBook(); };
+        document.addEventListener('visibilitychange',this._bookWake);
+        window.addEventListener('focus',this._bookWake);
+        window.addEventListener('online',this._bookWake);
+      }
     }
     watchApplication(id){
       clearInterval(this._appPoll);
@@ -4317,6 +4324,7 @@ input,button,textarea{font-family:inherit}
       const seen=this.seenDecisions();
       const fresh=apps.find(a=>a&&(a.verdict==='approved'||a.verdict==='declined')&&a.id&&!seen.includes(a.id)
         &&(!a.decidedAt||Date.now()-new Date(a.decidedAt).getTime()<14*864e5));
+      if(fresh&&this._buzzed!==fresh.id){ this._buzzed=fresh.id; try{ if(navigator.vibrate) navigator.vibrate([60,40,60]); }catch(e){} }
       return fresh?{decisionPop:fresh}:{};
     }
     closeDecision(){

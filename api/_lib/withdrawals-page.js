@@ -32,6 +32,8 @@ h1{font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:-.02em;margin:0
 .meta{color:var(--muted);font-size:13px}
 .amt{font-weight:700;font-size:20px;text-align:right;white-space:nowrap}
 .chips{display:flex;gap:6px;flex-wrap:wrap;grid-column:1/-1}
+.sent{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;width:min(440px,calc(100% - 24px));display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-shadow:0 18px 44px rgba(0,0,0,.55);font-size:14px}
+.sent b{font-size:15px}.sent.ok b{color:var(--ok)}.sent.no b{color:var(--bad)}.sent span{color:var(--muted)}
 .ctext{white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,monospace;max-height:50vh;overflow:auto;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--panel2);border:1px solid var(--line)}
 .chip.ok{color:var(--ok);border-color:rgba(74,222,128,.35)}
@@ -94,6 +96,11 @@ button,input{font-family:inherit}
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function money(n){ var v = Number(n || 0); return 'R' + v.toLocaleString('en-ZA', {minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2}); }
   function day(iso){ var d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.toLocaleDateString('en-ZA', {day:'2-digit', month:'short', year:'numeric'}) : ''; }
+  // A clear "sent" banner that stays a few seconds longer than a toast.
+  function sent(m, ok){ var old = document.querySelector('.sent'); if (old) old.remove();
+    var t = document.createElement('div'); t.className = 'sent ' + (ok ? 'ok' : 'no'); t.setAttribute('role', 'status');
+    t.innerHTML = '<b>' + (ok ? 'Approval sent' : 'Decline sent') + '</b><span></span>'; t.querySelector('span').textContent = m;
+    document.body.append(t); setTimeout(function(){ t.remove(); }, 6000); }
   function toast(m){ var t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(function(){ t.remove(); }, 2600); }
 
   // The Ledger keeps its Supabase session in localStorage on this origin.
@@ -292,7 +299,9 @@ button,input{font-family:inherit}
       var b = $('#pgo'); b.disabled = true; b.textContent = approve ? 'Approving…' : 'Declining…';
       api('quik1-applications/' + encodeURIComponent(id), {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({status: verdict, note: note})})
         .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(j){ if (!res.ok) throw new Error(j.error || 'That did not work.'); return j; }); })
-        .then(function(j){ r.status = verdict; r.note = note; closePop(); render(); toast(approve ? 'Approved. Loan ' + ((j && j.loan && j.loan.ref) || '') + ' is waiting for the client to sign.' : 'Declined. The client has been told.'); load(); })
+        .then(function(j){ r.status = verdict; r.note = note; closePop(); render(); sent(approve
+          ? 'Approval sent to ' + r.name + '. Quik1 shows it now; loan ' + ((j && j.loan && j.loan.ref) || '') + ' waits for their signature.'
+          : 'Decline sent to ' + r.name + ' with your reason. Quik1 shows it now.', approve); load(); })
         .catch(function(e){ $('#perr').textContent = e.message || 'That did not work.'; b.disabled = false; b.textContent = approve ? 'Approve' : 'Decline'; });
     };
   }
@@ -338,7 +347,22 @@ button,input{font-family:inherit}
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closePop(); });
   load();
   if (filter === 'limits') { render(); loadLimits(); }
-  setInterval(function(){ if (!document.hidden && !$('#pop')) load(); }, 60000);
+  // Live list: every 5 seconds while the page is open, and at once on return. New requests announce themselves.
+  var seen = null;
+  var baseTitle = document.title;
+  function announce(){
+    var waiting = rows.filter(function(r){ return isWaiting(r.status); });
+    document.title = waiting.length ? '(' + waiting.length + ') ' + baseTitle : baseTitle;
+    var ids = rows.map(function(r){ return r.id; });
+    if (seen) {
+      var fresh = rows.filter(function(r){ return seen.indexOf(r.id) < 0 && isWaiting(r.status); });
+      fresh.forEach(function(r){ toast('New withdrawal: ' + r.name + ' \u00b7 ' + money(r.amount)); });
+    }
+    seen = ids;
+  }
+  var _render = render; render = function(){ _render(); if (filter !== 'limits') announce(); };
+  setInterval(function(){ if (!document.hidden && !$('#pop')) load(); }, 5000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && !$('#pop')) load(); });
 })();
 </script>
 </body>
