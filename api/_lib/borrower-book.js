@@ -156,8 +156,22 @@ export function publicApplication(row) {
     verdict,
     note: decision && decision.note ? cleanText(decision.note, 300) : '',
     payTo: decision && decision.payTo ? { bank: cleanText(decision.payTo.bank, 60), last4: last4(decision.payTo.last4) } : null,
-    decidedAt: decision && decision.at ? decision.at : null
+    decidedAt: decision && decision.at ? decision.at : null,
+    holdUntil: declineHoldUntil(row)
   };
+}
+
+export const DECLINE_HOLD_MS = 24 * 60 * 60 * 1000;
+
+// A declined withdrawal blocks new ones for 24 hours, unless an admin lifted it.
+// Returns the ISO time the block ends, or null when nothing is held.
+export function declineHoldUntil(row, now = Date.now()) {
+  const d = row && row.decision && typeof row.decision === 'object' ? row.decision : null;
+  if (!d || d.verdict !== 'declined' || d.holdLifted) return null;
+  if (!(row.meta && row.meta.kind === 'withdrawal')) return null;
+  const at = Date.parse(d.at || '');
+  if (!Number.isFinite(at) || now >= at + DECLINE_HOLD_MS) return null;
+  return new Date(at + DECLINE_HOLD_MS).toISOString();
 }
 
 export function publicMessage(row) {
@@ -263,17 +277,21 @@ export async function createWithdrawal(req, body) {
   if (!payout || (!payout.verified && !payout.pending)) {
     throw new HttpError(409, 'Add the account we pay into first', { code: 'no_account' });
   }
+  // One request at a time: a new one waits until Ecoloans has answered the last.
+  const pending = (await applicationsOf(client.id))
+    .find(row => isWithdrawal(row) && WAITING.has(String(row.status || 'new').toLowerCase()));
+  if (pending) {
+    throw new HttpError(409, `Request ${cleanText(pending.ref, 40)} is still waiting for Ecoloans. You can ask again once we respond.`, { code: 'pending', ref: cleanText(pending.ref, 40) });
+  }
+  const mine = await applicationsOf(client.id);
+  const held = mine.map(row => declineHoldUntil(row)).filter(Boolean).sort().pop();
+  if (held) {
+    const when = new Date(held).toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    throw new HttpError(409, `Your last request was declined. You can ask again after ${when}.`, { code: 'hold', until: held });
+  }
   const loans = await loansOf(client.id);
   const account = await accountOf(client.id, loans);
   if (amount > account.available + 0.001) throw new HttpError(400, 'That is more than the credit still available');
-  // Requests still waiting on a staff decision hold their share of the credit,
-  // so the same money cannot be asked for twice.
-  const waiting = (await applicationsOf(client.id))
-    .filter(row => WAITING.has(String(row.status || 'new').toLowerCase()))
-    .reduce((sum, row) => sum + num(row.amount), 0);
-  if (waiting > 0 && amount + waiting > account.available + 0.001) {
-    throw new HttpError(400, 'You already have a request waiting. Together they are more than the credit still available');
-  }
   const id = newId('ap');
   const seq = await count('applications', {});
   const row = {
@@ -392,7 +410,7 @@ export async function decideApplication(id, status, amount, note) {
     const ref = cleanText(rows[0].ref, 40);
     await staffNote(existing.client_id, next === 'approved'
       ? `Approved: ${amt} (${ref}). Open Quik1 and sign your loan contract ${captured.contractRef}. Once you sign, we pay into your ${payout.bank} account ending ${payout.last4}.`
-      : `Declined: ${amt} (${ref}). ${why} The credit it held is free again.`);
+      : `Declined: ${amt} (${ref}). ${why} You can send a new request after ${new Date(Date.now() + DECLINE_HOLD_MS).toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`);
   }
   const out = publicApplication(rows[0]);
   if (captured) out.loan = { ref: captured.loanRef, status: 'awaiting_payout', contractRef: captured.contractRef };
@@ -512,6 +530,8 @@ export async function staffWithdrawals() {
         ? { bank: cleanText(r.decision.payTo.bank, 60), last4: last4(r.decision.payTo.last4), verified: true, pending: null, recorded: true }
         : (payouts[r.client_id] || null),
       note: r.decision && r.decision.note ? cleanText(r.decision.note, 300) : '',
+      holdUntil: declineHoldUntil(r),
+      holdLifted: !!(r.decision && r.decision.holdLifted),
       loan: loanByApp[r.id] ? {
         id: loanByApp[r.id].id,
         ref: cleanText(loanByApp[r.id].ref, 40),
@@ -877,4 +897,19 @@ export async function staffContractLink(loanId) {
   if (!c) throw new HttpError(404, 'No contract for this loan');
   if (c.signed_path) return { ref: c.ref, signed: true, url: await signLedgerDoc(c.signed_path, 120) };
   return { ref: c.ref, signed: false, body: String(c.body || '') };
+}
+
+
+// Admin lifts the 24-hour hold a decline put on new withdrawals.
+export async function liftDeclineHold(id, by, now = new Date()) {
+  if (!isSafeId(id)) throw new HttpError(400, 'bad id');
+  const row = await selectOne('applications', { select: 'id,ref,client_id,source,status,decision,meta', id: eq(id), source: eq('quik1') });
+  if (!row || !isWithdrawal(row)) throw new HttpError(404, 'Withdrawal not found');
+  if (!declineHoldUntil(row, now.getTime())) throw new HttpError(409, 'There is no hold to lift on ' + cleanText(row.ref, 40));
+  const decision = { ...row.decision, holdLifted: { by: cleanText(by, 120) || 'admin', at: now.toISOString() } };
+  await update('applications', { id: row.id, source: 'quik1' }, { decision });
+  const client = await selectOne('clients', { select: 'id,ref,name', id: eq(row.client_id) });
+  await logClientEvent({ type: CLIENT_EVENT.holdLifted, client, amount: 0, ref: row.ref, comment: 'Decline hold lifted' + (by ? ' by ' + cleanText(by, 120) : '') });
+  await staffNote(row.client_id, `You can send a new withdrawal request now. (${cleanText(row.ref, 40)})`);
+  return { id: row.id, holdUntil: null };
 }

@@ -15,7 +15,8 @@ export const CLIENT_EVENT = {
   limitSet: 'QUIK1 LIMIT SET',
   loanCaptured: 'QUIK1 LOAN CAPTURED',
   contractSigned: 'QUIK1 CONTRACT SIGNED',
-  paidOut: 'QUIK1 PAID OUT'
+  paidOut: 'QUIK1 PAID OUT',
+  holdLifted: 'QUIK1 HOLD LIFTED'
 };
 
 // Wrong PIN tries in a row before staff are told.

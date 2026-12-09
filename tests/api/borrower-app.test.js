@@ -195,8 +195,12 @@ describe('borrower book', { concurrency: false }, () => {
       method: 'POST', path: ['withdrawals'], headers: { cookie: cookieA },
       body: { amount: available, purpose: PURPOSE }
     });
-    assert.equal(twice.statusCode, 400);
-    assert.match(twice.json().error, /request waiting/);
+    // One request at a time: nothing new until Ecoloans answers the waiting one.
+    assert.equal(twice.statusCode, 409);
+    assert.equal(twice.json().code, 'pending');
+    assert.match(twice.json().error, /still waiting for Ecoloans/);
+    const small = await call(quik1, { method: 'POST', path: ['withdrawals'], headers: { cookie: cookieA }, body: { amount: 100, purpose: PURPOSE } });
+    assert.equal(small.statusCode, 409);
     assert.equal(fake.db.applications.filter(a => a.client_id === CLIENT_A && a.source === 'quik1').length, 1);
 
     const anonFeed = await call(ledger, { method: 'GET', path: ['quik1-feed'] });
@@ -311,6 +315,27 @@ describe('borrower book', { concurrency: false }, () => {
     const link = await call(ledger, { method: 'GET', path: ['quik1-loans', loan.id, 'contract'], headers: { authorization: 'Bearer ' + STAFF } });
     assert.equal(link.statusCode, 200);
     assert.equal(link.json().signed, true);
+  });
+
+  test('a decline holds new requests for 24 hours until an admin lifts it', async () => {
+    const cookieA = await signIn(CLIENT_A, PIN_A);
+    const sent = await call(quik1, { method: 'POST', path: ['withdrawals'], headers: { cookie: cookieA }, body: { amount: 100, purpose: PURPOSE } });
+    assert.equal(sent.statusCode, 201);
+    const no = await call(ledger, { method: 'POST', path: ['quik1-applications', sent.json().id], headers: { authorization: 'Bearer ' + STAFF }, body: { status: 'declined', note: 'Over limit.' } });
+    assert.equal(no.statusCode, 200);
+    const msg = fake.db.q1_messages.filter(m => m.client_id === CLIENT_A && m.author === 'staff').pop();
+    assert.match(msg.body, /You can send a new request after/);
+    const blocked = await call(quik1, { method: 'POST', path: ['withdrawals'], headers: { cookie: cookieA }, body: { amount: 100, purpose: PURPOSE } });
+    assert.equal(blocked.statusCode, 409);
+    assert.equal(blocked.json().code, 'hold');
+    const apps = await call(quik1, { method: 'GET', path: ['applications'], headers: { cookie: cookieA } });
+    assert.ok(apps.json().applications.find(a => a.id === sent.json().id).holdUntil);
+    const list = await call(ledger, { method: 'GET', path: ['quik1-withdrawals'], headers: { authorization: 'Bearer ' + STAFF } });
+    assert.ok(list.json().withdrawals.find(w => w.id === sent.json().id).holdUntil);
+    const lifted = await call(ledger, { method: 'POST', path: ['quik1-applications', sent.json().id, 'lift-hold'], headers: { authorization: 'Bearer ' + STAFF } });
+    assert.equal(lifted.statusCode, 200);
+    const again = await call(quik1, { method: 'POST', path: ['withdrawals'], headers: { cookie: cookieA }, body: { amount: 100, purpose: PURPOSE } });
+    assert.equal(again.statusCode, 201);
   });
 
   test('a support message reaches Ledger and the reply comes back only to that client', async () => {

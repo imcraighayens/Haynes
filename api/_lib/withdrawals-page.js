@@ -90,11 +90,13 @@ button,input{font-family:inherit}
 <script>
 (function(){
   var rows = [], filter = 'waiting', sb = null, limits = [], canEdit = false, limitsLoaded = false;
+  var canLift = false;
   if (location.hash === '#limits') filter = 'limits';
   if (location.hash === '#approved') filter = 'approved';
   var $ = function(s){ return document.querySelector(s); };
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function money(n){ var v = Number(n || 0); return 'R' + v.toLocaleString('en-ZA', {minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2}); }
+  function when(iso){ var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('en-ZA', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}); }
   function day(iso){ var d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.toLocaleDateString('en-ZA', {day:'2-digit', month:'short', year:'numeric'}) : ''; }
   // A clear "sent" banner that stays a few seconds longer than a toast.
   function sent(m, ok){ var old = document.querySelector('.sent'); if (old) old.remove();
@@ -206,7 +208,8 @@ button,input{font-family:inherit}
         : p.pending ? '<span class="chip warn">New account to check: ' + esc(p.pending.bank) + ' ···· ' + esc(p.pending.last4) + '</span>'
         : p.verified ? '<span class="chip ok">' + (p.recorded ? 'Paid to ' : 'Pays to ') + esc(p.bank) + ' ···· ' + esc(p.last4) + '</span>'
         : '<span class="chip bad">No payout account</span>';
-      var st = '<span class="chip st-' + esc(r.status) + '">' + esc(isWaiting(r.status) ? 'Waiting' : r.status.charAt(0).toUpperCase() + r.status.slice(1)) + '</span>';
+      var hold = r.holdUntil ? '<span class="chip bad">On hold until ' + esc(when(r.holdUntil)) + '</span>' : r.holdLifted ? '<span class="chip">Hold lifted</span>' : '';
+      var st = hold + '<span class="chip st-' + esc(r.status) + '">' + esc(isWaiting(r.status) ? 'Waiting' : r.status.charAt(0).toUpperCase() + r.status.slice(1)) + '</span>';
       var why = !m ? 'Load a NuPay mandate for this client before approving.'
         : p && p.pending ? 'The client changed their payout account. Check it before approving.'
         : !payReady ? 'The client has not added the account we pay into.' : '';
@@ -215,7 +218,8 @@ button,input{font-family:inherit}
           + (p && p.pending ? '<button class="btn" data-chk="' + esc(p.pending.id) + '" data-name="' + esc(r.name) + '">Check new account</button>' : '') + '</div>'
           + (why ? '<p class="why">' + esc(why) + '</p>' : '')
         : r.loan ? loanActs(r)
-        : (r.note ? '<p class="meta" style="grid-column:1/-1;margin:0">Reason: ' + esc(r.note) + '</p>' : '');
+        : (r.note ? '<p class="meta" style="grid-column:1/-1;margin:0">Reason: ' + esc(r.note) + '</p>' : '')
+          + (r.holdUntil ? '<div class="acts">' + (canLift ? '<button class="btn" data-lift="' + esc(r.id) + '">Lift 24h hold</button>' : '') + '</div><p class="why">No new requests from this client until ' + esc(when(r.holdUntil)) + (canLift ? '. Lift the hold to allow one now.' : '. A Ledger admin can lift it.') + '</p>' : '');
       var lc = !r.loan ? '' : '<span class="chip">From Quik1 · ' + esc(r.loan.ref) + '</span>'
         + (r.loan.status === 'awaiting_payout' ? '<span class="chip warn">Awaiting payout</span>' : r.loan.status === 'issued' ? '<span class="chip ok">Paid out</span>' : '<span class="chip">' + esc(r.loan.status) + '</span>')
         + (r.contract ? (r.contract.signed ? '<span class="chip ok">Contract ' + esc(r.contract.ref) + ' signed ' + esc(day(r.contract.signedAt)) + '</span>' : '<span class="chip warn">Contract ' + esc(r.contract.ref) + ' not signed yet</span>') : '');
@@ -251,6 +255,14 @@ button,input{font-family:inherit}
         .catch(function(e){ $('#perr').textContent = e.message || 'That did not work.'; b.disabled = false; b.textContent = 'Mark paid out'; });
     };
   }
+  function liftHold(id, btn){
+    var r = rows.find(function(x){ return x.id === id; }); if (!r) return;
+    btn.disabled = true; btn.textContent = 'Lifting…';
+    api('quik1-applications/' + encodeURIComponent(id) + '/lift-hold', {method:'POST'})
+      .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(j){ if (!res.ok) throw new Error(j.error || 'That did not work.'); return j; }); })
+      .then(function(){ toast('Hold lifted. ' + r.name + ' can send a new request now.'); load(); })
+      .catch(function(e){ toast(e.message || 'That did not work.'); btn.disabled = false; btn.textContent = 'Lift 24h hold'; });
+  }
   function viewContract(loanId){
     api('quik1-loans/' + encodeURIComponent(loanId) + '/contract')
       .then(function(res){ return res.json().then(function(j){ if (!res.ok) throw new Error(j.error || 'load'); return j; }); })
@@ -269,7 +281,7 @@ button,input{font-family:inherit}
     api('quik1-withdrawals').then(function(r){
       if (!r.ok) throw new Error('load');
       return r.json();
-    }).then(function(j){ rows = (j && j.withdrawals) || []; render(); })
+    }).then(function(j){ rows = (j && j.withdrawals) || []; canLift = !!(j && j.canLift); render(); })
       .catch(function(e){
         $('#list').innerHTML = e && e.signin
           ? '<div class="msg">Sign in to the Ledger first. <a href="/">Open the Ledger</a></div>'
@@ -339,6 +351,7 @@ button,input{font-family:inherit}
     var ck = e.target.closest('[data-chk]'); if (ck) { check(ck.dataset.chk, ck.dataset.name); return; }
     var t = e.target.closest('[data-f]'); if (t) { filter = t.dataset.f; render(); if (filter === 'limits' && !limitsLoaded) loadLimits(); return; }
     var lim = e.target.closest('[data-lim]'); if (lim) { editLimit(lim.dataset.lim); return; }
+    var lf = e.target.closest('[data-lift]'); if (lf && !lf.disabled) { liftHold(lf.dataset.lift, lf); return; }
     var pd = e.target.closest('[data-paid]'); if (pd && !pd.disabled) { paidOut(pd.dataset.paid); return; }
     var ct = e.target.closest('[data-ct]'); if (ct) { viewContract(ct.dataset.ct); return; }
     var ok = e.target.closest('[data-ok]'); if (ok && !ok.disabled) { ask(ok.dataset.ok, 'approved'); return; }

@@ -4399,6 +4399,19 @@ input,button,textarea{font-family:inherit}
       };
     }
     payoutMissing(){ const p=this.state.payout; return !!p&&!p.verified&&!p.pending; }
+    // A withdrawal still waiting for Ecoloans. Only one may be open at a time.
+    pendingRequest(st){ st=st||this.state; if(!st.bookMode) return null;
+      const w=(st.bookApplications||[]).find(a=>a&&(a.status==='new'||a.status==='reviewing'));
+      if(w) return w;
+      const h=this.declineHold(st); return h?{hold:h}:null; }
+    pendingNote(p){
+      if(p&&p.hold) return 'Your last request was declined. You can ask again after '+this.holdLabel(p.hold)+'.';
+      return 'Request '+(p.ref||'')+' for '+this.money(p.amount)+' is waiting for Ecoloans. You can ask again once we respond.'; }
+    holdLabel(iso){ const d=new Date(iso); return isNaN(d)?'24 hours':d.toLocaleString('en-ZA',{weekday:'short',hour:'2-digit',minute:'2-digit'}); }
+    // A decline blocks new requests for 24 hours unless Ecoloans lifts it.
+    declineHold(st){ st=st||this.state; if(!st.bookMode) return null;
+      const t=(st.bookApplications||[]).map(a=>a&&a.holdUntil).filter(h=>h&&Date.parse(h)>Date.now()).sort().pop();
+      return t||null; }
     openPayout(after){
       this.wdAfterPayout=after||null;
       const name=(this.state.profile&&this.state.profile.name)||'';
@@ -4443,6 +4456,8 @@ input,button,textarea{font-family:inherit}
       const purpose=st.purpose==='Other'?(st.purposeOther||'').trim():(st.purpose||'');
       const amount=st.amount;
       if(!purpose){ this.setState({purposeError:'Say what the money is for.',screen:'purpose'}); return; }
+      const wait=this.pendingRequest();
+      if(wait){ this.setState({sentNote:this.pendingNote(wait), screen:'home'}); return; }
       if(this.payoutMissing()){ this.openPayout({amount,purpose}); return; }
       this.sendWithdrawal(amount,purpose);
     }
@@ -4461,6 +4476,8 @@ input,button,textarea{font-family:inherit}
           }
           this.wdConfirmTried=false;
           if(r.status===409&&j&&j.code==='no_account'){ this.openPayout({amount,purpose}); return; }
+          if(r.status===409&&j&&j.code==='hold'){ this.setState({sentNote:String(j.error||'Your last request was declined. Try again tomorrow.').slice(0,160), screen:'home'}); this.refreshBook(); return; }
+          if(r.status===409&&j&&j.code==='pending'){ this.setState({sentNote:String(j.error||'A request is still waiting for Ecoloans.').slice(0,160), screen:'home'}); this.refreshBook(); return; }
           if(!r.ok){ this.setState({sentNote:String((j&&j.error)||'Could not send that request.').slice(0,160), screen:'amount'}); return; }
           this.setState({sentNote:'Request '+((j&&j.ref)||'')+' is in the Ledger inbox. No money has moved.', trackRef:j&&j.ref});
           this.refreshBook();
@@ -4813,7 +4830,7 @@ input,button,textarea{font-family:inherit}
         onCloseDecision:()=>this.closeDecision(),
         decisionRef:d?('Withdrawal '+(d.ref||'')):'',
         decisionHead:ok?'Approved':'Declined',
-        decisionBody:!d?'':ok?('Sign your loan contract next. Once you sign, '+amt+' is paid into '+pay+'.'):('Your request for '+amt+' was declined. The credit it held is free again.'),
+        decisionBody:!d?'':ok?('Sign your loan contract next. Once you sign, '+amt+' is paid into '+pay+'.'):('Your request for '+amt+' was declined. You can send a new request after '+this.holdLabel(d.holdUntil||new Date(Date.now()+864e5).toISOString())+'.'),
         decisionNoteOn:!!(d&&!ok&&d.note), decisionNote:d&&d.note?d.note:'',
         decisionCta:ok?'Sign the contract':'OK',
         decisionTint:ok?'rgba(74,222,128,.16)':'rgba(255,107,94,.14)', decisionInk:ok?'#4ADE80':'#FF6B5E',
@@ -5030,6 +5047,15 @@ input,button,textarea{font-family:inherit}
     }
     pushes(s){
       const out=[];
+      if(s.bookMode){
+        const seen=this.seenDecisions(), fresh=a=>!a.decidedAt||Date.now()-new Date(a.decidedAt).getTime()<14*864e5;
+        (this.contractsOpen||[]).forEach(c=>out.push({title:'Sign your contract '+(c.ref||''),body:'Sign with your PIN to get '+this.money(c.amount)+' paid out.',go:'home',contract:c}));
+        (s.bookApplications||[]).forEach(a=>{ if(!a) return;
+          if(a.verdict==='declined'&&fresh(a)) out.push({title:'Declined: '+this.money(a.amount),body:(a.note?a.note+' ':'')+'Request '+(a.ref||'')+'.'+(a.holdUntil&&Date.parse(a.holdUntil)>Date.now()?' You can ask again after '+this.holdLabel(a.holdUntil)+'.':' You can ask again now.'),go:'home',unseen:!seen.includes(a.id)});
+          else if(a.verdict==='approved'&&fresh(a)) out.push({title:'Approved: '+this.money(a.amount),body:'Request '+(a.ref||'')+'. Sign the contract, then we pay out.',go:'home',unseen:!seen.includes(a.id)});
+          else if(a.status==='new'||a.status==='reviewing') out.push({title:'Request '+(a.ref||'')+' waiting',body:this.money(a.amount)+' is with Ecoloans. We let you know here as soon as we respond.',go:'home'});
+        });
+      }
       if(s.activeLoan&&!s.mandateSigned)
         out.push({title:'Waiting for your bank OK',body:'Open your banking app and approve the Quik1 debit order so we can collect on '+DUE+'.',go:'schedule'});
       const missing=(s.docChecks||[]).filter(d=>d.state!=='ok').length+(s.proof?0:1);
@@ -5247,6 +5273,8 @@ input,button,textarea{font-family:inherit}
           return {screen:'login',loginMode:'pin',otpMode:true,otp:'',loginIntro:false,pinPhase:this.pinStart(st),pinNote:''};
         }),
         amount:()=>this.setState(st=>{
+          const wait=this.pendingRequest(st);
+          if(wait) return {sentNote:this.pendingNote(wait), screen:st.screen==='amount'||st.screen==='purpose'?'home':st.screen};
           const cap=Math.max(500,this.headroom(st));
           const n=Math.min(st.amount,cap);
           return {screen:'amount',amount:n,amountInput:String(n),amountError:''};
@@ -6333,7 +6361,7 @@ input,button,textarea{font-family:inherit}
         themeIcon:lightHome?'M20 14.2A8 8 0 0 1 9.8 4a8 8 0 1 0 10.2 10.2Z':'M12 16.2a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4ZM12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4',
         onToggleTheme:()=>this.setState(st=>({homeLight:!(st.homeLight ?? (this.props.whiteBackground ?? false))})),
         homeActions:[
-          {label:wLocked?'Withdraw locked':'Withdraw',locked:wLocked,path:wLocked?'M7 10.6V8a5 5 0 0 1 10 0v2.6M5.6 10.6h12.8v9H5.6z':['M12 19V5M6.6 10.4 12 5l5.4 5.4','M4 7.4h13a1.4 1.4 0 0 1 1.4 1.4v5.4a1.4 1.4 0 0 1-1.4 1.4H4a1.4 1.4 0 0 1-1.4-1.4V8.8A1.4 1.4 0 0 1 4 7.4ZM10.5 13.4a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8ZM6 18.2h13.2a1.4 1.4 0 0 0 1.4-1.4v-5.6','M12 9.4c3.4 0 6.2-1.1 6.2-2.5S15.4 4.4 12 4.4 5.8 5.5 5.8 6.9 8.6 9.4 12 9.4ZM5.8 6.9v4.6c0 1.4 2.8 2.5 6.2 2.5s6.2-1.1 6.2-2.5V6.9M5.8 11.5v4.6c0 1.4 2.8 2.5 6.2 2.5s6.2-1.1 6.2-2.5v-4.6','M4.6 7.4h12.8a2 2 0 0 1 2 2v6.4a2 2 0 0 1-2 2H4.6a1.4 1.4 0 0 1-1.4-1.4V8.8a1.4 1.4 0 0 1 1.4-1.4ZM3.6 8.2 15 5.2l.9 2.2M15.4 12.6h1.8','M4.2 16.6 9 11.4l3.4 2.8 6.4-6.6M14.6 7.6h4.4v4.2','M12 20.4a8.4 8.4 0 1 0 0-16.8 8.4 8.4 0 0 0 0 16.8ZM9 16V8.4h2.6a2.4 2.4 0 0 1 0 4.8H9M11.6 13.2 14.8 16'][(s.menuIcon||0)%6],sub:'',go:()=>{ if(wLocked) return this.setState({sentNote:'Withdraw unlocks once we confirm your repayment.'}); this.setState({topUpMode:hasLoan,withdrawMode:true}); nav.amount(); },on:!wLocked,wide:true},
+          {label:wLocked?'Withdraw locked':this.pendingRequest(s)?(this.pendingRequest(s).hold?'Withdraw on hold':'Request waiting'):'Withdraw',locked:wLocked,path:wLocked?'M7 10.6V8a5 5 0 0 1 10 0v2.6M5.6 10.6h12.8v9H5.6z':['M12 19V5M6.6 10.4 12 5l5.4 5.4','M4 7.4h13a1.4 1.4 0 0 1 1.4 1.4v5.4a1.4 1.4 0 0 1-1.4 1.4H4a1.4 1.4 0 0 1-1.4-1.4V8.8A1.4 1.4 0 0 1 4 7.4ZM10.5 13.4a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8ZM6 18.2h13.2a1.4 1.4 0 0 0 1.4-1.4v-5.6','M12 9.4c3.4 0 6.2-1.1 6.2-2.5S15.4 4.4 12 4.4 5.8 5.5 5.8 6.9 8.6 9.4 12 9.4ZM5.8 6.9v4.6c0 1.4 2.8 2.5 6.2 2.5s6.2-1.1 6.2-2.5V6.9M5.8 11.5v4.6c0 1.4 2.8 2.5 6.2 2.5s6.2-1.1 6.2-2.5v-4.6','M4.6 7.4h12.8a2 2 0 0 1 2 2v6.4a2 2 0 0 1-2 2H4.6a1.4 1.4 0 0 1-1.4-1.4V8.8a1.4 1.4 0 0 1 1.4-1.4ZM3.6 8.2 15 5.2l.9 2.2M15.4 12.6h1.8','M4.2 16.6 9 11.4l3.4 2.8 6.4-6.6M14.6 7.6h4.4v4.2','M12 20.4a8.4 8.4 0 1 0 0-16.8 8.4 8.4 0 0 0 0 16.8ZM9 16V8.4h2.6a2.4 2.4 0 0 1 0 4.8H9M11.6 13.2 14.8 16'][(s.menuIcon||0)%6],sub:'',go:()=>{ if(wLocked) return this.setState({sentNote:'Withdraw unlocks once we confirm your repayment.'}); this.setState({topUpMode:hasLoan,withdrawMode:true}); nav.amount(); },on:!wLocked,wide:true},
           {label:'Top up',path:'M12 5v14M5 12h14',go:()=>{ if(wLocked) return this.setState({sentNote:'Top up unlocks once we confirm your repayment.'}); this.setState({topUpMode:true,withdrawMode:true}); nav.amount(); }}
         ].map(a=>({...a,justify:a.wide?'flex-start':'center',padX:a.wide?'12px':'0',iconAnim:(a.wide&&!a.locked)?'q-rise 1.8s cubic-bezier(.4,0,.2,1) infinite':'none',span:a.wide?'span 3':'auto',wideOn:!!a.wide,sub:a.sub||'',enter:()=>{},leave:()=>{},bg:a.on?'linear-gradient(180deg,#FFE04A 0%,#FDD10D 100%)':(lightPal?'linear-gradient(180deg,#2E333D 0%,#1C2029 100%)':'linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.035) 100%)'),border:a.on?'#FDD10D':(lightPal?'#1C2029':'rgba(255,255,255,.08)'),shadow:a.on?'0 12px 28px rgba(253,209,13,.22),inset 0 1px 0 rgba(255,255,255,.5)':'inset 0 1px 0 rgba(255,255,255,.08)',chip:a.on?'#0B0620':'rgba(255,255,255,.08)',icon:a.on?'#FDD10D':'#FFFFFF',ink:a.on?'#0B0620':'rgba(255,255,255,.9)'})),
         homeActions2:[
@@ -6481,7 +6509,7 @@ input,button,textarea{font-family:inherit}
           const list=this.pushes(s);
           return {
             alertList:list.map(a=>({title:a.title,body:a.body,
-              onClick:()=>{ this.setState({alertsOpen:false}); this.switchPanel(a.go,false); }})),
+              onClick:()=>{ this.setState({alertsOpen:false}); if(a.contract){ this.setState({contractPop:a.contract,contractErr:'',contractBusy:false,contractFull:false}); return; } this.switchPanel(a.go,false); }})),
             hasAlerts:list.length>0, alertCount:String(list.length), noAlerts:list.length===0,
             alertsOpen:!!s.alertsOpen,
             onOpenAlerts:()=>this.setState({alertsOpen:true}),
