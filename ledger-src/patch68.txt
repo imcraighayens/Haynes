@@ -1,0 +1,41 @@
+@@FIND
+document.addEventListener('keydown',(e)=>{if(e.key==='Escape') closeBell();});
+@@REPLACE
+document.addEventListener('keydown',(e)=>{if(e.key==='Escape') closeBell();});
+// patch68: every change or save ends with a confirmation pop-up.
+(function(){
+  const css=document.createElement('style');
+  css.textContent='.svpop{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,12px);opacity:0;z-index:90;width:min(420px,calc(100% - 24px));display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-shadow:0 18px 44px rgba(0,0,0,.55);transition:opacity .2s,transform .2s;pointer-events:none}'
+    +'.svpop.on{opacity:1;transform:translate(-50%,0)}.svpop i{flex:none;width:30px;height:30px;border-radius:999px;display:grid;place-items:center;background:rgba(74,222,128,.15);color:var(--ok);font-style:normal;font-weight:800}'
+    +'.svpop b{display:block;font-size:15px}.svpop span{display:block;font-size:13px;color:var(--muted)}';
+  document.head.append(css);
+  let lastPop=0, hideT=null;
+  function pop(msg,title){ lastPop=Date.now();
+    let el=document.querySelector('.svpop'); if(!el){ el=document.createElement('div'); el.className='svpop'; el.setAttribute('role','status'); el.setAttribute('aria-live','polite'); el.innerHTML='<i>✓</i><div><b></b><span></span></div>'; document.body.append(el); }
+    const text=String(msg||'').trim();
+    el.querySelector('b').textContent=title||'Saved';
+    el.querySelector('span').textContent=text&&!/^saved\.?$/i.test(text)?text:'Your change is saved.';
+    requestAnimationFrame(()=>el.classList.add('on'));
+    clearTimeout(hideT); hideT=setTimeout(()=>el.classList.remove('on'),2800); }
+  // The Ledger's own notices become the confirmation pop-up.
+  // Warnings (a failed load, a row cap) keep the Ledger's own notice; confirmations use the pop-up.
+  const WARN=/fail|did not|could not|not load|couldn|error|cap\b|1,000|1000|retry|try again|check your/i;
+  try{ if(typeof toast==='function'&&!toast.__sv){ const base=toast;
+    toast=function(m){ const t=String(m||'');
+      if(WARN.test(t)) return base.apply(this,arguments);
+      pop(t,/nothing new|no changes/i.test(t)?'No changes':'Done'); };
+    toast.__sv=1; } }catch(e){}
+  // Saves that have no notice of their own still get one. Background writes stay quiet.
+  const QUIET=/\/rest\/v1\/(audit_log|activity|.*_seen)|\/rest\/v1\/rpc\//i;
+  const nf=window.fetch.bind(window);
+  window.fetch=function(input,init){
+    const url=typeof input==='string'?input:(input&&input.url)||'';
+    const method=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase();
+    const p=nf(input,init);
+    if(method!=='GET'&&method!=='HEAD'&&(/\/rest\/v1\//.test(url)||/\/api\/ledger\//.test(url))&&!QUIET.test(url)){
+      const t0=Date.now();
+      p.then((res)=>{ if(res&&res.ok) setTimeout(()=>{ if(lastPop<t0) pop(); },700); }).catch(()=>{});
+    }
+    return p; };
+})();
+@@END

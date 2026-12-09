@@ -25,6 +25,7 @@ Ledger source is moved in. Every change is also written up in
   (Approve a Quik1 withdrawal there; Decline opens Withdrawals for the reason).
 - `patch67.txt`: Quik1 opens inline in the sidebar like Reports (Withdrawals, To pay out, Client limits, Access);
   loans awaiting payout are a known status and count as nothing out with clients.
+- `patch68.txt`: every change or save ends with a confirmation pop-up (warnings keep their own notice).
 - `brand.mjs`: runs after the build (see `vercel.json`). Builds the app icons and
   favicon from `img/logo-word.png`, puts the logo on the Quik1 access and Assess
   pages, adds the Activity card (`q1log.js`) to the Quik1 access page, and bumps
