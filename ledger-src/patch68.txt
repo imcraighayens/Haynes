@@ -27,12 +27,14 @@ document.addEventListener('keydown',(e)=>{if(e.key==='Escape') closeBell();});
     toast.__sv=1; } }catch(e){}
   // Saves that have no notice of their own still get one. Background writes stay quiet.
   const QUIET=/\/rest\/v1\/(audit_log|activity|.*_seen)|\/rest\/v1\/rpc\//i;
+  // Only right after the user acts: a background write never shows "Saved".
+  let lastAct=0; ['click','keydown','submit','change'].forEach((ev)=>document.addEventListener(ev,()=>{ lastAct=Date.now(); },true));
   const nf=window.fetch.bind(window);
   window.fetch=function(input,init){
     const url=typeof input==='string'?input:(input&&input.url)||'';
     const method=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase();
     const p=nf(input,init);
-    if(method!=='GET'&&method!=='HEAD'&&(/\/rest\/v1\//.test(url)||/\/api\/ledger\//.test(url))&&!QUIET.test(url)){
+    if(method!=='GET'&&method!=='HEAD'&&(/\/rest\/v1\//.test(url)||/\/api\/ledger\//.test(url))&&!QUIET.test(url)&&Date.now()-lastAct<8000){
       const t0=Date.now();
       p.then((res)=>{ if(res&&res.ok) setTimeout(()=>{ if(lastPop<t0) pop(); },700); }).catch(()=>{});
     }
