@@ -1,4 +1,6 @@
-// Ledger "Withdrawals" screen: Quik1 withdrawal requests with Approve / Decline.
+// Ledger Quik1 hub: one page for everything Quik1, behind a floating menu.
+// Overview · Access · Withdrawals · To pay out · Limits & rules · Activity.
+// Served at /api/ledger/quik1 (and still at /api/ledger/withdrawals).
 // Served at /api/ledger/withdrawals so it opens on quik1ledger.com (whose /api/* is
 // rewritten here) and shares the Ledger's Supabase sign-in from localStorage.
 // The page holds no data: every row comes from GET /api/ledger/quik1-withdrawals
@@ -9,11 +11,12 @@ export const WITHDRAWALS_PAGE = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Withdrawals · The Ledger</title>
+<title>Quik1 · The Ledger</title>
 <link rel="icon" href="/favicon-32.png">
 <style>
 :root{--bg:#0d0e10;--panel:#16171a;--panel2:#1d1f23;--line:#282a2f;--fg:#f3f4f1;--muted:#8b8f97;--ok:#4ade80;--bad:#ff6b5e;--warn:#f5c451;--accent:#d4f03c;--on:#10110c;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;min-height:100%}
 body{font-family:var(--sans);font-size:15px;line-height:1.45;color:var(--fg);background-color:var(--bg);background-image:radial-gradient(125% 105% at 100% 100%,rgba(0,0,254,.4) 0%,rgba(30,70,255,.26) 18%,rgba(20,50,230,.15) 34%,rgba(10,30,180,.07) 50%,rgba(13,14,16,.02) 66%,rgba(13,14,16,0) 80%);background-attachment:fixed;-webkit-font-smoothing:antialiased}
 .wrap{max-width:980px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) clamp(16px,4vw,28px) 48px}
@@ -70,29 +73,66 @@ h1{font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:-.02em;margin:0
 .note{color:var(--warn);font-size:12px;margin:0}
 button,input{font-family:inherit}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-weight:600;z-index:70}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px;align-items:start}
+.row{height:100%;align-content:start}
+.menu{position:sticky;top:10px;z-index:40;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:5px;margin:0 0 18px;border-radius:999px;background:rgba(22,23,26,.82);border:1px solid var(--line);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);box-shadow:0 14px 36px rgba(0,0,0,.45)}
+.menu::-webkit-scrollbar{display:none}
+.menu button{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 15px;border-radius:999px;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.menu button:hover{color:var(--fg)}
+.menu button[aria-current="page"]{background:var(--accent);color:var(--on)}
+.menu .n{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center}
+.menu button[aria-current="page"] .n{background:var(--on);color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:12px;margin-bottom:22px}
+.stat{text-align:left;display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;cursor:pointer;min-height:96px}
+.stat:hover{border-color:#3a3d44}
+.stat b{font-size:30px;line-height:1;letter-spacing:-.02em}
+.stat span{color:var(--muted);font-size:13px}
+.stat.hot b{color:var(--accent)}.stat.warn b{color:var(--warn)}.stat.bad b{color:var(--bad)}
+h3.sec{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:22px 0 10px;font-weight:700}
+.search{width:100%;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;margin-bottom:14px}
+.search:focus{outline:2px solid var(--accent);outline-offset:1px}
+.ev{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.ev .t{font-weight:600;font-size:14px}.ev .w{color:var(--muted);font-size:12px;text-align:right;white-space:nowrap}.ev .c{grid-column:1/-1;color:var(--muted);font-size:13px}
+.evs{display:flex;flex-direction:column;gap:8px}
+.def{border-color:rgba(212,240,60,.35);grid-column:1/-1;height:auto}
+.rules{display:flex;gap:6px;flex-wrap:wrap;grid-column:1/-1}
+.linkbox{display:flex;gap:8px}.linkbox input{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:12px ui-monospace,Menlo,monospace}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.field input{width:100%;min-width:0}.box{min-width:0}.pop>.box{overflow-y:auto;max-height:calc(100dvh - 24px)}
+@media (max-width:560px){.menu{position:fixed;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));left:10px;right:10px;margin:0}.wrap{padding-bottom:110px}.toast,.sent{bottom:calc(84px + env(safe-area-inset-bottom))}}
 @media (max-width:560px){.pop{place-items:end center;padding:0 10px calc(10px + env(safe-area-inset-bottom))}.amt{font-size:18px}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a class="back" href="/quik1.html">&larr; Quik1</a><img class="logo" src="/img/logo-word.png" alt="The Ledger"></div>
-  <h1>Withdrawals</h1>
-  <p class="sub">Requests from the Quik1 app, and what each client may draw. Approve only once a NuPay mandate covers the amount.</p>
-  <div class="tabs" role="group" aria-label="Filter">
+  <div class="top"><a class="back" href="/">&larr; Ledger</a><img class="logo" src="/img/logo-word.png" alt="The Ledger"></div>
+  <h1 id="ttl">Quik1</h1>
+  <p class="sub" id="sub">Everything for the Quik1 app in one place.</p>
+  <nav class="menu" aria-label="Quik1">
+    <button data-s="overview">Overview</button>
+    <button data-s="access">Access</button>
+    <button data-s="withdrawals">Withdrawals <span class="n" id="n-wd" hidden></span></button>
+    <button data-s="payout">To pay out <span class="n" id="n-po" hidden></span></button>
+    <button data-s="limits">Limits &amp; rules</button>
+    <button data-s="activity">Activity</button>
+  </nav>
+  <div class="tabs" id="wdtabs" role="group" aria-label="Filter" hidden>
     <button data-f="waiting" aria-pressed="true">Waiting</button>
     <button data-f="approved" aria-pressed="false">Approved</button>
     <button data-f="declined" aria-pressed="false">Declined</button>
     <button data-f="all" aria-pressed="false">All</button>
-    <button data-f="limits" aria-pressed="false">Client limits</button>
   </div>
+  <div id="tools"></div>
   <div id="list" class="list"><div class="empty">Loading…</div></div>
 </div>
 <script>
 (function(){
   var rows = [], filter = 'waiting', sb = null, limits = [], canEdit = false, limitsLoaded = false;
-  var canLift = false;
-  if (location.hash === '#limits') filter = 'limits';
-  if (location.hash === '#approved') filter = 'approved';
+  var rowsLoaded = false, canLift = false, section = /withdrawals\\/?$/.test(location.pathname) ? 'withdrawals' : 'overview';
+  var access = [], accessLoaded = false, canPin = false, rules = null, rulesLoaded = false, events = [], eventsLoaded = false, query = '';
+  (function(h){ h = String(h || '').slice(1);
+    if (h === 'limits' || h === 'rules') section = 'limits';
+    else if (h === 'approved' || h === 'declined' || h === 'all' || h === 'waiting') { section = 'withdrawals'; filter = h; }
+    else if (['overview','access','withdrawals','payout','activity'].indexOf(h) >= 0) section = h; })(location.hash);
   var $ = function(s){ return document.querySelector(s); };
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function money(n){ var v = Number(n || 0); return 'R' + v.toLocaleString('en-ZA', {minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2}); }
@@ -148,24 +188,209 @@ button,input{font-family:inherit}
       return r.status === filter;
     });
   }
+  function rulesOf(id){ var c = rules && rules.clients ? rules.clients.find(function(x){ return x.clientId === id; }) : null; return c || {own:{}, effective:(rules && rules.defaults) || {}}; }
+  function ruleChips(r, own){
+    var out = [];
+    if (r.paused) out.push('<span class="chip bad">Paused' + (r.pause_reason ? ': ' + esc(r.pause_reason) : '') + '</span>');
+    if (r.max_request != null) out.push('<span class="chip">Max ' + money(r.max_request) + '</span>');
+    if (r.min_request != null) out.push('<span class="chip">Min ' + money(r.min_request) + '</span>');
+    if (r.min_days_between) out.push('<span class="chip">Every ' + esc(r.min_days_between) + ' days</span>');
+    if (!out.length) out.push('<span class="chip">No withdrawal rules</span>');
+    if (own) out.push('<span class="chip warn">Own rules</span>');
+    return out.join('');
+  }
+  function hasOwn(o){ return !!o && Object.keys(o).some(function(k){ return o[k] != null && o[k] !== false; }); }
   function renderLimits(){
-    if (!limitsLoaded) { $('#list').innerHTML = '<div class="empty">Loading…</div>'; return; }
-    var list = limits.slice().sort(function(a, b){ return (b.quik1 - a.quik1) || a.name.localeCompare(b.name); });
-    if (!list.length) { $('#list').innerHTML = '<div class="empty">No clients yet.</div>'; return; }
-    $('#list').innerHTML = (canEdit ? '' : '<div class="msg">Only a Ledger admin can change limits.</div>') + list.map(function(c){
-      var how = c.limitSet == null ? 'Earned limit' : 'Set by admin';
+    if (!limitsLoaded || !rulesLoaded) { $('#list').innerHTML = '<div class="empty">Loading…</div>'; return; }
+    var q = query.toLowerCase();
+    var list = limits.slice().filter(function(c){ return !q || (c.name + ' ' + c.ref).toLowerCase().indexOf(q) >= 0; })
+      .sort(function(a, b){ return (b.quik1 - a.quik1) || a.name.localeCompare(b.name); });
+    var d = (rules && rules.defaults) || {};
+    var head = '<div class="row def"><div><div class="who">Defaults for all clients</div><div class="meta">Apply unless a client has their own rules.</div></div><div></div>'
+      + '<div class="rules">' + ruleChips(d, false) + '</div>'
+      + (canEdit ? '<div class="acts"><button class="btn go" data-rule="*">Edit defaults</button></div>' : '<p class="why">Only a Ledger admin can change limits and rules.</p>') + '</div>';
+    if (!list.length) { $('#list').innerHTML = head + '<div class="empty">No clients match.</div>'; return; }
+    $('#list').innerHTML = head + list.map(function(c){
+      var how = c.limitSet == null ? 'Earned limit' : 'Set by admin', R = rulesOf(c.clientId);
       var chips = '<span class="chip ' + (c.quik1 ? 'ok' : '') + '">' + (c.quik1 ? 'On Quik1' : 'Not on Quik1') + '</span><span class="chip">' + how + '</span>'
         + (c.locked ? '<span class="chip bad">' + (c.lockReason === 'arrears' ? 'In arrears: draw locked' : 'Payment due: draw locked') + '</span>' : '');
       return '<div class="row"><div><div class="who">' + esc(c.name) + '</div><div class="meta">' + esc(c.ref) + '</div></div><div></div>'
         + '<div class="lim"><div><b>' + money(c.limit) + '</b><span>Limit</span></div><div><b>' + money(c.outstanding) + '</b><span>Still out</span></div><div><b>' + money(c.available) + '</b><span>Can draw now</span></div></div>'
-        + '<div class="chips">' + chips + '</div>'
-        + (canEdit ? '<div class="acts"><button class="btn go" data-lim="' + esc(c.clientId) + '">Change limit</button></div>' : '') + '</div>';
+        + '<div class="chips">' + chips + '</div><div class="rules">' + ruleChips(R.effective || {}, hasOwn(R.own)) + '</div>'
+        + (canEdit ? '<div class="acts"><button class="btn go" data-lim="' + esc(c.clientId) + '">Change limit</button><button class="btn" data-rule="' + esc(c.clientId) + '">Withdrawal rules</button></div>' : '') + '</div>';
     }).join('');
+  }
+  function loadRules(){
+    api('quik1-rules').then(function(r){ if (!r.ok) throw new Error('load'); return r.json(); })
+      .then(function(j){ rules = j || {}; if (j && j.canEdit) canEdit = true; rulesLoaded = true; if (section === 'limits') render(); })
+      .catch(function(){ rules = {defaults:{}, clients:[]}; rulesLoaded = true; if (section === 'limits') render(); });
+  }
+  function editRules(id){
+    var all = id === '*', c = all ? null : limits.find(function(x){ return x.clientId === id; });
+    if (!all && !c) return;
+    var d = (rules && rules.defaults) || {}, own = all ? d : (rulesOf(id).own || {});
+    function ph(v, fallback){ return all ? fallback : (v != null && v !== '' ? 'Default: ' + v : 'Default: none'); }
+    closePop();
+    var w = document.createElement('div'); w.id = 'pop'; w.className = 'pop'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+    w.innerHTML = '<form class="box" novalidate><h2>' + (all ? 'Default withdrawal rules' : 'Withdrawal rules') + '</h2>'
+      + '<p>' + (all ? 'For every client without their own rules.' : '<b>' + esc(c.name) + '</b> · leave a box empty to use the default.') + '</p>'
+      + '<label class="tick"><input type="checkbox" id="rpause"' + (own.paused ? ' checked' : '') + '> Pause withdrawals' + (all ? ' for everyone' : '') + '</label>'
+      + '<label class="field">Reason the client sees<input id="rwhy" maxlength="200" autocomplete="off" style="font-size:15px;font-weight:500" value="' + esc(own.pause_reason || '') + '" placeholder="e.g. Account under review"></label>'
+      + '<div class="grid2"><label class="field">Largest request (R)<input id="rmax" inputmode="decimal" autocomplete="off" value="' + esc(own.max_request == null ? '' : own.max_request) + '" placeholder="' + esc(ph(d.max_request == null ? null : 'R' + d.max_request, 'No limit')) + '"></label>'
+      + '<label class="field">Smallest request (R)<input id="rmin" inputmode="decimal" autocomplete="off" value="' + esc(own.min_request == null ? '' : own.min_request) + '" placeholder="' + esc(ph(d.min_request == null ? null : 'R' + d.min_request, 'None')) + '"></label></div>'
+      + '<label class="field">Days between requests<input id="rdays" inputmode="numeric" autocomplete="off" value="' + esc(own.min_days_between == null ? '' : own.min_days_between) + '" placeholder="' + esc(ph(d.min_days_between ? d.min_days_between + ' days' : null, '0 (no wait)')) + '"></label>'
+      + '<p class="meta">Days are counted from the client’s last request that was not declined. The credit limit still caps every request.</p>'
+      + '<div class="err" id="perr" role="alert"></div><div class="acts"><button type="submit" class="btn go" id="pgo">Save</button>' + (all ? '' : '<button type="button" class="btn" id="pclr">Use defaults</button>') + '<button type="button" class="btn" id="px">Cancel</button></div></form>';
+    document.body.append(w);
+    $('#px').onclick = closePop;
+    w.addEventListener('click', function(e){ if (e.target === w) closePop(); });
+    function save(body){
+      var b = $('#pgo'); b.disabled = true; b.textContent = 'Saving…';
+      api('quik1-rules', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({clientId: all ? null : id, rules: body})})
+        .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(j){ if (!res.ok) throw new Error(j.error || 'That did not work.'); return j; }); })
+        .then(function(){ closePop(); toast(all ? 'Default rules saved.' : 'Rules saved for ' + c.name + '.'); loadRules(); })
+        .catch(function(e){ $('#perr').textContent = e.message || 'That did not work.'; b.disabled = false; b.textContent = 'Save'; });
+    }
+    if ($('#pclr')) $('#pclr').onclick = function(){ save({}); };
+    w.querySelector('form').addEventListener('submit', function(e){ e.preventDefault();
+      var paused = $('#rpause').checked, why = $('#rwhy').value.trim();
+      if (paused && !why) { $('#perr').textContent = 'Give the client a reason for the pause.'; return; }
+      save({paused: paused ? true : (all ? false : null), pause_reason: paused ? why : null, max_request: $('#rmax').value.trim(), min_request: $('#rmin').value.trim(), min_days_between: $('#rdays').value.trim()});
+    });
+  }
+  // ---- Access: invites, revoke, devices, temp PIN (existing staff routes) ----
+  var ACCESS = {active:['ok','On Quik1'], invited:['warn','Invite sent'], locked:['bad','Locked'], none:['','Not on Quik1']};
+  function loadAccess(){
+    api('quik1-clients').then(function(r){ if (!r.ok) throw new Error('load'); return r.json(); })
+      .then(function(j){ access = (j && j.clients) || []; canPin = !!(j && j.canSetPin); accessLoaded = true; if (section === 'access' || section === 'overview') render(); })
+      .catch(function(e){ if (section === 'access') $('#list').innerHTML = e && e.signin ? '<div class="msg">Sign in to the Ledger first. <a href="/">Open the Ledger</a></div>' : '<div class="msg">Clients did not load. Try again.</div>'; });
+  }
+  function renderAccess(){
+    if (!accessLoaded) { $('#list').innerHTML = '<div class="empty">Loading…</div>'; return; }
+    var q = query.toLowerCase(), order = {active:0, invited:1, locked:2, none:3};
+    var list = access.filter(function(c){ return !q || (c.name + ' ' + c.ref).toLowerCase().indexOf(q) >= 0; })
+      .sort(function(a, b){ return (order[a.quik1] - order[b.quik1]) || a.name.localeCompare(b.name); });
+    if (!list.length) { $('#list').innerHTML = '<div class="empty">No clients match.</div>'; return; }
+    $('#list').innerHTML = list.map(function(c){
+      var st = ACCESS[c.quik1] || ACCESS.none, id = esc(c.id), on = c.quik1 === 'active', inv = c.quik1 === 'invited';
+      return '<div class="row"><div><div class="who">' + esc(c.name) + '</div><div class="meta">' + esc(c.ref) + '</div></div><div></div>'
+        + '<div class="chips"><span class="chip ' + st[0] + '">' + st[1] + '</span></div>'
+        + '<div class="acts"><button class="btn ' + (on ? '' : 'go') + '" data-inv="' + id + '">' + (on || inv || c.quik1 === 'locked' ? 'New invite link' : 'Send invite') + '</button>'
+        + (on || inv ? '<button class="btn no" data-rev="' + id + '">Revoke access</button>' : '')
+        + (on ? '<button class="btn" data-dev="' + id + '">Reset phones</button>' : '')
+        + (canPin && (on || c.quik1 === 'locked') ? '<button class="btn" data-pin="' + id + '">Set PIN</button>' : '') + '</div></div>';
+    }).join('');
+  }
+  function client(id){ return access.find(function(x){ return x.id === id; }) || {id:id, name:'this client', ref:''}; }
+  function post(path, body){
+    return api(path, {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body || {})})
+      .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(j){ if (!res.ok) throw new Error(j.error || 'That did not work.'); return j; }); });
+  }
+  function shell(html){ closePop(); var w = document.createElement('div'); w.id = 'pop'; w.className = 'pop'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+    w.innerHTML = '<div class="box">' + html + '</div>'; document.body.append(w);
+    w.addEventListener('click', function(e){ if (e.target === w) closePop(); }); var x = $('#px'); if (x) x.onclick = closePop; return w; }
+  function invite(id){
+    var c = client(id);
+    shell('<h2>Quik1 invite</h2><p><b>' + esc(c.name) + '</b></p><p class="meta">A new link replaces any open one and stops the old PIN until the client opens it and sets a new PIN.</p>'
+      + '<div class="err" id="perr" role="alert"></div><div class="acts"><button class="btn go" id="pgo">Create link</button><button class="btn" id="px">Cancel</button></div>');
+    $('#pgo').onclick = function(){ var b = $('#pgo'); b.disabled = true; b.textContent = 'Creating…';
+      post('quik1-invites', {clientId: id}).then(function(j){
+        shell('<h2>Invite link ready</h2><p><b>' + esc(c.name) + '</b> · open until ' + esc(when(j.expiresAt)) + '</p>'
+          + '<div class="linkbox"><input id="plink" readonly value="' + esc(j.link) + '"><button class="btn go" id="pcopy">Copy</button></div>'
+          + '<p class="meta">Send it to the client yourself (WhatsApp or SMS). Anyone with this link can set the PIN, so send it only to the client’s own number.</p><div class="acts"><button class="btn" id="px">Done</button></div>');
+        $('#pcopy').onclick = function(){ var i = $('#plink'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(function(){ toast('Link copied.'); }, function(){ document.execCommand('copy'); toast('Link copied.'); }); };
+        loadAccess();
+      }).catch(function(e){ $('#perr').textContent = e.message; b.disabled = false; b.textContent = 'Create link'; }); };
+  }
+  function confirmAct(id, title, text, label, path, done){
+    var c = client(id);
+    shell('<h2>' + title + '</h2><p><b>' + esc(c.name) + '</b> · ' + esc(c.ref) + '</p><p class="meta">' + text + '</p>'
+      + '<div class="err" id="perr" role="alert"></div><div class="acts"><button class="btn no" id="pgo">' + label + '</button><button class="btn" id="px">Cancel</button></div>');
+    $('#pgo').onclick = function(){ var b = $('#pgo'); b.disabled = true; b.textContent = 'Working…';
+      post(path, {clientId: id}).then(function(j){ closePop(); toast(done(j, c)); loadAccess(); })
+        .catch(function(e){ $('#perr').textContent = e.message; b.disabled = false; b.textContent = label; }); };
+  }
+  function setPin(id){
+    var c = client(id);
+    shell('<form class="box" style="padding:0;border:0;box-shadow:none;background:none" novalidate><h2>Set a Quik1 PIN</h2><p><b>' + esc(c.name) + '</b></p>'
+      + '<p class="meta">Only when the client is with you or on a verified call. Tell them the PIN yourself; they can change it in the app.</p>'
+      + '<div class="grid2"><label class="field">PIN<input id="ppin" type="password" inputmode="numeric" autocomplete="off" maxlength="6"></label><label class="field">Again<input id="ppin2" type="password" inputmode="numeric" autocomplete="off" maxlength="6"></label></div>'
+      + '<div class="err" id="perr" role="alert"></div><div class="acts"><button type="submit" class="btn go" id="pgo">Set PIN</button><button type="button" class="btn" id="px">Cancel</button></div></form>');
+    $('#ppin').focus();
+    document.querySelector('#pop form').addEventListener('submit', function(e){ e.preventDefault(); var b = $('#pgo'); b.disabled = true;
+      post('quik1-temp-pin', {clientId: id, pin: $('#ppin').value, pinConfirm: $('#ppin2').value}).then(function(){ closePop(); toast('PIN set for ' + c.name + '.'); loadAccess(); })
+        .catch(function(e2){ $('#perr').textContent = e2.message; b.disabled = false; }); });
+  }
+  // ---- Activity ----
+  var EVT = {'QUIK1 DEVICE RESET':'Phones reset'};
+  function label(t){ t = String(t || ''); return EVT[t] || t.replace(/^QUIK1\\s*/, '').replace(/^borrower_/, '').replace(/_/g, ' ').toLowerCase().replace(/^./, function(x){ return x.toUpperCase(); }); }
+  function loadEvents(){
+    api('quik1-activity').then(function(r){ if (!r.ok) throw new Error('load'); return r.json(); })
+      .then(function(j){ events = (j && j.entries) || []; eventsLoaded = true; if (section === 'activity' || section === 'overview') render(); })
+      .catch(function(){ eventsLoaded = true; events = []; if (section === 'activity') $('#list').innerHTML = '<div class="msg">Activity did not load. Try again.</div>'; });
+  }
+  function evHtml(list){
+    return '<div class="evs">' + list.map(function(e){
+      return '<div class="ev"><div class="t">' + esc(label(e.type)) + (e.ref && e.ref !== '—' ? ' · ' + esc(e.ref) : '') + (Number(e.amount) ? ' · ' + money(e.amount) : '') + '</div><div class="w">' + esc(when(e.at)) + '</div>'
+        + '<div class="c">' + esc(e.comment || '') + (e.by ? ' — ' + esc(e.by) : '') + '</div></div>';
+    }).join('') + '</div>';
+  }
+  function renderActivity(){
+    if (!eventsLoaded) { $('#list').innerHTML = '<div class="empty">Loading…</div>'; return; }
+    var q = query.toLowerCase();
+    var list = events.filter(function(e){ return !q || [e.type, e.ref, e.customer, e.comment, e.by].join(' ').toLowerCase().indexOf(q) >= 0; });
+    $('#list').innerHTML = list.length ? evHtml(list.slice(0, 200)) : '<div class="empty">No Quik1 activity' + (q ? ' matches' : ' yet') + '.</div>';
+    $('#list').firstChild && ($('#list').style.display = 'block');
+  }
+  // ---- Overview ----
+  function counts(){
+    var waiting = rows.filter(function(r){ return isWaiting(r.status); });
+    var pay = rows.filter(function(r){ return r.loan && r.loan.status === 'awaiting_payout'; });
+    return {waiting: waiting.length, pay: pay.length, ready: pay.filter(function(r){ return r.contract && r.contract.signed; }).length,
+      unsigned: pay.filter(function(r){ return !(r.contract && r.contract.signed); }).length,
+      hold: rows.filter(function(r){ return !!r.holdUntil; }).length,
+      on: access.filter(function(c){ return c.quik1 === 'active'; }).length, invited: access.filter(function(c){ return c.quik1 === 'invited'; }).length};
+  }
+  function renderOverview(){
+    var k = counts();
+    var stat = function(cls, n, t, go){ return '<button class="stat ' + cls + '" data-s="' + go + '"><b>' + n + '</b><span>' + t + '</span></button>'; };
+    var html = '<div class="stats">' + stat(k.waiting ? 'hot' : '', k.waiting, 'Withdrawals waiting', 'withdrawals')
+      + stat(k.ready ? 'hot' : '', k.ready, 'Signed, ready to pay out', 'payout')
+      + stat(k.unsigned ? 'warn' : '', k.unsigned, 'Waiting for a signature', 'payout')
+      + stat(k.hold ? 'bad' : '', k.hold, 'On a 24h hold', 'withdrawals')
+      + stat('', accessLoaded ? k.on : '…', 'Clients on Quik1', 'access')
+      + stat('', accessLoaded ? k.invited : '…', 'Invites open', 'access') + '</div>';
+    var need = rows.filter(function(r){ return isWaiting(r.status); }).slice(0, 3);
+    html += '<h3 class="sec">Needs you now</h3>' + (need.length ? '<div class="list">' + need.map(card).join('') + '</div>' : '<div class="empty">Nothing waiting. New requests show here within seconds.</div>');
+    html += '<h3 class="sec">Latest activity</h3>' + (!eventsLoaded ? '<div class="empty">Loading…</div>' : events.length ? evHtml(events.slice(0, 6)) : '<div class="empty">No Quik1 activity yet.</div>');
+    $('#list').style.display = 'block'; $('#list').innerHTML = html;
+  }
+  var TITLES = {overview:['Quik1','Everything for the Quik1 app in one place.'], access:['Access','Who can sign in to Quik1: invites, revokes, phones and PINs.'],
+    withdrawals:['Withdrawals','Requests from the Quik1 app. Approve only once a NuPay mandate covers the amount.'], payout:['To pay out','Approved withdrawals. Pay at FNB only after the client signs.'],
+    limits:['Limits & rules','What each client may draw, and the withdrawal rules that apply.'], activity:['Activity','Every Quik1 event, newest first.']};
+  function chrome(){
+    document.querySelectorAll('.menu button').forEach(function(b){ if (b.dataset.s === section) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    var t = TITLES[section]; $('#ttl').textContent = t[0]; $('#sub').textContent = t[1];
+    $('#wdtabs').hidden = section !== 'withdrawals';
+    var searchable = section === 'access' || section === 'limits' || section === 'activity';
+    var tools = $('#tools');
+    if (searchable && !$('#q')) { tools.innerHTML = '<input id="q" class="search" type="search" placeholder="Search by name or ref" autocomplete="off">'; $('#q').value = query; $('#q').addEventListener('input', function(){ query = this.value; render(); }); }
+    if (!searchable) tools.innerHTML = '';
+    var k = counts(), nw = $('#n-wd'), np = $('#n-po');
+    nw.hidden = !k.waiting; nw.textContent = k.waiting; np.hidden = !k.ready; np.textContent = k.ready;
+    $('#list').style.display = '';
+  }
+  function go(s){ if (s === section) return; section = s; query = ''; var q = $('#q'); if (q) q.remove(); history.replaceState(null, '', '#' + s); window.scrollTo(0, 0); ensure(); render(); }
+  function ensure(){
+    if ((section === 'limits') && !limitsLoaded) loadLimits();
+    if (section === 'limits' && !rulesLoaded) loadRules();
+    if ((section === 'access' || section === 'overview') && !accessLoaded) loadAccess();
+    if ((section === 'activity' || section === 'overview') && !eventsLoaded) loadEvents();
   }
   function loadLimits(){
     api('quik1-limits').then(function(r){ if (!r.ok) throw new Error('load'); return r.json(); })
-      .then(function(j){ limits = (j && j.clients) || []; canEdit = !!(j && j.canEdit); limitsLoaded = true; if (filter === 'limits') render(); })
-      .catch(function(e){ if (filter === 'limits') $('#list').innerHTML = e && e.signin ? '<div class="msg">Sign in to the Ledger first. <a href="/">Open the Ledger</a></div>' : '<div class="msg">Client limits did not load. Try again.</div>'; });
+      .then(function(j){ limits = (j && j.clients) || []; canEdit = !!(j && j.canEdit); limitsLoaded = true; if (section === 'limits' || section === 'overview') render(); })
+      .catch(function(e){ if (section === 'limits') $('#list').innerHTML = e && e.signin ? '<div class="msg">Sign in to the Ledger first. <a href="/">Open the Ledger</a></div>' : '<div class="msg">Client limits did not load. Try again.</div>'; });
   }
   function editLimit(id){
     var c = limits.find(function(x){ return x.clientId === id; }); if (!c) return;
@@ -184,23 +409,28 @@ button,input{font-family:inherit}
       var b = $('#pgo'); b.disabled = true; b.textContent = 'Saving…';
       api('quik1-limits', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({clientId: id, limit: v})})
         .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(j){ if (!res.ok) throw new Error(j.error || 'That did not work.'); return j; }); })
-        .then(function(){ closePop(); toast('Limit saved.'); limitsLoaded = false; render(); loadLimits(); })
+        .then(function(){ closePop(); toast('Limit saved.'); loadLimits(); })
         .catch(function(e){ $('#perr').textContent = e.message || 'That did not work.'; b.disabled = false; b.textContent = 'Save'; });
     }
     $('#pclr').onclick = function(){ save(''); };
     w.querySelector('form').addEventListener('submit', function(e){ e.preventDefault(); save(input.value.trim()); });
   }
   function render(){
+    chrome();
+    if (section === 'overview') return renderOverview();
+    if (section === 'access') return renderAccess();
+    if (section === 'limits') return renderLimits();
+    if (section === 'activity') return renderActivity();
     document.querySelectorAll('.tabs button').forEach(function(b){
-      if (b.dataset.f === 'limits') { b.setAttribute('aria-pressed', String(filter === 'limits')); return; }
       var n = b.dataset.f === 'all' ? rows.length : rows.filter(function(r){ return b.dataset.f === 'waiting' ? isWaiting(r.status) : r.status === b.dataset.f; }).length;
       b.textContent = b.dataset.f.charAt(0).toUpperCase() + b.dataset.f.slice(1) + ' (' + n + ')';
       b.setAttribute('aria-pressed', String(b.dataset.f === filter));
     });
-    if (filter === 'limits') { renderLimits(); return; }
-    var list = shown();
-    if (!list.length) { $('#list').innerHTML = '<div class="empty">No ' + (filter === 'all' ? '' : filter + ' ') + 'withdrawals.</div>'; return; }
-    $('#list').innerHTML = list.map(function(r){
+    var list = section === 'payout' ? rows.filter(function(r){ return r.loan && r.loan.status === 'awaiting_payout'; }) : shown();
+    if (!list.length) { $('#list').innerHTML = '<div class="empty">' + (section === 'payout' ? 'Nothing to pay out. Approved withdrawals land here until you mark them paid.' : 'No ' + (filter === 'all' ? '' : filter + ' ') + 'withdrawals.') + '</div>'; return; }
+    $('#list').innerHTML = list.map(card).join('');
+  }
+  function card(r){
       var m = r.mandate;
       var mandate = m ? '<span class="chip ok">Mandate ' + esc(m.mandateId) + (m.loanRef ? ' · ' + esc(m.loanRef) : '') + '</span>' : '<span class="chip warn">No NuPay mandate</span>';
       var p = r.payout, payReady = !!(p && p.verified && !p.pending);
@@ -225,7 +455,6 @@ button,input{font-family:inherit}
         + (r.contract ? (r.contract.signed ? '<span class="chip ok">Contract ' + esc(r.contract.ref) + ' signed ' + esc(day(r.contract.signedAt)) + '</span>' : '<span class="chip warn">Contract ' + esc(r.contract.ref) + ' not signed yet</span>') : '');
       return '<div class="row"><div><div class="who">' + esc(r.name) + '</div><div class="meta">' + esc(r.ref) + ' · ' + esc(r.purpose || 'No purpose') + ' · ' + esc(day(r.at)) + '</div></div>'
         + '<div class="amt">' + money(r.amount) + '</div><div class="chips">' + st + (r.loan ? lc : mandate + pay) + '</div>' + acts + '</div>';
-    }).join('');
   }
   function loanActs(r){
     var L = r.loan, C = r.contract, waiting = L.status === 'awaiting_payout', signed = !!(C && C.signed);
@@ -281,7 +510,7 @@ button,input{font-family:inherit}
     api('quik1-withdrawals').then(function(r){
       if (!r.ok) throw new Error('load');
       return r.json();
-    }).then(function(j){ rows = (j && j.withdrawals) || []; canLift = !!(j && j.canLift); render(); })
+    }).then(function(j){ rowsLoaded = true; rows = (j && j.withdrawals) || []; canLift = !!(j && j.canLift); render(); })
       .catch(function(e){
         $('#list').innerHTML = e && e.signin
           ? '<div class="msg">Sign in to the Ledger first. <a href="/">Open the Ledger</a></div>'
@@ -349,7 +578,13 @@ button,input{font-family:inherit}
 
   document.addEventListener('click', function(e){
     var ck = e.target.closest('[data-chk]'); if (ck) { check(ck.dataset.chk, ck.dataset.name); return; }
-    var t = e.target.closest('[data-f]'); if (t) { filter = t.dataset.f; render(); if (filter === 'limits' && !limitsLoaded) loadLimits(); return; }
+    var sb2 = e.target.closest('[data-s]'); if (sb2) { go(sb2.dataset.s); return; }
+    var t = e.target.closest('[data-f]'); if (t) { filter = t.dataset.f; render(); return; }
+    var ru = e.target.closest('[data-rule]'); if (ru) { if (!limitsLoaded) return; editRules(ru.dataset.rule); return; }
+    var iv = e.target.closest('[data-inv]'); if (iv) { invite(iv.dataset.inv); return; }
+    var rv = e.target.closest('[data-rev]'); if (rv) { confirmAct(rv.dataset.rev, 'Revoke Quik1 access', 'Open invite links stop working and the current PIN stops at once. The client needs a new invite to come back.', 'Revoke access', 'quik1-invites/revoke-access', function(j, c){ return 'Access revoked for ' + c.name + '.'; }); return; }
+    var dv = e.target.closest('[data-dev]'); if (dv) { confirmAct(dv.dataset.dev, 'Reset phones', 'Signs the client out on every phone and removes Face ID. The PIN stays the same; the next phone must be confirmed.', 'Reset phones', 'quik1-devices/reset', function(j, c){ return 'Phones reset for ' + c.name + '.'; }); return; }
+    var pn = e.target.closest('[data-pin]'); if (pn) { setPin(pn.dataset.pin); return; }
     var lim = e.target.closest('[data-lim]'); if (lim) { editLimit(lim.dataset.lim); return; }
     var lf = e.target.closest('[data-lift]'); if (lf && !lf.disabled) { liftHold(lf.dataset.lift, lf); return; }
     var pd = e.target.closest('[data-paid]'); if (pd && !pd.disabled) { paidOut(pd.dataset.paid); return; }
@@ -358,12 +593,12 @@ button,input{font-family:inherit}
     var no = e.target.closest('[data-no]'); if (no) { ask(no.dataset.no, 'declined'); }
   });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closePop(); });
-  load();
-  if (filter === 'limits') { render(); loadLimits(); }
+  render(); ensure(); load();
   // Live list: every 5 seconds while the page is open, and at once on return. New requests announce themselves.
   var seen = null;
   var baseTitle = document.title;
   function announce(){
+    if (!rowsLoaded) return;
     var waiting = rows.filter(function(r){ return isWaiting(r.status); });
     document.title = waiting.length ? '(' + waiting.length + ') ' + baseTitle : baseTitle;
     var ids = rows.map(function(r){ return r.id; });
@@ -373,7 +608,8 @@ button,input{font-family:inherit}
     }
     seen = ids;
   }
-  var _render = render; render = function(){ _render(); if (filter !== 'limits') announce(); };
+  var _load = load; load = function(){ _load(); if (section === 'activity' || section === 'overview') loadEvents(); };
+  var _render = render; render = function(){ _render(); announce(); };
   setInterval(function(){ if (!document.hidden && !$('#pop')) load(); }, 5000);
   document.addEventListener('visibilitychange', function(){ if (!document.hidden && !$('#pop')) load(); });
 })();
@@ -381,3 +617,4 @@ button,input{font-family:inherit}
 </body>
 </html>
 `;
+export const QUIK1_HUB_PAGE = WITHDRAWALS_PAGE;

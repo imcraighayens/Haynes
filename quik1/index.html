@@ -956,6 +956,21 @@ input,button,textarea{font-family:inherit}
         </div>
       </div>
     </sc-if>
+    <!-- A notification, opened to read in full. -->
+    <sc-if value="{{ readPopOn }}">
+      <div sc-camel-on-click="{{ onCloseRead }}" style="position:absolute;inset:0;z-index:95;background:rgba(6,7,10,.5);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);display:flex;align-items:flex-end;justify-content:center;padding:0 10px calc(10px + env(safe-area-inset-bottom))">
+        <div sc-camel-on-click="{{ stopClick }}" class="q-bank-pop" role="dialog" aria-modal="true" aria-labelledby="q-read-h" style="width:100%;max-width:420px;background:var(--q-surface);color:var(--q-ink);border:1px solid rgba(var(--q-fg),.12);border-radius:28px;padding:24px 20px 20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px -12px rgba(0,0,0,.55),inset 0 1px 0 rgba(var(--q-fg),.08);animation:q-up .34s cubic-bezier(.33,1,.68,1)">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+            <span style="font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">Notification</span>
+            <button sc-camel-on-click="{{ onCloseRead }}" aria-label="Close" style="flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid rgba(var(--q-fg),.16);background:rgba(var(--q-fg),.08);display:grid;place-items:center;cursor:pointer"><svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;fill:none;stroke:var(--q-ink);stroke-width:2.4;stroke-linecap:round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+          </div>
+          <span id="q-read-h" style="font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.15">{{ readTitle }}</span>
+          <span style="font-size:15px;line-height:1.55;color:rgba(var(--q-fg),.78)">{{ readBody }}</span>
+          <sc-if value="{{ readCtaOn }}"><button sc-camel-on-click="{{ onReadCta }}" style="margin-top:6px;width:100%;height:56px;border-radius:999px;border:0;background:#FDD10D;color:#0B0620;font:inherit;font-size:16px;font-weight:700;cursor:pointer">{{ readCta }}</button></sc-if>
+          <button sc-camel-on-click="{{ onCloseRead }}" style="width:100%;min-height:44px;border:0;background:transparent;color:rgba(var(--q-fg),.65);font:inherit;font-size:14px;font-weight:500;cursor:pointer">Close</button>
+        </div>
+      </div>
+    </sc-if>
     <!-- Decision on a withdrawal, shown once. -->
     <sc-if value="{{ decisionPopOn }}">
       <div sc-camel-on-click="{{ onCloseDecision }}" style="position:absolute;inset:0;z-index:95;background:rgba(6,7,10,.5);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);display:flex;align-items:flex-end;justify-content:center;padding:0 10px calc(10px + env(safe-area-inset-bottom))">
@@ -2912,8 +2927,8 @@ input,button,textarea{font-family:inherit}
             </sc-if>
             <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
               <sc-for list="{{ alertList }}" as="a" hint-placeholder-count="2">
-                <button sc-camel-on-click="{{ a.onClick }}" style="text-align:left;display:flex;align-items:flex-start;gap:12px;padding:14px 15px;border-radius:18px;border:1px solid rgba(253,209,13,.32);background:rgba(253,209,13,.12);cursor:pointer;transition:background .3s cubic-bezier(.33,1,.68,1)" style-hover="background:rgba(253,209,13,.2)">
-                  <span style="flex:0 0 auto;width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--q-accent)"></span>
+                <button sc-camel-on-click="{{ a.onClick }}" style="text-align:left;display:flex;align-items:flex-start;gap:12px;padding:14px 15px;border-radius:18px;border:1px solid {{ a.bd }};background:{{ a.bg }};cursor:pointer;transition:background .3s cubic-bezier(.33,1,.68,1)" style-hover="background:rgba(253,209,13,.2)">
+                  <span style="flex:0 0 auto;width:8px;height:8px;margin-top:6px;border-radius:50%;background:{{ a.dot }}"></span>
                   <span style="flex:1;min-width:0">
                     <span style="display:block;font-size:14.5px;font-weight:500;color:var(--q-ink)">{{ a.title }}</span>
                     <span style="display:block;margin-top:3px;font-size:12.5px;line-height:1.5;color:rgba(var(--q-fg),.6)">{{ a.body }}</span>
@@ -3389,7 +3404,7 @@ input,button,textarea{font-family:inherit}
       splashMs:0, splashDone:false, amountInput:null, toastSeen:false,
       screen:'login', loginMode:'new', authing:false, customer:false, activeLoan:null,
       pageOut:false, closing:'', panelPhase:'', menuIcon:0, payoutAt:0,
-    employment:'', estIncome:'', estExpenses:'', payMethod:'', hideAmounts:false, cardIdx:0, alertsOpen:false, payoutPop:false, payoutForm:{bank:'',bankName:'',branch:'',acc:'',type:'',holder:''}, payoutErr:'', payoutBusy:false, payout:null, decisionPop:null, contractPop:null, contractBusy:false, contractErr:'', contractFull:false, mandateSigned:false, desktopView:false, agTicked:false, closedLoans:[], letter:null, sentNote:'', agreement:null, agreementLast:null,
+    employment:'', estIncome:'', estExpenses:'', payMethod:'', hideAmounts:false, cardIdx:0, alertsOpen:false, payoutPop:false, payoutForm:{bank:'',bankName:'',branch:'',acc:'',type:'',holder:''}, payoutErr:'', payoutBusy:false, payout:null, decisionPop:null, readPop:null, bookRules:null, contractPop:null, contractBusy:false, contractErr:'', contractFull:false, mandateSigned:false, desktopView:false, agTicked:false, closedLoans:[], letter:null, sentNote:'', agreement:null, agreementLast:null,
       baseAmount:0, interestPaid:0, graduated:false, approvedAmount:null, upgradeTo:null, amountError:'', otpMode:false, loginIntro:true, phone:'', phoneError:'', otp:'', smsChallenge:false, faceFail:false, menuOpen:false,
       linkId:null, linkDecision:null,
       borrower:'', amount:2500, term:3, purpose:'', purposeError:'',
@@ -3981,6 +3996,7 @@ input,button,textarea{font-family:inherit}
         bookApplications:Array.isArray(payload.applications)?payload.applications:[],
         bookMessages:Array.isArray(payload.messages)?payload.messages:[],
         payout:identified&&payload.payout&&typeof payload.payout==='object'?payload.payout:null,
+        bookRules:identified&&payload.rules&&typeof payload.rules==='object'?payload.rules:null,
         ...this.unseenDecision(Array.isArray(payload.applications)?payload.applications:[], identified),
         chat:(Array.isArray(payload.messages)?payload.messages:[]).map(m=>({from:m.from==='you'?'me':'them',text:String(m.body||'')})),
         aiChat:[{from:'bot',text:name?('Hi '+name.split(' ')[0]+'. Ask me about your ledger balance, dates or limit.'):'Ask me about your ledger balance, dates or limit.'}]
@@ -4398,6 +4414,10 @@ input,button,textarea{font-family:inherit}
         onCloseContract:()=>this.closeContract()
       };
     }
+    // Notifications the client has opened. Stored on this phone only.
+    readAlerts(){ try{ const a=JSON.parse(localStorage.getItem('q1ReadAlerts')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+    isRead(a){ return !!(a&&a.id&&this.readAlerts().includes(a.id)); }
+    markRead(a){ if(!a||!a.id||this.isRead(a)) return; try{ const r=this.readAlerts(); r.unshift(a.id); localStorage.setItem('q1ReadAlerts',JSON.stringify(r.slice(0,100))); }catch(e){} }
     // Header Refresh: reload the book, contracts and decisions now.
     manualRefresh(){
       if(this.state.refreshing) return;
@@ -4410,9 +4430,15 @@ input,button,textarea{font-family:inherit}
     pendingRequest(st){ st=st||this.state; if(!st.bookMode) return null;
       const w=(st.bookApplications||[]).find(a=>a&&(a.status==='new'||a.status==='reviewing'));
       if(w) return w;
-      const h=this.declineHold(st); return h?{hold:h}:null; }
+      const h=this.declineHold(st); if(h) return {hold:h};
+      const R=st.bookRules||{};
+      if(R.paused) return {paused:true, reason:R.pauseReason||''};
+      if(R.nextAllowedAt&&Date.parse(R.nextAllowedAt)>Date.now()) return {next:R.nextAllowedAt};
+      return null; }
     pendingNote(p){
       if(p&&p.hold) return 'Your last request was declined. You can ask again after '+this.holdLabel(p.hold)+'.';
+      if(p&&p.paused) return 'Withdrawals are paused on your account.'+(p.reason?' '+p.reason:'')+' Contact Ecoloans.';
+      if(p&&p.next) return 'You can send your next request after '+this.holdLabel(p.next)+'.';
       return 'Request '+(p.ref||'')+' for '+this.money(p.amount)+' is waiting for Ecoloans. You can ask again once we respond.'; }
     holdLabel(iso){ const d=new Date(iso); return isNaN(d)?'24 hours':d.toLocaleString('en-ZA',{weekday:'short',hour:'2-digit',minute:'2-digit'}); }
     // A decline blocks new requests for 24 hours unless Ecoloans lifts it.
@@ -4483,6 +4509,7 @@ input,button,textarea{font-family:inherit}
           }
           this.wdConfirmTried=false;
           if(r.status===409&&j&&j.code==='no_account'){ this.openPayout({amount,purpose}); return; }
+          if((r.status===409||r.status===400)&&j&&['paused','frequency','min','max'].includes(j.code)){ this.setState({sentNote:String(j.error||'That request is not allowed on your account.').slice(0,180), screen:j.code==='min'||j.code==='max'?'amount':'home'}); this.refreshBook(); return; }
           if(r.status===409&&j&&j.code==='hold'){ this.setState({sentNote:String(j.error||'Your last request was declined. Try again tomorrow.').slice(0,160), screen:'home'}); this.refreshBook(); return; }
           if(r.status===409&&j&&j.code==='pending'){ this.setState({sentNote:String(j.error||'A request is still waiting for Ecoloans.').slice(0,160), screen:'home'}); this.refreshBook(); return; }
           if(!r.ok){ this.setState({sentNote:String((j&&j.error)||'Could not send that request.').slice(0,160), screen:'amount'}); return; }
@@ -4770,7 +4797,8 @@ input,button,textarea{font-family:inherit}
       if(s.bookMode){
         const acct=s.ledgerAccount&&s.ledgerAccount.account;
         const n=acct?Number(acct.available):0;
-        return Number.isFinite(n)&&n>0?n:0;
+        const cap=s.bookRules&&s.bookRules.maxRequest!=null?Number(s.bookRules.maxRequest):Infinity;
+        return Number.isFinite(n)&&n>0?Math.min(n,cap):0;
       }
       if(!s.customer) return LIMIT;
       if(s.withdrawMode&&((this.props.demoWithdrawUnlocked ?? false)||s.repayOk)) return Math.max(0,Math.floor((LIMIT-((s.activeLoan&&s.activeLoan.total)||0))/100)*100);
@@ -5056,11 +5084,14 @@ input,button,textarea{font-family:inherit}
       const out=[];
       if(s.bookMode){
         const seen=this.seenDecisions(), fresh=a=>!a.decidedAt||Date.now()-new Date(a.decidedAt).getTime()<14*864e5;
-        (this.contractsOpen||[]).forEach(c=>out.push({title:'Sign your contract '+(c.ref||''),body:'Sign with your PIN to get '+this.money(c.amount)+' paid out.',go:'home',contract:c}));
+        (this.contractsOpen||[]).forEach(c=>out.push({id:'c:'+c.id,title:'Sign your contract '+(c.ref||''),body:'Sign with your PIN to get '+this.money(c.amount)+' paid out. You repay '+this.money(c.total)+' on '+(c.due||'')+'.',go:'home',contract:c,cta:'Read and sign'}));
+        const R=s.bookRules||{};
+        if(R.paused) out.push({id:'rule:paused',title:'Withdrawals paused',body:(R.pauseReason?R.pauseReason+' ':'')+'Contact Ecoloans to lift it.',go:'home'});
+        else if(R.nextAllowedAt) out.push({id:'rule:next:'+R.nextAllowedAt,title:'Next request after '+this.holdLabel(R.nextAllowedAt),body:'Your account allows one request every few days. You can ask again after '+this.holdLabel(R.nextAllowedAt)+'.',go:'home'});
         (s.bookApplications||[]).forEach(a=>{ if(!a) return;
-          if(a.verdict==='declined'&&fresh(a)) out.push({title:'Declined: '+this.money(a.amount),body:(a.note?a.note+' ':'')+'Request '+(a.ref||'')+'.'+(a.holdUntil&&Date.parse(a.holdUntil)>Date.now()?' You can ask again after '+this.holdLabel(a.holdUntil)+'.':' You can ask again now.'),go:'home',unseen:!seen.includes(a.id)});
-          else if(a.verdict==='approved'&&fresh(a)) out.push({title:'Approved: '+this.money(a.amount),body:'Request '+(a.ref||'')+'. Sign the contract, then we pay out.',go:'home',unseen:!seen.includes(a.id)});
-          else if(a.status==='new'||a.status==='reviewing') out.push({title:'Request '+(a.ref||'')+' waiting',body:this.money(a.amount)+' is with Ecoloans. We let you know here as soon as we respond.',go:'home'});
+          if(a.verdict==='declined'&&fresh(a)) out.push({id:'d:'+a.id,title:'Declined: '+this.money(a.amount),body:(a.note?a.note+' ':'')+'Request '+(a.ref||'')+'.'+(a.holdUntil&&Date.parse(a.holdUntil)>Date.now()?' You can ask again after '+this.holdLabel(a.holdUntil)+'.':' You can ask again now.'),go:'home',unseen:!seen.includes(a.id)});
+          else if(a.verdict==='approved'&&fresh(a)) out.push({id:'a:'+a.id,title:'Approved: '+this.money(a.amount),body:'Request '+(a.ref||'')+'. Sign the contract, then we pay out.',go:'home',unseen:!seen.includes(a.id)});
+          else if(a.status==='new'||a.status==='reviewing') out.push({id:'w:'+a.id,title:'Request '+(a.ref||'')+' waiting',body:this.money(a.amount)+' is with Ecoloans. We let you know here as soon as we respond.',go:'home'});
         });
       }
       if(s.activeLoan&&!s.mandateSigned)
@@ -6342,7 +6373,7 @@ input,button,textarea{font-family:inherit}
             {k:'debit',tabLabel:'Next debit',tabValue:hasLoan?debitDays:'None due',line:name||'Next instalment',big:'',
               side:hasLoan?(dueSide==='—'?'No date on file':dueSide):'No debit due',pct:growthPctVal,note:tierNoteVal,act:()=>hasLoan?nav.schedule():nav.amount()},
             {k:'available',tabLabel:'Available',tabValue:s.hideAmounts?'R ••••':this.money(avW),line:showOwing?'Balance owing '+(s.hideAmounts?'R ••••':this.money(owingAmt)):'Credit limit '+(s.hideAmounts?'R ••••':this.money(bookLim)),big:'',
-              side:showOwing?blockLong:avPct+'% free',pct:avPct,note:wWait?(wWait.hold?'On hold after a declined request. You can ask again after '+this.holdLabel(wWait.hold)+'.':'Request '+(wWait.ref||'')+' is with Ecoloans.'):canTopUp?'Tap Top up to draw more on your limit.':(hasLoan?blockLong:'Apply to open your facility.'),act:()=>nav.amount()}
+              side:showOwing?blockLong:avPct+'% free',pct:avPct,note:wWait?this.pendingNote(wWait):canTopUp?'Tap Top up to draw more on your limit.':(hasLoan?blockLong:'Apply to open your facility.'),act:()=>nav.amount()}
           ];
           cards.forEach(c=>{ if(s.hideAmounts){ c.big='R ••••'; c.cents=''; return; } const amt=c.k==='debit'?(hasLoan?(L.monthly||L.total||0):0):avW; const p=this.moneyParts(amt); c.big=p[0]; c.cents=p[1]; });
           return cards.map(c=>{ const f=c.k===front;
@@ -6372,7 +6403,7 @@ input,button,textarea{font-family:inherit}
         refreshSpin:s.refreshing?'q-spin .8s linear infinite':'none',
         onToggleTheme:()=>this.manualRefresh(),
         homeActions:[
-          {label:wWait?(wWait.hold?'Withdraw on hold':'Request waiting'):wLocked?'Withdraw locked':'Withdraw',locked:wLocked,path:wLocked?'M7 10.6V8a5 5 0 0 1 10 0v2.6M5.6 10.6h12.8v9H5.6z':['M12 19V5M6.6 10.4 12 5l5.4 5.4','M4 7.4h13a1.4 1.4 0 0 1 1.4 1.4v5.4a1.4 1.4 0 0 1-1.4 1.4H4a1.4 1.4 0 0 1-1.4-1.4V8.8A1.4 1.4 0 0 1 4 7.4ZM10.5 13.4a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8ZM6 18.2h13.2a1.4 1.4 0 0 0 1.4-1.4v-5.6','M12 9.4c3.4 0 6.2-1.1 6.2-2.5S15.4 4.4 12 4.4 5.8 5.5 5.8 6.9 8.6 9.4 12 9.4ZM5.8 6.9v4.6c0 1.4 2.8 2.5 6.2 2.5s6.2-1.1 6.2-2.5V6.9M5.8 11.5v4.6c0 1.4 2.8 2.5 6.2 2.5s6.2-1.1 6.2-2.5v-4.6','M4.6 7.4h12.8a2 2 0 0 1 2 2v6.4a2 2 0 0 1-2 2H4.6a1.4 1.4 0 0 1-1.4-1.4V8.8a1.4 1.4 0 0 1 1.4-1.4ZM3.6 8.2 15 5.2l.9 2.2M15.4 12.6h1.8','M4.2 16.6 9 11.4l3.4 2.8 6.4-6.6M14.6 7.6h4.4v4.2','M12 20.4a8.4 8.4 0 1 0 0-16.8 8.4 8.4 0 0 0 0 16.8ZM9 16V8.4h2.6a2.4 2.4 0 0 1 0 4.8H9M11.6 13.2 14.8 16'][(s.menuIcon||0)%6],sub:'',go:()=>{ if(wWait) return this.setState({sentNote:this.pendingNote(wWait)}); if(wLocked) return this.setState({sentNote:'Withdraw unlocks once we confirm your repayment.'}); this.setState({topUpMode:hasLoan,withdrawMode:true}); nav.amount(); },on:!wLocked,wide:true},
+          {label:wWait?(wWait.paused?'Withdraw paused':wWait.hold||wWait.next?'Withdraw on hold':'Request waiting'):wLocked?'Withdraw locked':'Withdraw',locked:wLocked,path:wLocked?'M7 10.6V8a5 5 0 0 1 10 0v2.6M5.6 10.6h12.8v9H5.6z':['M12 19V5M6.6 10.4 12 5l5.4 5.4','M4 7.4h13a1.4 1.4 0 0 1 1.4 1.4v5.4a1.4 1.4 0 0 1-1.4 1.4H4a1.4 1.4 0 0 1-1.4-1.4V8.8A1.4 1.4 0 0 1 4 7.4ZM10.5 13.4a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8ZM6 18.2h13.2a1.4 1.4 0 0 0 1.4-1.4v-5.6','M12 9.4c3.4 0 6.2-1.1 6.2-2.5S15.4 4.4 12 4.4 5.8 5.5 5.8 6.9 8.6 9.4 12 9.4ZM5.8 6.9v4.6c0 1.4 2.8 2.5 6.2 2.5s6.2-1.1 6.2-2.5V6.9M5.8 11.5v4.6c0 1.4 2.8 2.5 6.2 2.5s6.2-1.1 6.2-2.5v-4.6','M4.6 7.4h12.8a2 2 0 0 1 2 2v6.4a2 2 0 0 1-2 2H4.6a1.4 1.4 0 0 1-1.4-1.4V8.8a1.4 1.4 0 0 1 1.4-1.4ZM3.6 8.2 15 5.2l.9 2.2M15.4 12.6h1.8','M4.2 16.6 9 11.4l3.4 2.8 6.4-6.6M14.6 7.6h4.4v4.2','M12 20.4a8.4 8.4 0 1 0 0-16.8 8.4 8.4 0 0 0 0 16.8ZM9 16V8.4h2.6a2.4 2.4 0 0 1 0 4.8H9M11.6 13.2 14.8 16'][(s.menuIcon||0)%6],sub:'',go:()=>{ if(wWait) return this.setState({sentNote:this.pendingNote(wWait)}); if(wLocked) return this.setState({sentNote:'Withdraw unlocks once we confirm your repayment.'}); this.setState({topUpMode:hasLoan,withdrawMode:true}); nav.amount(); },on:!wLocked,wide:true},
           {label:'Top up',path:'M12 5v14M5 12h14',go:()=>{ if(wWait) return this.setState({sentNote:this.pendingNote(wWait)}); if(wLocked) return this.setState({sentNote:'Top up unlocks once we confirm your repayment.'}); this.setState({topUpMode:true,withdrawMode:true}); nav.amount(); }}
         ].map(a=>({...a,justify:a.wide?'flex-start':'center',padX:a.wide?'12px':'0',iconAnim:(a.wide&&!a.locked)?'q-rise 1.8s cubic-bezier(.4,0,.2,1) infinite':'none',span:a.wide?'span 3':'auto',wideOn:!!a.wide,sub:a.sub||'',enter:()=>{},leave:()=>{},bg:a.on?'linear-gradient(180deg,#FFE04A 0%,#FDD10D 100%)':(lightPal?'linear-gradient(180deg,#2E333D 0%,#1C2029 100%)':'linear-gradient(180deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.035) 100%)'),border:a.on?'#FDD10D':(lightPal?'#1C2029':'rgba(255,255,255,.08)'),shadow:a.on?'0 12px 28px rgba(253,209,13,.22),inset 0 1px 0 rgba(255,255,255,.5)':'inset 0 1px 0 rgba(255,255,255,.08)',chip:a.on?'#0B0620':'rgba(255,255,255,.08)',icon:a.on?'#FDD10D':'#FFFFFF',ink:a.on?'#0B0620':'rgba(255,255,255,.9)'})),
         homeActions2:[
@@ -6519,9 +6550,14 @@ input,button,textarea{font-family:inherit}
         ...(()=>{
           const list=this.pushes(s);
           return {
-            alertList:list.map(a=>({title:a.title,body:a.body,
-              onClick:()=>{ this.setState({alertsOpen:false}); if(a.contract){ this.setState({contractPop:a.contract,contractErr:'',contractBusy:false,contractFull:false}); return; } this.switchPanel(a.go,false); }})),
-            hasAlerts:list.length>0, alertCount:String(list.length), noAlerts:list.length===0,
+            alertList:list.map(a=>{ const read=this.isRead(a); return {title:a.title,body:a.body,
+              bd:read?'rgba(var(--q-fg),.10)':'rgba(253,209,13,.32)', bg:read?'rgba(var(--q-fg),.04)':'rgba(253,209,13,.12)', dot:read?'rgba(var(--q-fg),.25)':'var(--q-accent)',
+              onClick:()=>{ this.markRead(a); this.setState({alertsOpen:false, readPop:a}); }}; }),
+            hasAlerts:list.some(a=>!this.isRead(a)), alertCount:String(list.filter(a=>!this.isRead(a)).length), noAlerts:list.length===0,
+            readPopOn:!!s.readPop, readTitle:s.readPop?s.readPop.title:'', readBody:s.readPop?s.readPop.body:'',
+            readCtaOn:!!(s.readPop&&(s.readPop.contract||s.readPop.cta)), readCta:s.readPop?(s.readPop.cta||'Open'):'',
+            onCloseRead:()=>this.setState({readPop:null}),
+            onReadCta:()=>{ const a=s.readPop; this.setState({readPop:null}); if(a&&a.contract) this.setState({contractPop:a.contract,contractErr:'',contractBusy:false,contractFull:false}); },
             alertsOpen:!!s.alertsOpen,
             onOpenAlerts:()=>this.setState({alertsOpen:true}),
             onCloseAlerts:()=>this.setState({alertsOpen:false})

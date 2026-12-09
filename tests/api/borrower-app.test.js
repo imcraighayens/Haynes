@@ -51,7 +51,8 @@ const seed = {
   q1_devices: [],
   q1_otp_challenges: [],
   q1_auth_attempts: [],
-  q1_contracts: []
+  q1_contracts: [],
+  q1_settings: []
 };
 
 const fake = createFakePostgrest(seed);
@@ -336,6 +337,34 @@ describe('borrower book', { concurrency: false }, () => {
     assert.equal(lifted.statusCode, 200);
     const again = await call(quik1, { method: 'POST', path: ['withdrawals'], headers: { cookie: cookieA }, body: { amount: 100, purpose: PURPOSE } });
     assert.equal(again.statusCode, 201);
+  });
+
+  test('withdrawal rules: pause, largest and smallest request, how often, and defaults', async () => {
+    const cookieA = await signIn(CLIENT_A, PIN_A);
+    const H = { authorization: 'Bearer ' + STAFF };
+    const set = (clientId, rules) => call(ledger, { method: 'POST', path: ['quik1-rules'], headers: H, body: { clientId, rules } });
+    const ask = (amount) => call(quik1, { method: 'POST', path: ['withdrawals'], headers: { cookie: cookieA }, body: { amount, purpose: PURPOSE } });
+    const bad = await set(CLIENT_A, { max_request: 100, min_request: 200 });
+    assert.equal(bad.statusCode, 400);
+    assert.equal((await set(CLIENT_A, { paused: true, pause_reason: 'Account under review.' })).statusCode, 200);
+    let r = await ask(100);
+    assert.equal(r.statusCode, 409);
+    assert.equal(r.json().code, 'paused');
+    assert.match(r.json().error, /Account under review/);
+    const me = await call(quik1, { method: 'GET', path: ['me'], headers: { cookie: cookieA } });
+    assert.equal(me.json().rules.paused, true);
+    await set(CLIENT_A, { max_request: 150, min_request: 50 });
+    r = await ask(200); assert.equal(r.statusCode, 400); assert.equal(r.json().code, 'max');
+    r = await ask(20); assert.equal(r.statusCode, 400); assert.equal(r.json().code, 'min');
+    // Defaults apply where the client has no own value.
+    await set(CLIENT_A, {});
+    assert.equal((await set(null, { min_days_between: 7 })).statusCode, 200);
+    const list = await call(ledger, { method: 'GET', path: ['quik1-rules'], headers: H });
+    assert.equal(list.json().defaults.min_days_between, 7);
+    r = await ask(100); assert.equal(r.statusCode, 201);
+    await call(ledger, { method: 'POST', path: ['quik1-applications', r.json().id], headers: H, body: { status: 'approved' } });
+    r = await ask(100); assert.equal(r.statusCode, 409); assert.equal(r.json().code, 'frequency');
+    await set(null, {});
   });
 
   test('a support message reaches Ledger and the reply comes back only to that client', async () => {
@@ -813,6 +842,16 @@ test('the Withdrawals screen is served as a page with no data in it', async () =
   assert.match(String(page.headers['content-type']), /text\/html/);
   assert.match(page.body, /quik1-withdrawals/);
   assert.equal(page.body.includes(NAME_A), false);
+});
+
+test('the Quik1 hub is served at /quik1 with its floating menu and no data in it', async () => {
+  const page = await call(ledger, { method: 'GET', path: ['quik1'] });
+  assert.equal(page.statusCode, 200);
+  assert.match(String(page.headers['content-type']), /text\/html/);
+  for (const s of ['overview', 'access', 'withdrawals', 'payout', 'limits', 'activity']) assert.match(page.body, new RegExp('data-s="' + s + '"'));
+  for (const r of ['quik1-clients', 'quik1-rules', 'quik1-activity', 'quik1-withdrawals']) assert.match(page.body, new RegExp(r));
+  assert.equal(page.body.includes(NAME_A), false);
+  assert.equal(page.headers['cache-control'], 'no-store');
 });
 
 test('an admin sets a client Quik1 limit; the app and Ledger use it, and clearing it goes back to earned', async () => {

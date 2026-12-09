@@ -11,6 +11,8 @@ import { COLUMNS, pick, requireId } from './_lib/validate.js';
 import { aiStatus, completeAi, twilioStatus, sendTwilio } from './_lib/providers.js';
 import { createInvite, revokeInvite, listInvites, listAccessClients, revokeAccess, resetBorrowerDevices, setLoginPin } from './_lib/borrower.js';
 import { WITHDRAWALS_PAGE } from './_lib/withdrawals-page.js';
+import { staffRules, setRules } from './_lib/withdrawal-rules.js';
+import { select as sbSelect } from './_lib/supabase.js';
 import { staffPayoutChanges, decidePayoutChange } from './_lib/payout.js';
 import { staffFeed, staffWithdrawals, staffLimits, setClientLimit, clientLimit, decideApplication, postStaffReply, signStaffDocument, LOAN_COLS, markPaidOut, staffContractLink, liftDeclineHold } from './_lib/borrower-book.js';
 import { availabilityFromLoans } from './_lib/quik1-book.js';
@@ -500,7 +502,7 @@ export default wrap('ledger', async (req, res) => {
   // Login and lock mint or clear the staff cookie. Bearer is not required to call them.
   // /unlock is gone: a PIN must not mint a session, even if a caller still posts one.
   // The Withdrawals screen. The page carries no data; its rows need the staff token.
-  if (head === 'withdrawals' && rest.length === 0 && (req.method === 'GET' || req.method === 'HEAD')) {
+  if ((head === 'withdrawals' || head === 'quik1') && rest.length === 0 && (req.method === 'GET' || req.method === 'HEAD')) {
     res.statusCode = 200;
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
@@ -624,6 +626,20 @@ export default wrap('ledger', async (req, res) => {
     const body = await readBody(req, 4096);
     const who = staffIdentity(req);
     return json(res, 200, await setClientLimit(body && body.clientId, body ? body.limit : null, who && who.email), req);
+  }
+  if (head === 'quik1-rules' && rest.length === 0) {
+    if (req.method === 'GET' || req.method === 'HEAD') return json(res, 200, { ...(await staffRules()), canEdit: await staffIsAdmin(req) }, req);
+    if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
+    if (!(await staffIsAdmin(req))) throw new HttpError(403, 'Only a Ledger admin can change withdrawal rules');
+    const body = await readBody(req, 4096);
+    const who = staffIdentity(req);
+    return json(res, 200, await setRules(body && body.clientId, body && body.rules, who && (who.email || who.displayName)), req);
+  }
+  if (head === 'quik1-activity' && rest.length === 0) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
+    // The Quik1 logbook: client app events and staff Quik1 actions, newest first.
+    const rows = await sbSelect('audit_log', { select: 'id,at,type,ref,customer,amount,by,comment', or: '(type.like.QUIK1*,type.like.borrower_*)', order: 'at.desc', limit: 300 });
+    return json(res, 200, { entries: rows || [] }, req);
   }
   if (head === 'quik1-withdrawals' && rest.length === 0) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
