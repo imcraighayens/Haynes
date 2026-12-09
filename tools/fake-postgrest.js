@@ -21,7 +21,7 @@ export function createFakePostgrest(seed = {}) {
 
   function reset(next) { if (next) Object.assign(base, clone(next)); db = clone(base); log.length = 0; hidden = new Map(); }
 
-  function pkOf(table) { return table === 'q1_repayments' ? 'key' : 'id'; }
+  function pkOf(table) { return table === 'q1_repayments' || table === 'q1_settings' ? 'key' : 'id'; }
   function rowsOf(table) {
     if (!(table in db)) return null; // unknown relation
     if (!Array.isArray(db[table])) db[table] = db[table] ? [db[table]] : [];

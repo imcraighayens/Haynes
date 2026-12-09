@@ -12,6 +12,7 @@ import { logClientEvent, CLIENT_EVENT } from './activity.js';
 import { decodeDocument, uploadPrivate, signPrivate, uploadLedgerDoc, signLedgerDoc } from './storage.js';
 import { quik1Terms, contractBody, contractPdf, sha256Hex, hashIp, rand } from './contract.js';
 import { todaySA } from './quik1-book.js';
+import { rulesFor, assertRules, publicRules } from './withdrawal-rules.js';
 import { payoutFor, publicPayout, assertPayoutReady, requestPayoutChange, staffNote, last4 } from './payout.js';
 
 export const LOAN_COLS = 'id,ref,client_id,principal,status,schedule,instalment_amount,collection_fee,instalments_paid,paid_dates,purpose,issued_on,deleted_at';
@@ -228,7 +229,8 @@ export async function borrowerBook(req) {
     account: await accountOf(who.client.id, loans),
     statements: statementsFromLoans(loans),
     applications: applications.map(publicApplication),
-    messages: messages.map(publicMessage)
+    messages: messages.map(publicMessage),
+    rules: publicRules(await rulesFor(who.client.id), applications)
   };
 }
 
@@ -289,6 +291,8 @@ export async function createWithdrawal(req, body) {
     const when = new Date(held).toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     throw new HttpError(409, `Your last request was declined. You can ask again after ${when}.`, { code: 'hold', until: held });
   }
+  // Staff rules for this client (pause, largest/smallest request, how often).
+  assertRules(await rulesFor(client.id), amount, mine);
   const loans = await loansOf(client.id);
   const account = await accountOf(client.id, loans);
   if (amount > account.available + 0.001) throw new HttpError(400, 'That is more than the credit still available');

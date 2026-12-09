@@ -2,46 +2,40 @@
 document.addEventListener('keydown',(e)=>{if(e.key==='Escape') closeBell();});
 @@REPLACE
 document.addEventListener('keydown',(e)=>{if(e.key==='Escape') closeBell();});
-// patch67: Quik1 loans waiting for pay-out, and the Quik1 sub-menu (inline, like Reports).
+// patch67: Quik1 loans waiting for pay-out, and the single Quik1 link (with badge) to the Quik1 hub.
 (function(){
   // A loan captured from Quik1 holds no money with the client until staff mark it paid out.
   try{ if(Array.isArray(LSTAT)){ if(!LSTAT.some((x)=>(Array.isArray(x)?x[0]:x)==='awaiting_payout')) LSTAT.push(Array.isArray(LSTAT[0])?['awaiting_payout','Awaiting payout']:'awaiting_payout'); }
        else if(LSTAT&&typeof LSTAT==='object'&&!LSTAT.awaiting_payout) LSTAT.awaiting_payout='Awaiting payout'; }catch(e){}
   try{ if(typeof remaining==='function'&&!remaining.__q1){ const base=remaining; remaining=function(l){ if(l&&l.status==='awaiting_payout') return 0; return base.apply(this,arguments); }; remaining.__q1=1; } }catch(e){}
-  // Quik1 opens inline under its tab, exactly like Reports: tab.open + div.subnav.subd with .sub items.
-  const ITEMS=[['/api/ledger/withdrawals','Withdrawals','wait'],['/api/ledger/withdrawals#approved','To pay out','pay'],['/api/ledger/withdrawals#limits','Client limits',''],['/quik1.html','Access','']];
-  // Badges: withdrawals waiting for a decision, and signed loans waiting to be paid out.
+  // Quik1 is one link: it opens the Quik1 hub (Overview, Access, Withdrawals, To pay out, Limits & rules, Activity).
+  const HUB='/api/ledger/quik1';
+  // Badge: withdrawals waiting for a decision plus signed loans waiting to be paid out.
   const COUNT={wait:0,pay:0};
-  // .badge is absolute in the sidebar: on the tab it clears the chevron, under it the badge sits in the row.
-  const badge=(n,sub)=>n>0?`<span class="badge" data-q1b style="${sub?'position:static;margin-left:auto;margin-right:14px':'margin-right:22px'}">${n>99?'99+':n}</span>`:'';
+  const badge=(n)=>n>0?`<span class="badge" data-q1b style="margin-right:12px">${n>99?'99+':n}</span>`:'';
   let busy=false;
-  let open=false; try{ open=localStorage.getItem('q1navOpen')!=='0'; }catch(e){ open=true; }
-  function tab(){ return document.querySelector('nav.tabs a.tab[href="/quik1.html"]'); }
+  function tab(){ return document.querySelector('nav.tabs a.tab[href="/quik1.html"], nav.tabs a.tab[href="'+HUB+'"]'); }
   function paint(){ const t=tab(); if(!t) return;
-    if(!t.querySelector('[data-q1chev]')){ const rep=[...document.querySelectorAll('nav.tabs .tab')].find((b)=>b!==t&&b.querySelectorAll('svg').length>1);
-      if(rep) t.insertAdjacentHTML('beforeend',rep.querySelectorAll('svg')[1].outerHTML.replace('<svg','<svg data-q1chev="1"')); }
-    t.classList.toggle('open',open); t.setAttribute('aria-expanded',String(open));
-    let n=document.getElementById('q1nav');
-    if(open&&(!n||t.nextElementSibling!==n)){ if(n) n.remove(); n=document.createElement('div'); n.id='q1nav'; n.className='subnav subd'; n.setAttribute('aria-label','Quik1');
-      n.innerHTML=ITEMS.map(([h,l,k])=>`<a class="sub" href="${h}" data-q1k="${k}" style="text-decoration:none;display:flex;align-items:center;gap:8px">${l}${k?badge(COUNT[k],1):''}</a>`).join(''); t.after(n); }
-    else if(!open&&n) n.remove();
-    paintBadges(); }
-  function paintBadges(){ const t=tab(); if(!t) return;
+    if(t.getAttribute('href')!==HUB) t.setAttribute('href',HUB);
+    t.classList.remove('open'); t.removeAttribute('aria-expanded');
+    const ch=t.querySelector('[data-q1chev]'); if(ch) ch.remove();
+    const n=document.getElementById('q1nav'); if(n) n.remove();
     const total=COUNT.wait+COUNT.pay, cur=t.querySelector('[data-q1b]'), want=total>0?String(total>99?'99+':total):'';
     if(!want&&cur) cur.remove();
-    else if(want&&(!cur||cur.textContent!==want)){ if(cur) cur.remove(); const ch=t.querySelector('[data-q1chev]'); const h=badge(total); if(ch) ch.insertAdjacentHTML('beforebegin',h); else t.insertAdjacentHTML('beforeend',h); }
-    document.querySelectorAll('#q1nav [data-q1k]').forEach((a)=>{ const k=a.dataset.q1k; if(!k) return; const b=a.querySelector('[data-q1b]'), v=COUNT[k]>0?String(COUNT[k]>99?'99+':COUNT[k]):'';
-      if(!v&&b) b.remove(); else if(v&&(!b||b.textContent!==v)){ if(b) b.remove(); a.insertAdjacentHTML('beforeend',badge(COUNT[k],1)); } }); }
+    else if(want&&(!cur||cur.textContent!==want)){ if(cur) cur.remove(); t.insertAdjacentHTML('beforeend',badge(total)); }
+    t.title=total?total+' Quik1 item'+(total>1?'s':'')+' need you':'Quik1'; }
   async function loadCounts(){ if(typeof biApi!=='function'||(typeof DEMO!=='undefined'&&DEMO)||document.hidden) return;
     try{ const j=await biApi('quik1-withdrawals'); const rows=(j&&j.withdrawals)||[];
       COUNT.wait=rows.filter((r)=>r.status==='new'||r.status==='reviewing').length;
       COUNT.pay=rows.filter((r)=>r.loan&&r.loan.status==='awaiting_payout'&&r.contract&&r.contract.signed).length;
-      busy=true; paintBadges(); busy=false; }catch(e){} }
-  document.addEventListener('click',(e)=>{const t=e.target.closest&&e.target.closest('nav.tabs a.tab[href="/quik1.html"]');
-    if(!t) return; e.preventDefault(); e.stopPropagation(); open=!open; try{ localStorage.setItem('q1navOpen',open?'1':'0'); }catch(x){} paint();},true);
-  // The Ledger redraws the sidebar; put the chevron and the list back each time.
+      busy=true; paint(); busy=false; }catch(e){} }
+  // Open the hub even if the Ledger's own router wants to handle the old link.
+  document.addEventListener('click',(e)=>{const t=e.target.closest&&e.target.closest('nav.tabs a.tab[href="/quik1.html"], nav.tabs a.tab[href="'+HUB+'"]');
+    if(!t||e.metaKey||e.ctrlKey||e.shiftKey) return; e.preventDefault(); e.stopPropagation(); location.href=HUB;},true);
+  // The Ledger redraws the sidebar; put the link and badge back each time.
   new MutationObserver(()=>{ if(busy) return; const t=tab(); if(!t) return;
-    if(!t.querySelector('[data-q1chev]')||((COUNT.wait+COUNT.pay)>0&&!t.querySelector('[data-q1b]'))||t.classList.contains('open')!==open||(open&&(!t.nextElementSibling||t.nextElementSibling.id!=='q1nav'))){ busy=true; paint(); busy=false; } }).observe(document.body,{childList:true,subtree:true});
-  paint(); setTimeout(loadCounts,1500); setInterval(loadCounts,60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) loadCounts(); });
+    if(t.getAttribute('href')!==HUB||t.querySelector('[data-q1chev]')||document.getElementById('q1nav')||((COUNT.wait+COUNT.pay)>0&&!t.querySelector('[data-q1b]'))){ busy=true; paint(); busy=false; } }).observe(document.body,{childList:true,subtree:true});
+  try{ localStorage.removeItem('q1navOpen'); }catch(e){}
+  paint(); setTimeout(loadCounts,1500); setInterval(loadCounts,30000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) loadCounts(); });
 })();
 @@END
