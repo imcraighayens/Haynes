@@ -22,7 +22,8 @@ import { biometricStatus, registerOptions, registerCredential, loginOptions, log
 import {
   borrowerLoans, borrowerLoan, borrowerStatements, borrowerApplications,
   createWithdrawal, addPayoutAccount, borrowerMessages, postBorrowerMessage, attachDocument,
-  previewClients, previewBook, requireBorrower, renewBorrowerSession, clientLimit, LOAN_COLS
+  previewClients, previewBook, requireBorrower, renewBorrowerSession, clientLimit, LOAN_COLS,
+  borrowerContracts, acceptContract
 } from './_lib/borrower-book.js';
 import { availabilityFromLoans } from './_lib/quik1-book.js';
 import { storeBorrowerId } from './_lib/sa-id.js';
@@ -380,6 +381,11 @@ export default wrap('quik1', async (req, res) => {
     if (id) throw new HttpError(404, 'Not found');
     if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
     return json(res, 201, await createWithdrawal(req, await readBody(req, PUBLIC_BODY_CAP)), req);
+  } else if (head === 'contracts') {
+    // GET lists the client's loan contracts; POST /contracts/<id> signs one (PIN or Face ID first).
+    if (!id && (method === 'GET' || method === 'HEAD')) return json(res, 200, await borrowerContracts(req), req);
+    if (id && method === 'POST') return json(res, 200, await acceptContract(req, id, await readBody(req, PUBLIC_BODY_CAP), clientIp(req)), req);
+    throw new HttpError(405, 'Method not allowed');
   } else if (head === 'payout-account') {
     if (id) throw new HttpError(404, 'Not found');
     if (method !== 'POST') throw new HttpError(405, 'Method not allowed');

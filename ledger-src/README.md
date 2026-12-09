@@ -21,6 +21,10 @@ Ledger source is moved in. Every change is also written up in
   1,000-row cap; the bell pauses while the tab is hidden.
 - `patch65.txt`: application documents open again (View, Download, preview), and
   files of any type show under "Other".
+- `patch66.txt`: a bell item opens a pop-up with what happened and the task
+  (Approve a Quik1 withdrawal there; Decline opens Withdrawals for the reason).
+- `patch67.txt`: Quik1 tab opens a sub-menu (Access, Withdrawals, Client limits);
+  loans awaiting payout are a known status and count as nothing out with clients.
 - `brand.mjs`: runs after the build (see `vercel.json`). Builds the app icons and
   favicon from `img/logo-word.png`, puts the logo on the Quik1 access and Assess
   pages, adds the Activity card (`q1log.js`) to the Quik1 access page, and bumps

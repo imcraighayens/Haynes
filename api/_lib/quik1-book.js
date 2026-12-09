@@ -128,7 +128,8 @@ export function loanPosition(loan, today = todaySA()) {
     instalments_left: left,
     dates,
     due: dates[0] || '',
-    past_due: !settled && dates.some(d => d < today),
+    // A loan waiting for pay-out holds its credit but cannot be late: nothing was paid out yet.
+    past_due: !settled && status !== 'awaiting_payout' && dates.some(d => d < today),
     owed,
     to_debit: toDebit,
     principal_outstanding: principalOut

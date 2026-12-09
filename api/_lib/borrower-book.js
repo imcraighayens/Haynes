@@ -2,14 +2,16 @@
 // Withdrawals and messages are status records. Nothing here calls a bank.
 import { randomBytes } from 'node:crypto';
 import { HttpError } from './http.js';
-import { select, selectOne, insert, update, count, eq } from './supabase.js';
+import { select, selectOne, insert, update, patchWhere, count, eq } from './supabase.js';
 import { isSafeId, cleanText, parseAmount, num } from './validate.js';
 import { consoleApplicationId, consoleSourceLabel, inboxSourceFilter, isInboxSource, missingRelation } from './inbox.js';
 import { accountFromLoans, statementsFromLoans, publicProfile, unidentified, earnedLimit } from './quik1-book.js';
 import { readSession, mintBorrowerToken, sessionCookie, requestIsSecure, sessionTtlMs, SESSION_RENEW_AFTER_MS, STEP_UP_MS } from './quik1-session.js';
 import { maskForBorrower } from './sa-id.js';
 import { logClientEvent, CLIENT_EVENT } from './activity.js';
-import { decodeDocument, uploadPrivate, signPrivate } from './storage.js';
+import { decodeDocument, uploadPrivate, signPrivate, uploadLedgerDoc, signLedgerDoc } from './storage.js';
+import { quik1Terms, contractBody, contractPdf, sha256Hex, hashIp, rand } from './contract.js';
+import { todaySA } from './quik1-book.js';
 import { payoutFor, publicPayout, assertPayoutReady, requestPayoutChange, staffNote, last4 } from './payout.js';
 
 export const LOAN_COLS = 'id,ref,client_id,principal,status,schedule,instalment_amount,collection_fee,instalments_paid,paid_dates,purpose,issued_on,deleted_at';
@@ -362,6 +364,13 @@ export async function decideApplication(id, status, amount, note) {
   const payout = next === 'approved' && isWithdrawal(existing) ? await assertPayoutReady(existing.client_id) : null;
   const why = cleanText(note, 300);
   if (next === 'declined' && isWithdrawal(existing) && !why) throw new HttpError(400, 'Give the client a reason', { code: 'reason' });
+  // A withdrawal that already has its loan cannot be moved back or declined from here.
+  const held = isWithdrawal(existing) ? await loanForApplication(existing.id) : null;
+  if (held && next !== 'approved') throw new HttpError(409, 'This withdrawal already has loan ' + cleanText(held.ref, 40) + '. Cancel the loan in Ledger first.', { code: 'has_loan' });
+  // Approving a withdrawal captures the loan (awaiting pay-out) and its contract for the client to sign.
+  const captured = next === 'approved' && isWithdrawal(existing)
+    ? await captureQuik1Loan({ ...existing, amount: num(amount, num(existing.amount)) })
+    : null;
   const now = new Date().toISOString();
   const decided = next === 'approved' || next === 'declined';
   const patch = decided
@@ -379,13 +388,15 @@ export async function decideApplication(id, status, amount, note) {
   const was = String(existing.status || '').toLowerCase();
   if (decided && was !== next && isWithdrawal(existing)) {
     const fixed = num(amount, num(existing.amount)).toFixed(2).split('.');
-    const rand = 'R' + fixed[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + fixed[1];
+    const amt = 'R' + fixed[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + fixed[1];
     const ref = cleanText(rows[0].ref, 40);
     await staffNote(existing.client_id, next === 'approved'
-      ? `Approved: ${rand} (${ref}). The funds will reflect in your ${payout.bank} account ending ${payout.last4} once the payment clears.`
-      : `Declined: ${rand} (${ref}). ${why} The credit it held is free again.`);
+      ? `Approved: ${amt} (${ref}). Open Quik1 and sign your loan contract ${captured.contractRef}. Once you sign, we pay into your ${payout.bank} account ending ${payout.last4}.`
+      : `Declined: ${amt} (${ref}). ${why} The credit it held is free again.`);
   }
-  return publicApplication(rows[0]);
+  const out = publicApplication(rows[0]);
+  if (captured) out.loan = { ref: captured.loanRef, status: 'awaiting_payout', contractRef: captured.contractRef };
+  return out;
 }
 
 function docNames(meta) {
@@ -432,7 +443,8 @@ async function listInboxApplications() {
       limit: 200
     });
     // A deleted test application never shows in the staff inbox.
-    return (rows || []).filter(row => row && isInboxSource(row.source) && row.status !== 'deleted');
+    // Quik1 withdrawals have their own screen (Quik1 > Withdrawals); the inbox is website applications.
+    return (rows || []).filter(row => row && isInboxSource(row.source) && row.status !== 'deleted' && !isWithdrawal(row));
   } catch (err) {
     if (!missingRelation(err)) throw err;
     const code = err && err.code ? String(err.code) : 'missing';
@@ -473,10 +485,16 @@ export async function staffWithdrawals() {
     order: 'created_at.desc',
     limit: 300
   })).filter(r => isWithdrawal(r) && r.status !== 'deleted');
-  const [mandates, payouts] = await Promise.all([
+  const [mandates, payouts, loanRows, contracts] = await Promise.all([
     openMandates(rows.map(r => r.client_id)),
-    payoutFor(rows.map(r => r.client_id))
+    payoutFor(rows.map(r => r.client_id)),
+    optionalRows('loans', { select: 'id,ref,status,application_id,principal,instalment_amount,schedule,deleted_at', origin: eq('quik1') }),
+    optionalRows('q1_contracts', { select: 'id,ref,loan_id,application_id,accepted_at,signed_path' })
   ]);
+  const loanByApp = {};
+  for (const l of loanRows || []) if (l && l.application_id && !l.deleted_at) loanByApp[l.application_id] = l;
+  const contractByLoan = {};
+  for (const c of contracts || []) if (c && c.loan_id) contractByLoan[c.loan_id] = c;
   return {
     withdrawals: rows.map(r => ({
       id: r.id,
@@ -493,7 +511,20 @@ export async function staffWithdrawals() {
       payout: r.decision && r.decision.payTo && String(r.status || '').toLowerCase() === 'approved'
         ? { bank: cleanText(r.decision.payTo.bank, 60), last4: last4(r.decision.payTo.last4), verified: true, pending: null, recorded: true }
         : (payouts[r.client_id] || null),
-      note: r.decision && r.decision.note ? cleanText(r.decision.note, 300) : ''
+      note: r.decision && r.decision.note ? cleanText(r.decision.note, 300) : '',
+      loan: loanByApp[r.id] ? {
+        id: loanByApp[r.id].id,
+        ref: cleanText(loanByApp[r.id].ref, 40),
+        status: String(loanByApp[r.id].status || ''),
+        total: num(loanByApp[r.id].instalment_amount),
+        due: Array.isArray(loanByApp[r.id].schedule) ? loanByApp[r.id].schedule[0] || '' : ''
+      } : null,
+      contract: loanByApp[r.id] && contractByLoan[loanByApp[r.id].id] ? {
+        ref: cleanText(contractByLoan[loanByApp[r.id].id].ref, 40),
+        signed: !!contractByLoan[loanByApp[r.id].id].accepted_at,
+        signedAt: contractByLoan[loanByApp[r.id].id].accepted_at || null,
+        file: !!contractByLoan[loanByApp[r.id].id].signed_path
+      } : null
     }))
   };
 }
@@ -663,4 +694,187 @@ export async function previewBook(clientId) {
     applications: [],
     messages: []
   };
+}
+
+
+// ---- Quik1 loans and contracts ----
+
+const CONTRACT_COLS = 'id,ref,loan_id,client_id,application_id,terms,body,body_sha256,created_at,accepted_at,signed_path';
+
+export async function loanForApplication(applicationId) {
+  const rows = await optionalRows('loans', {
+    select: 'id,ref,client_id,status,origin,application_id,deleted_at',
+    application_id: eq(applicationId)
+  });
+  return (rows || []).find(r => r && !r.deleted_at) || null;
+}
+
+async function nextLoanRef() {
+  const rows = await select('loans', { select: 'ref' });
+  let max = 0;
+  for (const r of rows || []) {
+    const m = /^ECL-(\d+)$/.exec(String(r && r.ref || ''));
+    if (m) max = Math.max(max, parseInt(m[1], 10));
+  }
+  return 'ECL-' + String(max + 1).padStart(3, '0');
+}
+
+// Approve -> one loan (awaiting pay-out) + one contract. Safe to call twice for the same withdrawal.
+export async function captureQuik1Loan(app, now = new Date()) {
+  const existing = await loanForApplication(app.id);
+  if (existing) {
+    const c = await selectOne('q1_contracts', { select: 'ref', loan_id: eq(existing.id) });
+    return { loanId: existing.id, loanRef: existing.ref, contractRef: c ? c.ref : '' };
+  }
+  const client = await selectOne('clients', { select: 'id,ref,name,deleted_at', id: eq(app.client_id) });
+  if (!client || client.deleted_at) throw new HttpError(404, 'Client not found');
+  const mandate = (await openMandates([client.id]))[client.id];
+  if (!mandate) throw new HttpError(409, 'No active NuPay mandate for this client. Load one in NuPay first.', { code: 'no_mandate' });
+  const today = todaySA(now);
+  const terms = quik1Terms(num(app.amount), today);
+  if (!(terms.principal > 0)) throw new HttpError(400, 'Nothing to lend');
+  const loanId = 'l' + now.getTime();
+  const loanRef = await nextLoanRef();
+  const purpose = cleanText(app.purpose, 120) || 'Personal';
+  const contractRef = 'QC-' + loanRef.replace(/^ECL-/, '');
+  await insert('loans', [{
+    id: loanId,
+    ref: loanRef,
+    client_id: client.id,
+    application_id: app.id,
+    principal: terms.principal,
+    return_rate_pct: terms.ratePct,
+    instalment_amount: terms.total,
+    collection_fee: terms.collectionFee,
+    schedule: [terms.dueDate],
+    status: 'awaiting_payout',
+    status_at: now.toISOString(),
+    mandate_id: mandate.mandateId,
+    contract_ref: contractRef,
+    purpose,
+    origin: 'quik1',
+    issued_by: 'Quik1',
+    updated_by: 'quik1-approve'
+  }], { returning: false });
+  const body = contractBody(terms, {
+    ref: contractRef, loanRef, clientName: cleanText(client.name, 120) || 'Client',
+    clientRef: cleanText(client.ref, 40), mandateId: mandate.mandateId, date: today, purpose
+  });
+  await insert('q1_contracts', [{
+    id: newId('qc'),
+    ref: contractRef,
+    loan_id: loanId,
+    client_id: client.id,
+    application_id: app.id,
+    terms,
+    body,
+    body_sha256: sha256Hex(body),
+    created_by: 'ledger'
+  }], { returning: false });
+  await logClientEvent({ type: CLIENT_EVENT.loanCaptured, client, amount: terms.principal, ref: loanRef,
+    comment: 'From Quik1 ' + cleanText(app.ref || '', 40) + ' · contract ' + contractRef + ' sent to sign' });
+  return { loanId, loanRef, contractRef };
+}
+
+function publicContract(c, loan) {
+  const t = c.terms || {};
+  return {
+    id: c.id,
+    ref: cleanText(c.ref, 40),
+    loanRef: loan ? cleanText(loan.ref, 40) : '',
+    amount: num(t.principal),
+    charge: num(t.charge),
+    fee: num(t.collectionFee),
+    total: num(t.total),
+    due: t.dueDate || '',
+    body: String(c.body || ''),
+    sha256: c.body_sha256,
+    signed: !!c.accepted_at,
+    signedAt: c.accepted_at || null,
+    // Nothing to sign once the loan is gone.
+    open: !c.accepted_at && !!loan && !loan.deleted_at && String(loan.status) === 'awaiting_payout'
+  };
+}
+
+export async function borrowerContracts(req) {
+  const { client } = await requireBorrower(req);
+  const rows = await optionalRows('q1_contracts', { select: CONTRACT_COLS, client_id: eq(client.id), order: 'created_at.desc' });
+  const loans = await loansOf(client.id);
+  const byId = Object.fromEntries(loans.map(l => [l.id, l]));
+  return {
+    contracts: (rows || [])
+      .filter(c => c && c.client_id === client.id && byId[c.loan_id])
+      .map(c => publicContract(c, byId[c.loan_id]))
+  };
+}
+
+// The client signs: PIN or Face ID in the last few minutes, the exact text, then a PDF to Ledger.
+export async function acceptContract(req, contractId, body, ip, now = new Date()) {
+  const { client, session } = await requireBorrower(req);
+  if (!isSafeId(contractId)) throw new HttpError(400, 'bad id');
+  const c = await selectOne('q1_contracts', { select: CONTRACT_COLS, id: eq(contractId) });
+  if (!c || c.client_id !== client.id) throw new HttpError(404, 'Contract not found');
+  const loan = (await loansOf(client.id)).find(l => l.id === c.loan_id);
+  if (!loan) throw new HttpError(404, 'Contract not found');
+  if (c.accepted_at) return { contract: publicContract(c, loan) };
+  if (String(loan.status) !== 'awaiting_payout') throw new HttpError(409, 'This contract can no longer be signed');
+  if (!freshlyConfirmed(session, now.getTime())) {
+    throw new HttpError(403, 'Confirm with your PIN or Face ID to sign', { code: 'confirm' });
+  }
+  // The client signs the text they were shown, not a later edit.
+  const seen = cleanText(body && body.sha256, 64).toLowerCase();
+  if (seen !== c.body_sha256 || sha256Hex(c.body) !== c.body_sha256) {
+    throw new HttpError(409, 'This contract changed. Close it and open it again.', { code: 'changed' });
+  }
+  const at = now.toISOString();
+  const pdf = contractPdf(c.body, [
+    'SIGNING RECORD',
+    'Signed electronically in Quik1 by ' + (cleanText(client.name, 120) || 'the client') + ' on ' + at.replace('T', ' ').slice(0, 19) + ' UTC.',
+    'Confirmed with PIN or Face ID. Session ' + String(session.id).slice(0, 12) + '.',
+    'Text fingerprint (SHA-256): ' + c.body_sha256
+  ]);
+  const path = 'clients/' + client.id + '/contract__' + now.getTime() + '__' + cleanText(c.ref, 40).replace(/[^A-Za-z0-9._-]/g, '_') + '.pdf';
+  await uploadLedgerDoc(path, pdf);
+  const rows = await patchWhere('q1_contracts', { id: eq(c.id), accepted_at: 'is.null' }, {
+    accepted_at: at,
+    accepted_session: session.id,
+    accepted_ip_hash: hashIp(ip),
+    signed_path: path
+  });
+  const saved = rows && rows[0] ? rows[0] : { ...c, accepted_at: at, signed_path: path };
+  await logClientEvent({ type: CLIENT_EVENT.contractSigned, client, amount: num(c.terms && c.terms.principal), ref: loan.ref,
+    comment: 'Contract ' + cleanText(c.ref, 40) + ' signed in Quik1' });
+  return { contract: publicContract(saved, loan) };
+}
+
+// Staff: pay-out is recorded only after the client signed.
+export async function markPaidOut(loanId, by, now = new Date()) {
+  if (!isSafeId(loanId)) throw new HttpError(400, 'bad id');
+  const loan = await selectOne('loans', { select: LOAN_COLS + ',origin,application_id', id: eq(loanId) });
+  if (!loan || loan.deleted_at || loan.origin !== 'quik1') throw new HttpError(404, 'Loan not found');
+  if (String(loan.status) !== 'awaiting_payout') throw new HttpError(409, 'Loan ' + cleanText(loan.ref, 40) + ' is not waiting for pay-out');
+  const c = await selectOne('q1_contracts', { select: 'id,ref,accepted_at', loan_id: eq(loan.id) });
+  if (!c || !c.accepted_at) throw new HttpError(409, 'The client has not signed the contract yet', { code: 'unsigned' });
+  const today = todaySA(now);
+  const due = Array.isArray(loan.schedule) ? loan.schedule[0] : '';
+  if (!due || due <= today) {
+    throw new HttpError(409, 'The signed repayment date (' + (due || 'none') + ') has passed. Do not pay out; ask the client for a new request.', { code: 'stale' });
+  }
+  const rows = await patchWhere('loans', { id: eq(loan.id), status: eq('awaiting_payout') }, {
+    status: 'issued', status_at: now.toISOString(), issued_on: today, updated_by: cleanText(by, 120) || 'ledger'
+  });
+  if (!rows || !rows.length) throw new HttpError(409, 'Already paid out');
+  const client = await selectOne('clients', { select: 'id,ref,name', id: eq(loan.client_id) });
+  await logClientEvent({ type: CLIENT_EVENT.paidOut, client, amount: num(loan.principal), ref: loan.ref,
+    comment: 'Paid out at FNB' + (by ? ' · ' + cleanText(by, 120) : '') });
+  await staffNote(loan.client_id, `Paid out: ${rand(num(loan.principal))} for loan ${cleanText(loan.ref, 40)}. Repay ${rand(num(loan.instalment_amount))} on ${due}.`);
+  return { id: loan.id, ref: loan.ref, status: 'issued', issuedOn: today };
+}
+
+export async function staffContractLink(loanId) {
+  if (!isSafeId(loanId)) throw new HttpError(400, 'bad id');
+  const c = await selectOne('q1_contracts', { select: 'id,ref,body,accepted_at,signed_path', loan_id: eq(loanId) });
+  if (!c) throw new HttpError(404, 'No contract for this loan');
+  if (c.signed_path) return { ref: c.ref, signed: true, url: await signLedgerDoc(c.signed_path, 120) };
+  return { ref: c.ref, signed: false, body: String(c.body || '') };
 }

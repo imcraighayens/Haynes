@@ -923,6 +923,39 @@ input,button,textarea{font-family:inherit}
         </div>
       </div>
     </sc-if>
+    <!-- Loan contract: shown after a withdrawal is approved. Signing needs a fresh PIN or Face ID check. -->
+    <sc-if value="{{ contractPopOn }}">
+      <div sc-camel-on-click="{{ onCloseContract }}" style="position:absolute;inset:0;z-index:97;background:rgba(6,7,10,.5);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);display:flex;align-items:flex-end;justify-content:center;padding:0 10px calc(10px + env(safe-area-inset-bottom))">
+        <div sc-camel-on-click="{{ stopClick }}" class="q-bank-pop q-contract-pop" role="dialog" aria-modal="true" aria-labelledby="q-contract-h" style="width:100%;max-width:420px;max-height:calc(100% - 68px - var(--q-safe-top, env(safe-area-inset-top, 0px)));overflow-y:auto;scrollbar-width:none;background:var(--q-surface);color:var(--q-ink);border:1px solid rgba(var(--q-fg),.12);border-radius:28px;padding:22px 20px 20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 24px 60px -12px rgba(0,0,0,.55),inset 0 1px 0 rgba(var(--q-fg),.08);animation:q-up .34s cubic-bezier(.33,1,.68,1)">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <span style="font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">{{ contractRefLine }}</span>
+              <span id="q-contract-h" style="font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.1">Sign your<br>loan contract<span style="color:var(--q-accent)">.</span></span>
+            </div>
+            <button sc-camel-on-click="{{ onCloseContract }}" aria-label="Close" style="flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid rgba(var(--q-fg),.16);background:rgba(var(--q-fg),.08);display:grid;place-items:center;cursor:pointer"><svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:var(--q-ink);stroke-width:2.2;stroke-linecap:round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+          </div>
+          <div style="display:flex;flex-direction:column;border-radius:20px;background:rgba(var(--q-fg),.05);border:1px solid rgba(var(--q-fg),.1)">
+            <sc-for list="{{ contractRows }}" as="r" hint-placeholder-count="5">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 16px;border-top:1px solid {{ r.line }}">
+                <span style="font-size:14px;color:rgba(var(--q-fg),.65)">{{ r.k }}</span>
+                <span style="font-size:{{ r.size }};font-weight:{{ r.weight }};letter-spacing:-.01em;text-align:right">{{ r.v }}</span>
+              </div>
+            </sc-for>
+          </div>
+          <button sc-camel-on-click="{{ onToggleContractText }}" aria-expanded="{{ contractFullOn }}" style="display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 16px;border-radius:16px;border:1px solid rgba(var(--q-fg),.14);background:transparent;color:var(--q-ink);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer"><span>{{ contractTextLabel }}</span><svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:var(--q-ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform:rotate({{ contractChevron }});transition:transform .25s"><path d="M9.4 6.4 15 12l-5.6 5.6"></path></svg></button>
+          <sc-if value="{{ contractFullOn }}">
+            <div style="white-space:pre-wrap;font-size:12.5px;line-height:1.55;color:rgba(var(--q-fg),.8);padding:14px 16px;border-radius:16px;background:rgba(var(--q-fg),.04);border:1px solid rgba(var(--q-fg),.08);max-height:280px;overflow-y:auto">{{ contractText }}</div>
+          </sc-if>
+          <div style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:rgba(253,209,13,.10);border:1px solid rgba(253,209,13,.28)">
+            <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:18px;height:18px;margin-top:1px;fill:none;stroke:var(--q-accent);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3.5 5 6.4v5.2c0 4.3 3 7.6 7 8.9 4-1.3 7-4.6 7-8.9V6.4Z M9.2 12.2l2 2 3.8-4"></path></svg>
+            <span style="font-size:12.5px;line-height:1.5;color:rgba(var(--q-fg),.75)">Signing with your PIN or Face ID is your electronic signature. We pay out only after you sign, and a copy stays in Quik1.</span>
+          </div>
+          <sc-if value="{{ contractErrOn }}"><span role="alert" style="font-size:13px;color:#FF6B5E">{{ contractErr }}</span></sc-if>
+          <button sc-camel-on-click="{{ onSignContract }}" style="width:100%;height:56px;border-radius:999px;border:0;background:#FDD10D;color:#0B0620;font:inherit;font-size:16px;font-weight:700;cursor:pointer;opacity:{{ contractBtnOp }}">{{ contractBtnLabel }}</button>
+          <button sc-camel-on-click="{{ onCloseContract }}" style="width:100%;min-height:44px;border:0;background:transparent;color:rgba(var(--q-fg),.65);font:inherit;font-size:14px;font-weight:500;cursor:pointer">Later</button>
+        </div>
+      </div>
+    </sc-if>
     <!-- Decision on a withdrawal, shown once. -->
     <sc-if value="{{ decisionPopOn }}">
       <div sc-camel-on-click="{{ onCloseDecision }}" style="position:absolute;inset:0;z-index:95;background:rgba(6,7,10,.5);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);display:flex;align-items:flex-end;justify-content:center;padding:0 10px calc(10px + env(safe-area-inset-bottom))">
@@ -3356,7 +3389,7 @@ input,button,textarea{font-family:inherit}
       splashMs:0, splashDone:false, amountInput:null, toastSeen:false,
       screen:'login', loginMode:'new', authing:false, customer:false, activeLoan:null,
       pageOut:false, closing:'', panelPhase:'', menuIcon:0, payoutAt:0,
-    employment:'', estIncome:'', estExpenses:'', payMethod:'', hideAmounts:false, cardIdx:0, alertsOpen:false, payoutPop:false, payoutForm:{bank:'',bankName:'',branch:'',acc:'',type:'',holder:''}, payoutErr:'', payoutBusy:false, payout:null, decisionPop:null, mandateSigned:false, desktopView:false, agTicked:false, closedLoans:[], letter:null, sentNote:'', agreement:null, agreementLast:null,
+    employment:'', estIncome:'', estExpenses:'', payMethod:'', hideAmounts:false, cardIdx:0, alertsOpen:false, payoutPop:false, payoutForm:{bank:'',bankName:'',branch:'',acc:'',type:'',holder:''}, payoutErr:'', payoutBusy:false, payout:null, decisionPop:null, contractPop:null, contractBusy:false, contractErr:'', contractFull:false, mandateSigned:false, desktopView:false, agTicked:false, closedLoans:[], letter:null, sentNote:'', agreement:null, agreementLast:null,
       baseAmount:0, interestPaid:0, graduated:false, approvedAmount:null, upgradeTo:null, amountError:'', otpMode:false, loginIntro:true, phone:'', phoneError:'', otp:'', smsChallenge:false, faceFail:false, menuOpen:false,
       linkId:null, linkDecision:null,
       borrower:'', amount:2500, term:3, purpose:'', purposeError:'',
@@ -4204,7 +4237,7 @@ input,button,textarea{font-family:inherit}
       }
       return fetch(this.borrowerApi('/me'),{credentials:'same-origin',headers:{accept:'application/json'}})
         .then(r=>r.ok?r.json():null)
-        .then(j=>{ if(j&&j.identified===true) this.setState(this.homeFromBook(j)); })
+        .then(j=>{ if(j&&j.identified===true){ this.setState(this.homeFromBook(j)); this.loadContracts(); } })
         .catch(()=>{});
     }
     previewHeaders(){
@@ -4290,6 +4323,72 @@ input,button,textarea{font-family:inherit}
       const d=this.state.decisionPop;
       if(d&&d.id){ try{ const a=this.seenDecisions().filter(x=>x!==d.id); a.unshift(d.id); localStorage.setItem('q1SeenDecisions',JSON.stringify(a.slice(0,60))); }catch(e){} }
       this.setState({decisionPop:null});
+      if(d&&d.verdict==='approved') setTimeout(()=>this.loadContracts(),300);
+    }
+    // Loan contracts waiting for the client's signature (an approved withdrawal makes one).
+    loadContracts(){
+      if(this.state.guest||this.state.previewClientId) return Promise.resolve(null);
+      return this.apiFetch('/contracts',{credentials:'same-origin',headers:{accept:'application/json'}})
+        .then(r=>r.ok?r.json():null)
+        .then(j=>{
+          const list=j&&Array.isArray(j.contracts)?j.contracts:[];
+          this.contractsOpen=list.filter(c=>c&&c.open);
+          const st=this.state, skip=this.contractLater||{};
+          if(st.contractPop||st.decisionPop||st.payoutPop) return;
+          const next=this.contractsOpen.find(c=>!skip[c.id]);
+          if(next) this.setState({contractPop:next, contractErr:'', contractBusy:false, contractFull:false});
+        })
+        .catch(()=>{});
+    }
+    closeContract(){
+      const c=this.state.contractPop;
+      if(c&&c.id){ this.contractLater=Object.assign({},this.contractLater,{[c.id]:1}); }
+      this.setState({contractPop:null, contractErr:'', contractFull:false});
+    }
+    signContract(){
+      const c=this.state.contractPop;
+      if(!c||this.state.contractBusy) return;
+      this.setState({contractBusy:true, contractErr:''});
+      this.apiFetch('/contracts/'+encodeURIComponent(c.id),{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','accept':'application/json'},body:JSON.stringify({sha256:c.sha256})})
+        .then(async r=>{
+          let j=null; try{ j=await r.json(); }catch(e){ j=null; }
+          if(r.status===403&&j&&j.code==='confirm'&&!this.contractConfirmTried){
+            this.contractPending={contract:c,at:Date.now()};
+            this.setState({contractPop:null, contractBusy:false, screen:'login', customer:false, loginMode:'pin', pinPhase:'sign', pinFirst:'', otp:'', otpMode:true, loginIntro:false, smsChallenge:false, faceFail:false, pinNote:'Confirm with your PIN or Face ID to sign contract '+(c.ref||'')+'.'});
+            return;
+          }
+          this.contractConfirmTried=false;
+          if(!r.ok){ this.setState({contractBusy:false, contractPop:c, contractErr:String((j&&j.error)||'Could not sign. Try again.').slice(0,160)}); return; }
+          this.contractsOpen=(this.contractsOpen||[]).filter(x=>x.id!==c.id);
+          this.setState({contractPop:null, contractBusy:false, sentNote:'Contract '+(c.ref||'')+' signed. Our team now pays '+this.money(c.amount).replace(' ','\u00a0')+' into your account. A copy stays in Quik1.'});
+          this.refreshBook();
+        })
+        .catch(()=>this.setState({contractBusy:false, contractPop:c, contractErr:'Could not reach Quik1. Try again.'}));
+    }
+    contractView(s){
+      const c=s.contractPop;
+      const longDate=v=>{ const p=String(v||'').split('-').map(Number); if(p.length!==3||!p[0]) return ''; return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('en-ZA',{day:'numeric',month:'long',year:'numeric'}); };
+      const row=(k,v,big,first)=>({k,v,size:big?'18px':'15px',weight:big?700:600,line:first?'transparent':'rgba(var(--q-fg),.08)'});
+      return {
+        contractPopOn:!!c,
+        contractRefLine:c?('Contract '+(c.ref||'')+(c.loanRef?' · '+c.loanRef:'')):'',
+        contractRows:c?[
+          row('Paid to you',this.money(c.amount),false,true),
+          row('35% charge',this.money(c.charge)),
+          row('Collection fee',this.money(c.fee)),
+          row('You repay',this.money(c.total),true),
+          row('On',longDate(c.due))
+        ]:[],
+        contractFullOn:!!(c&&s.contractFull),
+        contractTextLabel:s.contractFull?'Hide the full contract':'Read the full contract',
+        contractChevron:s.contractFull?'90deg':'0deg',
+        contractText:c?String(c.body||''):'',
+        onToggleContractText:()=>this.setState(st=>({contractFull:!st.contractFull})),
+        contractErrOn:!!s.contractErr, contractErr:s.contractErr||'',
+        contractBtnLabel:s.contractBusy?'Signing…':'Sign with PIN or Face ID', contractBtnOp:s.contractBusy?.6:1,
+        onSignContract:()=>this.signContract(),
+        onCloseContract:()=>this.closeContract()
+      };
     }
     payoutMissing(){ const p=this.state.payout; return !!p&&!p.verified&&!p.pending; }
     openPayout(after){
@@ -4399,6 +4498,9 @@ input,button,textarea{font-family:inherit}
         this.setState(Object.assign({pinBusy:false,authing:false,screen:'home',customer:true,otp:'',liId:'',pinNote:'',pinPhase:'sign',pinFirst:'',challengeId:''}, this.homeFromBook(payload)));
         const wd=this.wdPending; this.wdPending=null;
         if(wd&&payload&&payload.identified===true&&Date.now()-wd.at<5*60*1000){ this.wdConfirmTried=true; this.sendWithdrawal(wd.amount,wd.purpose); }
+        const cp=this.contractPending; this.contractPending=null;
+        if(cp&&payload&&payload.identified===true&&Date.now()-cp.at<5*60*1000){ this.contractConfirmTried=true; this.setState({contractPop:cp.contract, contractBusy:false}); setTimeout(()=>this.signContract(),0); }
+        else if(payload&&payload.identified===true) setTimeout(()=>this.loadContracts(),400);
         const ps=this.payoutPendingSave; this.payoutPendingSave=null;
         if(ps&&payload&&payload.identified===true&&Date.now()-ps.at<5*60*1000){ this.payoutConfirmTried=true; this.setState({payoutPop:true}); setTimeout(()=>this.savePayout(),0); }
         if(payload&&payload.identified===true){
@@ -4703,9 +4805,9 @@ input,button,textarea{font-family:inherit}
         onCloseDecision:()=>this.closeDecision(),
         decisionRef:d?('Withdrawal '+(d.ref||'')):'',
         decisionHead:ok?'Approved':'Declined',
-        decisionBody:!d?'':ok?(amt+' will reflect in '+pay+' once the payment clears.'):('Your request for '+amt+' was declined. The credit it held is free again.'),
+        decisionBody:!d?'':ok?('Sign your loan contract next. Once you sign, '+amt+' is paid into '+pay+'.'):('Your request for '+amt+' was declined. The credit it held is free again.'),
         decisionNoteOn:!!(d&&!ok&&d.note), decisionNote:d&&d.note?d.note:'',
-        decisionCta:ok?'Done':'OK',
+        decisionCta:ok?'Sign the contract':'OK',
         decisionTint:ok?'rgba(74,222,128,.16)':'rgba(255,107,94,.14)', decisionInk:ok?'#4ADE80':'#FF6B5E',
         decisionIcon:ok?'M5 12.5l4.2 4.2L19 7':'M7 7l10 10M17 7 7 17'
       };
@@ -6786,6 +6888,7 @@ input,button,textarea{font-family:inherit}
         bankBtnBg:(s.bankWait||this.bankWaitSaved())?'rgba(var(--q-fg),.10)':'#FDD10D', bankBtnInk:(s.bankWait||this.bankWaitSaved())?'var(--q-ink)':'#0B0620',
         onBankWaitlist:()=>this.joinBankWaitlist(),
         ...this.payoutView(s),
+        ...this.contractView(s),
         bankFeatures:[
           ['Everyday account','Get paid into Quik1 and see your money and credit together','M3.8 7.4h16.4v10.2a1.4 1.4 0 0 1-1.4 1.4H5.2a1.4 1.4 0 0 1-1.4-1.4ZM3.8 11h16.4M7.4 15h3'],
           ['Quik1 card','Tap to pay in store and shop online','M6.4 4.6h11.2a1.6 1.6 0 0 1 1.6 1.6v11.6a1.6 1.6 0 0 1-1.6 1.6H6.4a1.6 1.6 0 0 1-1.6-1.6V6.2a1.6 1.6 0 0 1 1.6-1.6ZM8 8.2h3.6v3H8ZM14 9.4a3 3 0 0 1 0 4.2M15.8 8a5 5 0 0 1 0 7'],

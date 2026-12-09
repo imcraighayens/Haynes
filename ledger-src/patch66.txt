@@ -1,0 +1,90 @@
+@@FIND
+  const items=all.map((g)=>`<div class="bi${tms(g.at)>s?' new':''}">
+@@REPLACE
+  const items=all.map((g,i)=>`<div class="bi${tms(g.at)>s?' new':''}" data-bi="${i}" role="button" tabindex="0" aria-label="Open: ${esc(g.customer||'Client')}, ${esc(actLabel(g))}">
+@@END
+@@FIND
+.actrow .who{display:inline-block;
+@@REPLACE
+.bellpop .bi[data-bi]{cursor:pointer;border-radius:10px}
+.bellpop .bi[data-bi]:hover,.bellpop .bi[data-bi]:focus-visible{background:var(--panel2);outline:none}
+.bellpop .bi[data-bi] b::after{content:"\203A";float:right;color:var(--muted);font-weight:400}
+.bip{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(6,8,12,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.bipbox{width:100%;max-width:440px;max-height:calc(100vh - 32px);overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:22px 20px 20px;border-radius:18px;background:var(--panel);border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.bipbox .bhead{display:flex;align-items:flex-start;gap:12px}
+.bipbox h2{margin:0;font-size:19px;flex:1}
+.bipbox .bx{flex:none;width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg);font:inherit;font-size:18px;cursor:pointer}
+.bipbox p{margin:0}
+.bipbox .facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
+.bipbox .facts span{color:var(--muted)}
+.bipbox .todo{padding:12px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-size:14px}
+.bipbox .todo b{display:block;margin-bottom:4px}
+.bipbox .chips{display:flex;gap:6px;flex-wrap:wrap}
+.bipbox .chip{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line)}
+.bipbox .chip.ok{color:var(--ok);border-color:rgba(74,222,128,.35)}
+.bipbox .chip.warn{color:var(--warn);border-color:rgba(245,196,81,.4)}
+.bipbox .acts2{display:flex;gap:8px;flex-wrap:wrap}
+.bipbox .acts2 .btn{flex:1;min-height:44px}
+.bipbox .btn.go{background:var(--accent);color:var(--on,#10110c);border-color:var(--accent);font-weight:700}
+.bipbox .btn.no{color:var(--bad);border-color:rgba(255,107,94,.45)}
+.bipbox .btn[disabled]{opacity:.45;cursor:not-allowed}
+@media (max-width:560px){.bip{place-items:end center;padding:0 10px calc(10px + env(safe-area-inset-bottom))}}
+.actrow .who{display:inline-block;
+@@END
+@@FIND
+document.addEventListener('keydown',(e)=>{if(e.key==='Escape') closeBell();});
+@@REPLACE
+document.addEventListener('keydown',(e)=>{if(e.key==='Escape') closeBell();});
+// Bell item -> pop-up with what happened and the task to manage (patch66).
+const BI_TODO={
+  'QUIK1 DRAW REQUESTED':['Decide the withdrawal','Approve only when a NuPay mandate covers the amount. Approving captures the loan (awaiting payout) and sends the client a contract to sign. Pay at FNB only after they sign.'],
+  'QUIK1 LOAN CAPTURED':['Wait for the signature','The loan is captured as awaiting payout. The client signs the contract in Quik1 with their PIN.'],
+  'QUIK1 CONTRACT SIGNED':['Pay out at FNB','The client signed. Pay the amount at FNB, then press Mark paid out in Withdrawals.'],
+  'QUIK1 PAID OUT':['Nothing to do','Paid out and the loan is issued. The client was told the repayment date.'],
+  'QUIK1 PIN RESET REQUESTED':['Set a temporary PIN','Call the number on file to confirm it is the client, then set a temporary PIN in Quik1 access.'],
+  'QUIK1 LOCKED':['Unlock with a new PIN','Quik1 locked after wrong PINs. Call the client to confirm, then set a temporary PIN in Quik1 access.'],
+  'QUIK1 WRONG PIN':['Watch this client','Three wrong PINs in a row. If the client did not do this, reset their phone in Quik1 access.'],
+  'QUIK1 NEW PHONE':['Check it was the client','A phone not used before signed in. If the client did not do this, reset their phone in Quik1 access.'],
+  'QUIK1 FACE ID ON':['Nothing to do','The client turned on Face ID on their phone.'],
+  'QUIK1 LIMIT SET':['Nothing to do','A Ledger admin changed this client’s Quik1 limit. Check affordability is on file (NCA).']
+};
+async function biToken(){if(DEMO) return ''; const s=await sb.auth.getSession(); return (s&&s.data&&s.data.session&&s.data.session.access_token)||'';}
+async function biApi(path,opts){const t=await biToken(); if(!t&&!DEMO) throw new Error('Sign in again and retry.');
+  const r=await fetch('/api/ledger/'+path,Object.assign({cache:'no-store'},opts||{},{headers:Object.assign({accept:'application/json',authorization:'Bearer '+t},(opts&&opts.headers)||{})}));
+  let j={}; try{j=await r.json();}catch(e){} if(!r.ok) throw new Error(j.error||'That did not work. Check your connection and try again.'); return j;}
+function biClose(){const w=$('#bip'); if(w) w.remove();}
+function biOpen(i){const g=bellAll().slice(0,15)[Number(i)]; if(!g) return; closeBell(); biClose();
+  const todo=BI_TODO[g.type]||['Nothing to do','For your information.'];
+  const facts=[['Client',g.customer||'Client'],['When',DT(g.at)]].concat(Number(g.amount)?[['Amount',R(g.amount)]]:[]).concat(g.ref&&g.ref!=='—'?[['Reference',g.ref]]:[]).concat(g.comment?[[g.type==='QUIK1 DRAW REQUESTED'?'For':'Note',g.comment]]:[]);
+  const access=['QUIK1 PIN RESET REQUESTED','QUIK1 LOCKED','QUIK1 WRONG PIN','QUIK1 NEW PHONE'].includes(g.type);
+  const w=document.createElement('div'); w.id='bip'; w.className='bip'; w.setAttribute('role','dialog'); w.setAttribute('aria-modal','true'); w.setAttribute('aria-labelledby','bip_h');
+  w.innerHTML=`<div class="bipbox"><div class="bhead"><h2 id="bip_h">${esc(g.customer||'Client')}: ${esc(actLabel(g))}</h2><button class="bx" data-bipx aria-label="Close">×</button></div>
+    <div class="facts">${facts.map(([k,v])=>`<span>${esc(k)}</span><div>${esc(v)}</div>`).join('')}</div>
+    <div class="todo"><b>${esc(todo[0])}</b>${esc(todo[1])}</div>
+    <div id="bip_task"></div><div class="err" id="bip_err" role="alert"></div>
+    <div class="acts2" id="bip_acts">${access?'<a class="btn go" href="/quik1.html" style="text-align:center;text-decoration:none;display:grid;place-items:center">Open Quik1 access</a>':''}${['QUIK1 LOAN CAPTURED','QUIK1 CONTRACT SIGNED','QUIK1 PAID OUT'].includes(g.type)?'<a class="btn go" href="/api/ledger/withdrawals#approved" style="text-align:center;text-decoration:none;display:grid;place-items:center">Open Withdrawals</a>':''}${g.type==='QUIK1 LIMIT SET'?'<a class="btn go" href="/api/ledger/withdrawals#limits" style="text-align:center;text-decoration:none;display:grid;place-items:center">Open client limits</a>':''}<button class="btn" data-bipx>Close</button></div></div>`;
+  document.body.append(w); w.querySelector('.bx').focus();
+  if(g.type==='QUIK1 DRAW REQUESTED') biDraw(g);}
+async function biDraw(g){const box=$('#bip_task'), acts=$('#bip_acts'); if(!box) return; box.innerHTML='<div class="mut">Loading the request…</div>';
+  try{const j=DEMO?{withdrawals:[]}:await biApi('quik1-withdrawals'); const x=(j.withdrawals||[]).find((r)=>r.ref&&r.ref===g.ref);
+    if(!x){box.innerHTML='<div class="mut">This request is no longer waiting. Open Withdrawals to see all requests.</div>'; acts.insertAdjacentHTML('afterbegin','<a class="btn go" href="/api/ledger/withdrawals" style="text-align:center;text-decoration:none;display:grid;place-items:center">Open Withdrawals</a>'); return;}
+    const waiting=x.status==='new'||x.status==='reviewing', m=x.mandate;
+    box.innerHTML=`<div class="chips"><span class="chip ${waiting?'warn':x.status==='approved'?'ok':''}">${waiting?'Waiting':esc(x.status.charAt(0).toUpperCase()+x.status.slice(1))}</span>${m?`<span class="chip ok">Mandate ${esc(m.mandateId)}${m.loanRef?' · '+esc(m.loanRef):''}</span>`:'<span class="chip warn">No NuPay mandate</span>'}</div>`;
+    // Decline needs a reason for the client, so it opens the Withdrawals screen.
+    if(waiting) acts.insertAdjacentHTML('afterbegin',`<button class="btn go" data-bipok="${esc(x.id)}"${m?'':' disabled title="Load a NuPay mandate first"'}>Approve</button><a class="btn no" href="/api/ledger/withdrawals" style="text-align:center;text-decoration:none;display:grid;place-items:center">Decline…</a>`);
+    else acts.insertAdjacentHTML('afterbegin','<a class="btn" href="/api/ledger/withdrawals" style="text-align:center;text-decoration:none;display:grid;place-items:center">Open Withdrawals</a>');
+  }catch(e){box.innerHTML=''; $('#bip_err').textContent=e.message||'The request did not load.';}}
+async function biDecide(id,verdict,btn){const err=$('#bip_err'); err.textContent=''; document.querySelectorAll('#bip_acts button').forEach((b)=>b.disabled=true); btn.textContent=verdict==='approved'?'Approving…':'Declining…';
+  try{await biApi('quik1-applications/'+encodeURIComponent(id),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({status:verdict})}); biClose(); toast(verdict==='approved'?'Approved. The loan waits for the client to sign; pay out after.':'Withdrawal declined.');}
+  catch(e){err.textContent=e.message; document.querySelectorAll('#bip_acts button').forEach((b)=>b.disabled=false); btn.textContent=verdict==='approved'?'Approve':'Decline';}}
+document.addEventListener('click',(e)=>{const it=e.target.closest('[data-bi]'); if(it){e.stopPropagation(); biOpen(it.dataset.bi); return;}
+  if(e.target.closest('[data-bipx]')||e.target.id==='bip'){biClose(); return;}
+  const ok=e.target.closest('[data-bipok]'); if(ok&&!ok.disabled){biDecide(ok.dataset.bipok,'approved',ok); return;}
+  const no=e.target.closest('[data-bipno]'); if(no&&!no.disabled){biDecide(no.dataset.bipno,'declined',no);}},true);
+document.addEventListener('keydown',(e)=>{if(e.key==='Escape') biClose(); if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.matches&&e.target.matches('[data-bi]')){e.preventDefault(); biOpen(e.target.dataset.bi);}});
+@@END
+@@FIND
+const ACT_NAMES={'QUIK1 PIN RESET REQUESTED':'Asked for a PIN reset',
+@@REPLACE
+const ACT_NAMES={'QUIK1 LIMIT SET':'Quik1 limit changed','QUIK1 LOAN CAPTURED':'Quik1 loan captured','QUIK1 CONTRACT SIGNED':'Signed the Quik1 contract','QUIK1 PAID OUT':'Quik1 loan paid out','QUIK1 PIN RESET REQUESTED':'Asked for a PIN reset',
+@@END

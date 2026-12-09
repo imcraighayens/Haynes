@@ -45,6 +45,7 @@ export const SIGNUP_STATUS = ['Pending review', 'Approved', 'Declined'];
 // Loose console/ldb vocabulary → DB enum. Unknown values are dropped by `pick` (key removed) so
 // the row keeps its current status instead of failing the whole op on a check constraint.
 const LOAN_STATUS_ALIASES = {
+  awaiting_payout: 'awaiting_payout', 'awaiting payout': 'awaiting_payout',
   issued: 'issued', active: 'issued', current: 'issued', open: 'issued', running: 'issued', live: 'issued',
   overdue: 'overdue', late: 'overdue', arrears: 'overdue', 'in arrears': 'overdue', defaulted: 'overdue',
   paid: 'paid', closed: 'paid', completed: 'paid', complete: 'paid', 'paid up': 'paid', 'paid in full': 'paid', pif: 'paid',

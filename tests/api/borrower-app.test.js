@@ -50,7 +50,8 @@ const seed = {
   q1_sessions: [],
   q1_devices: [],
   q1_otp_challenges: [],
-  q1_auth_attempts: []
+  q1_auth_attempts: [],
+  q1_contracts: []
 };
 
 const fake = createFakePostgrest(seed);
@@ -205,11 +206,14 @@ describe('borrower book', { concurrency: false }, () => {
       method: 'GET', path: ['quik1-feed'], headers: { authorization: 'Bearer ' + STAFF }
     });
     assert.equal(feed.statusCode, 200);
-    const row = feed.json().applications.find(a => a.extId === created.id);
+    // Withdrawals have their own Ledger screen; the Applications inbox is website applications only.
+    assert.equal(feed.json().applications.some(a => a.extId === created.id), false);
+    const wd = await call(ledger, { method: 'GET', path: ['quik1-withdrawals'], headers: { authorization: 'Bearer ' + STAFF } });
+    const row = wd.json().withdrawals.find(a => a.id === created.id);
     assert.ok(row);
     assert.equal(row.status, 'new');
     assert.equal(row.name, NAME_A);
-    assert.equal(row.existingClientId, CLIENT_A);
+    assert.equal(row.clientId, CLIENT_A);
 
     const hidden = await call(quik1, { method: 'GET', path: ['applications'], headers: { cookie: cookieB } });
     assert.equal(hidden.statusCode, 200);
@@ -229,7 +233,84 @@ describe('borrower book', { concurrency: false }, () => {
     const stillHidden = await call(quik1, { method: 'GET', path: ['applications'], headers: { cookie: cookieB } });
     assert.equal(stillHidden.json().applications.some(a => a.id === created.id), false);
     assert.equal(fake.db.q1_borrowers.length, borrowersBefore);
-    assert.equal(fake.db.loans.length, seed.loans.length);
+    // Approval captures exactly one loan for that client, marked From Quik1 and waiting for pay-out.
+    const made = fake.db.loans.filter(l => l.application_id === created.id);
+    assert.equal(made.length, 1);
+    assert.equal(made[0].client_id, CLIENT_A);
+    assert.equal(made[0].origin, 'quik1');
+    assert.equal(made[0].status, 'awaiting_payout');
+  });
+
+  test('approve -> contract -> client signs with PIN -> PDF in Ledger -> paid out', async () => {
+    const cookieA = await signIn(CLIENT_A, PIN_A);
+    const cookieB = await signIn(CLIENT_B, PIN_B);
+    const sent = await call(quik1, { method: 'POST', path: ['withdrawals'], headers: { cookie: cookieA }, body: { amount: 300, purpose: PURPOSE } });
+    assert.equal(sent.statusCode, 201);
+    const appId = sent.json().id;
+    const ok = await call(ledger, { method: 'POST', path: ['quik1-applications', appId], headers: { authorization: 'Bearer ' + STAFF }, body: { status: 'approved' } });
+    assert.equal(ok.statusCode, 200);
+    assert.equal(ok.json().loan.status, 'awaiting_payout');
+    // Approving twice never makes a second loan or contract.
+    await call(ledger, { method: 'POST', path: ['quik1-applications', appId], headers: { authorization: 'Bearer ' + STAFF }, body: { status: 'approved' } });
+    const loans = fake.db.loans.filter(l => l.application_id === appId);
+    assert.equal(loans.length, 1);
+    const loan = loans[0];
+    assert.equal(loan.principal, 300);
+    assert.equal(loan.return_rate_pct, 35);
+    assert.equal(loan.instalment_amount, 414.05); // 405 + 2.234% collection fee
+    assert.equal(loan.mandate_id, 'DCPRDTESTA01');
+    assert.match(loan.schedule[0], /^\d{4}-\d{2}-24$/);
+    assert.equal(fake.db.q1_contracts.filter(c => c.loan_id === loan.id).length, 1);
+    // Cannot be declined once the loan exists.
+    const undo = await call(ledger, { method: 'POST', path: ['quik1-applications', appId], headers: { authorization: 'Bearer ' + STAFF }, body: { status: 'declined', note: 'x' } });
+    assert.equal(undo.statusCode, 409);
+
+    // Pay-out is locked until the client signs.
+    const early = await call(ledger, { method: 'POST', path: ['quik1-loans', loan.id, 'paid-out'], headers: { authorization: 'Bearer ' + STAFF } });
+    assert.equal(early.statusCode, 409);
+    assert.equal(early.json().code, 'unsigned');
+
+    const mine = await call(quik1, { method: 'GET', path: ['contracts'], headers: { cookie: cookieA } });
+    const c = mine.json().contracts.find(x => x.loanRef === loan.ref);
+    assert.ok(c && c.open);
+    assert.match(c.body, /Electronic Communications and Transactions Act/);
+    assert.match(c.body, /NCRCP18811/);
+    const theirs = await call(quik1, { method: 'GET', path: ['contracts'], headers: { cookie: cookieB } });
+    assert.equal(theirs.json().contracts.length, 0);
+    const stolen = await call(quik1, { method: 'POST', path: ['contracts', c.id], headers: { cookie: cookieB }, body: { sha256: c.sha256 } });
+    assert.equal(stolen.statusCode, 404);
+    const wrongText = await call(quik1, { method: 'POST', path: ['contracts', c.id], headers: { cookie: cookieA }, body: { sha256: '0'.repeat(64) } });
+    assert.equal(wrongText.statusCode, 409);
+
+    // A session older than the step-up window must confirm with the PIN first.
+    const sess = fake.db.q1_sessions.find(x => x.client_id === CLIENT_A && !x.revoked_at && Date.parse(x.created_at) > Date.now() - 60000);
+    const was = sess.created_at;
+    sess.created_at = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    const stale = await call(quik1, { method: 'POST', path: ['contracts', c.id], headers: { cookie: cookieA }, body: { sha256: c.sha256 } });
+    assert.equal(stale.statusCode, 403);
+    assert.equal(stale.json().code, 'confirm');
+    sess.created_at = was;
+
+    const signed = await call(quik1, { method: 'POST', path: ['contracts', c.id], headers: { cookie: cookieA }, body: { sha256: c.sha256 } });
+    assert.equal(signed.statusCode, 200);
+    assert.equal(signed.json().contract.signed, true);
+    const row = fake.db.q1_contracts.find(x => x.id === c.id);
+    assert.match(row.signed_path, new RegExp('^clients/' + CLIENT_A + '/contract__\\d+__QC-'));
+    assert.ok(fake.db._storage['ledger-docs/' + row.signed_path], 'PDF saved to the client file in Ledger');
+
+    const wd = await call(ledger, { method: 'GET', path: ['quik1-withdrawals'], headers: { authorization: 'Bearer ' + STAFF } });
+    const w = wd.json().withdrawals.find(x => x.id === appId);
+    assert.equal(w.loan.ref, loan.ref);
+    assert.equal(w.contract.signed, true);
+
+    const paid = await call(ledger, { method: 'POST', path: ['quik1-loans', loan.id, 'paid-out'], headers: { authorization: 'Bearer ' + STAFF } });
+    assert.equal(paid.statusCode, 200);
+    assert.equal(fake.db.loans.find(l => l.id === loan.id).status, 'issued');
+    const twice = await call(ledger, { method: 'POST', path: ['quik1-loans', loan.id, 'paid-out'], headers: { authorization: 'Bearer ' + STAFF } });
+    assert.equal(twice.statusCode, 409);
+    const link = await call(ledger, { method: 'GET', path: ['quik1-loans', loan.id, 'contract'], headers: { authorization: 'Bearer ' + STAFF } });
+    assert.equal(link.statusCode, 200);
+    assert.equal(link.json().signed, true);
   });
 
   test('a support message reaches Ledger and the reply comes back only to that client', async () => {
@@ -645,7 +726,7 @@ describe('borrower book', { concurrency: false }, () => {
     assert.equal(ok.statusCode, 200);
     const toA = fake.db.q1_messages.filter(m => m.client_id === CLIENT_A && m.author === 'staff');
     assert.equal(toA.length, 1);
-    assert.match(toA[0].body, /will reflect in your Example Bank account ending 1234/);
+    assert.match(toA[0].body, /sign your loan contract QC-\d+\. Once you sign, we pay into your Example Bank account ending 1234/);
     assert.equal(toA[0].body.includes('62000001234'), false);
     // Approving again does not message the client twice.
     await call(ledger, { method: 'POST', path: ['quik1-applications', a.json().id], headers: { authorization: 'Bearer ' + STAFF }, body: { status: 'approved' } });

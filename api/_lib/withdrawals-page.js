@@ -32,6 +32,7 @@ h1{font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:-.02em;margin:0
 .meta{color:var(--muted);font-size:13px}
 .amt{font-weight:700;font-size:20px;text-align:right;white-space:nowrap}
 .chips{display:flex;gap:6px;flex-wrap:wrap;grid-column:1/-1}
+.ctext{white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,monospace;max-height:50vh;overflow:auto;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--panel2);border:1px solid var(--line)}
 .chip.ok{color:var(--ok);border-color:rgba(74,222,128,.35)}
 .chip.warn{color:var(--warn);border-color:rgba(245,196,81,.4)}
@@ -87,6 +88,8 @@ button,input{font-family:inherit}
 <script>
 (function(){
   var rows = [], filter = 'waiting', sb = null, limits = [], canEdit = false, limitsLoaded = false;
+  if (location.hash === '#limits') filter = 'limits';
+  if (location.hash === '#approved') filter = 'approved';
   var $ = function(s){ return document.querySelector(s); };
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function money(n){ var v = Number(n || 0); return 'R' + v.toLocaleString('en-ZA', {minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2}); }
@@ -204,10 +207,56 @@ button,input{font-family:inherit}
         ? '<div class="acts"><button class="btn go" data-ok="' + esc(r.id) + '"' + (m && payReady ? '' : ' disabled') + '>Approve</button><button class="btn no" data-no="' + esc(r.id) + '">Decline</button>'
           + (p && p.pending ? '<button class="btn" data-chk="' + esc(p.pending.id) + '" data-name="' + esc(r.name) + '">Check new account</button>' : '') + '</div>'
           + (why ? '<p class="why">' + esc(why) + '</p>' : '')
+        : r.loan ? loanActs(r)
         : (r.note ? '<p class="meta" style="grid-column:1/-1;margin:0">Reason: ' + esc(r.note) + '</p>' : '');
+      var lc = !r.loan ? '' : '<span class="chip">From Quik1 · ' + esc(r.loan.ref) + '</span>'
+        + (r.loan.status === 'awaiting_payout' ? '<span class="chip warn">Awaiting payout</span>' : r.loan.status === 'issued' ? '<span class="chip ok">Paid out</span>' : '<span class="chip">' + esc(r.loan.status) + '</span>')
+        + (r.contract ? (r.contract.signed ? '<span class="chip ok">Contract ' + esc(r.contract.ref) + ' signed ' + esc(day(r.contract.signedAt)) + '</span>' : '<span class="chip warn">Contract ' + esc(r.contract.ref) + ' not signed yet</span>') : '');
       return '<div class="row"><div><div class="who">' + esc(r.name) + '</div><div class="meta">' + esc(r.ref) + ' · ' + esc(r.purpose || 'No purpose') + ' · ' + esc(day(r.at)) + '</div></div>'
-        + '<div class="amt">' + money(r.amount) + '</div><div class="chips">' + st + mandate + pay + '</div>' + acts + '</div>';
+        + '<div class="amt">' + money(r.amount) + '</div><div class="chips">' + st + (r.loan ? lc : mandate + pay) + '</div>' + acts + '</div>';
     }).join('');
+  }
+  function loanActs(r){
+    var L = r.loan, C = r.contract, waiting = L.status === 'awaiting_payout', signed = !!(C && C.signed);
+    var why = waiting && !signed ? 'Pay out only after the client signs the contract in Quik1.'
+      : waiting ? 'Signed. Pay ' + money(r.amount) + ' at FNB, then mark it paid out. Repays ' + money(L.total) + ' on ' + esc(day(L.due)) + '.' : '';
+    return '<div class="acts">' + (waiting ? '<button class="btn go" data-paid="' + esc(L.id) + '"' + (signed ? '' : ' disabled') + '>Mark paid out</button>' : '')
+      + (C ? '<button class="btn" data-ct="' + esc(L.id) + '">View contract</button>' : '') + '</div>'
+      + (why ? '<p class="why">' + why + '</p>' : '');
+  }
+  function paidOut(loanId){
+    var r = rows.find(function(x){ return x.loan && x.loan.id === loanId; }); if (!r) return;
+    closePop();
+    var w = document.createElement('div'); w.id = 'pop'; w.className = 'pop'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+    w.innerHTML = '<div class="box"><h2>Mark paid out</h2><p><b>' + esc(r.name) + '</b> · ' + money(r.amount) + ' · ' + esc(r.loan.ref) + '</p>'
+      + '<p class="meta">Only after the money left FNB to <b>' + esc(r.payout ? r.payout.bank + ' ···· ' + r.payout.last4 : 'the client') + '</b>. The loan becomes Issued and the client is told when it repays.</p>'
+      + '<label class="tick"><input type="checkbox" id="pown"> I paid ' + money(r.amount) + ' at FNB</label>'
+      + '<div class="err" id="perr" role="alert"></div><div class="acts"><button class="btn go" id="pgo">Mark paid out</button><button class="btn" id="px">Cancel</button></div></div>';
+    document.body.append(w);
+    $('#px').onclick = closePop;
+    w.addEventListener('click', function(e){ if (e.target === w) closePop(); });
+    $('#pgo').onclick = function(){
+      if (!$('#pown').checked) { $('#perr').textContent = 'Tick the box once the payment has gone.'; return; }
+      var b = $('#pgo'); b.disabled = true; b.textContent = 'Saving…';
+      api('quik1-loans/' + encodeURIComponent(loanId) + '/paid-out', {method:'POST'})
+        .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(j){ if (!res.ok) throw new Error(j.error || 'That did not work.'); return j; }); })
+        .then(function(){ closePop(); toast('Paid out. The client has been told.'); load(); })
+        .catch(function(e){ $('#perr').textContent = e.message || 'That did not work.'; b.disabled = false; b.textContent = 'Mark paid out'; });
+    };
+  }
+  function viewContract(loanId){
+    api('quik1-loans/' + encodeURIComponent(loanId) + '/contract')
+      .then(function(res){ return res.json().then(function(j){ if (!res.ok) throw new Error(j.error || 'load'); return j; }); })
+      .then(function(j){
+        if (j.url) { window.open(j.url, '_blank', 'noopener'); return; }
+        closePop();
+        var w = document.createElement('div'); w.id = 'pop'; w.className = 'pop'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+        w.innerHTML = '<div class="box"><h2>Contract ' + esc(j.ref) + '</h2><p class="meta">Not signed yet. This is the text the client sees.</p><pre class="ctext">' + esc(j.body) + '</pre><div class="acts"><button class="btn" id="px">Close</button></div></div>';
+        document.body.append(w);
+        $('#px').onclick = closePop;
+        w.addEventListener('click', function(e){ if (e.target === w) closePop(); });
+      })
+      .catch(function(){ toast('Could not open the contract. Try again.'); });
   }
   function load(){
     api('quik1-withdrawals').then(function(r){
@@ -229,7 +278,7 @@ button,input{font-family:inherit}
     var approve = verdict === 'approved';
     w.innerHTML = '<div class="box"><h2>' + (approve ? 'Approve' : 'Decline') + ' withdrawal</h2><p><b>' + esc(r.name) + '</b> · ' + money(r.amount) + '</p>'
       + (approve
-        ? '<p class="meta">Pay to <b>' + esc(r.payout.bank) + ' ···· ' + esc(r.payout.last4) + '</b>. The client is told the funds will reflect in that account. No money moves from here: pay it out at FNB.</p>'
+        ? '<p class="meta">Approving captures a loan under this client, marked From Quik1 and <b>awaiting payout</b> (35% flat, one payment on the next 24th), and sends the client a contract to sign in Quik1. Pay to <b>' + esc(r.payout.bank) + ' ···· ' + esc(r.payout.last4) + '</b> at FNB only after they sign.</p>'
         : '<p class="meta">The client sees this reason in Quik1.</p><div class="quick"><button data-q="Your credit limit does not cover this right now.">Over limit</button><button data-q="An instalment is overdue. Bring your account up to date and ask again.">Arrears</button><button data-q="We could not confirm your payout account.">Account not confirmed</button></div><textarea id="preason" maxlength="300" placeholder="Reason for the client"></textarea>')
       + '<div class="err" id="perr" role="alert"></div><div class="acts"><button class="btn ' + (approve ? 'go' : 'no') + '" id="pgo">' + (approve ? 'Approve' : 'Decline') + '</button><button class="btn" id="px">Cancel</button></div></div>';
     document.body.append(w);
@@ -243,7 +292,7 @@ button,input{font-family:inherit}
       var b = $('#pgo'); b.disabled = true; b.textContent = approve ? 'Approving…' : 'Declining…';
       api('quik1-applications/' + encodeURIComponent(id), {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({status: verdict, note: note})})
         .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(j){ if (!res.ok) throw new Error(j.error || 'That did not work.'); return j; }); })
-        .then(function(){ r.status = verdict; r.note = note; closePop(); render(); toast(approve ? 'Approved. The client has been told.' : 'Declined. The client has been told.'); })
+        .then(function(j){ r.status = verdict; r.note = note; closePop(); render(); toast(approve ? 'Approved. Loan ' + ((j && j.loan && j.loan.ref) || '') + ' is waiting for the client to sign.' : 'Declined. The client has been told.'); load(); })
         .catch(function(e){ $('#perr').textContent = e.message || 'That did not work.'; b.disabled = false; b.textContent = approve ? 'Approve' : 'Decline'; });
     };
   }
@@ -281,11 +330,14 @@ button,input{font-family:inherit}
     var ck = e.target.closest('[data-chk]'); if (ck) { check(ck.dataset.chk, ck.dataset.name); return; }
     var t = e.target.closest('[data-f]'); if (t) { filter = t.dataset.f; render(); if (filter === 'limits' && !limitsLoaded) loadLimits(); return; }
     var lim = e.target.closest('[data-lim]'); if (lim) { editLimit(lim.dataset.lim); return; }
+    var pd = e.target.closest('[data-paid]'); if (pd && !pd.disabled) { paidOut(pd.dataset.paid); return; }
+    var ct = e.target.closest('[data-ct]'); if (ct) { viewContract(ct.dataset.ct); return; }
     var ok = e.target.closest('[data-ok]'); if (ok && !ok.disabled) { ask(ok.dataset.ok, 'approved'); return; }
     var no = e.target.closest('[data-no]'); if (no) { ask(no.dataset.no, 'declined'); }
   });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closePop(); });
   load();
+  if (filter === 'limits') { render(); loadLimits(); }
   setInterval(function(){ if (!document.hidden && !$('#pop')) load(); }, 60000);
 })();
 </script>
