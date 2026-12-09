@@ -98,3 +98,29 @@ test('the Ledger and other pages on the host do not run the check', async () => 
   const w = boot({ pathname: '/ledger/' });
   assert.deepEqual(Object.keys(w.win), []);
 });
+
+test('a signed-in client gets the new page when they come back to the app, not while using it', async () => {
+  const w = boot();
+  w.signedIn = true;
+  await w.load();
+  w.tag = '"v2"';
+  w.later(120000);
+  await w.check();
+  assert.equal(w.reloads, 0, 'not while the app is in use');
+  w.later(120000);
+  (w.handlers.visibilitychange || []).forEach((fn) => fn({ type: 'visibilitychange' }));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(w.reloads, 1, 'reloads on return');
+});
+
+test('a signed-in client with something typed is not reloaded on return', async () => {
+  const w = boot();
+  w.signedIn = true;
+  w.fields = [{ value: '1500' }];
+  await w.load();
+  w.tag = '"v2"';
+  w.later(120000);
+  (w.handlers.visibilitychange || []).forEach((fn) => fn({ type: 'visibilitychange' }));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(w.reloads, 0);
+});

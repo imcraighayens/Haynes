@@ -3265,23 +3265,31 @@ input,button,textarea{font-family:inherit}
         .then(function (r) { return r.ok ? (r.headers.get('etag') || null) : null; })
         .catch(function () { return null; });
     }
-    function idle() {
-      if (Date.now() - touched < 15000) return false;
-      if (document.querySelector('.q-dock:not(.q-auth-dock)')) return false;
+    function nothingTyped() {
       var fields = document.querySelectorAll('input, textarea');
       for (var i = 0; i < fields.length; i++) { if (fields[i].value) return false; }
       return true;
     }
-    function check() {
+    // Signed-in clients stay signed in, so they also get the new page: when they come
+    // back to the app (it was in the background) with nothing typed. Their session and
+    // book reload from the server, so nothing is lost.
+    function idle(back) {
+      if (Date.now() - touched < 15000) return false;
+      if (!nothingTyped()) return false;
+      if (document.querySelector('.q-dock:not(.q-auth-dock)')) return !!back;
+      return true;
+    }
+    function check(e) {
       if (document.hidden) return;
-      if (newer) { if (idle()) location.reload(); return; }
+      var back = !!(e && (e.type === 'visibilitychange' || e.type === 'pageshow'));
+      if (newer) { if (idle(back)) location.reload(); return; }
       var now = Date.now();
       if (now - asked < 60000) return;
       asked = now;
       pageTag().then(function (tag) {
         if (!tag) return;
         if (mine === null) { mine = tag; return; }
-        if (tag !== mine) { newer = true; if (idle()) location.reload(); }
+        if (tag !== mine) { newer = true; if (idle(back)) location.reload(); }
       });
     }
     ['pointerdown', 'keydown'].forEach(function (ev) {
@@ -3289,7 +3297,7 @@ input,button,textarea{font-family:inherit}
     });
     window.addEventListener('load', function () { pageTag().then(function (tag) { if (mine === null) mine = tag; }); });
     document.addEventListener('visibilitychange', check);
-    window.addEventListener('pageshow', function (e) { if (e.persisted) check(); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) check(e); });
     setInterval(check, 5 * 60000);
     window.__q1FreshCheck = check;
   })();
