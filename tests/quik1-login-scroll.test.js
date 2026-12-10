@@ -198,7 +198,7 @@ test('login controls scroll into view and click at 320x568 and 375x812', { skip,
         const newHead = await page.evaluate(place, 'Enter your ID and PIN.');
         assert.equal(newHead.missing, undefined, JSON.stringify(newHead));
         assert.equal(newHead.fully, true, JSON.stringify(newHead));
-        const idField = await page.evaluate(place, '13 digits');
+        const idField = await page.evaluate(place, 'SA ID number');
         assert.equal(idField.missing, undefined, JSON.stringify(idField));
         assert.equal(idField.fully, true, JSON.stringify(idField));
         assert.equal(idField.clickable, true, JSON.stringify(idField));
