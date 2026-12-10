@@ -12,7 +12,7 @@ Screens are in `screens/<date>/`.
 - **Client links** (PR #95, `c102817`): invite and sign-in links always open on quik1.app. Production deploy `dpl_FRgJxywo5srq8ThrXo4jTcdwLcZb`.
 
 ### Withdrawal flow: pop-ups, payout account, decision
-- **Status:** Preview. PR #97, branch `withdrawal-flow`. Waiting for: the new table (`q1_payout_changes`) to be applied, then Craig's go to merge.
+- **Status:** Live, 8 Dec 21:44 SAST. PR #97 squash-merged (`74e61aa`), production deploy `dpl_CCdJusS3pa3Hdtk5UrGoTpDrbgzB` (roll back: `dpl_FRgJxywo5srq8ThrXo4jTcdwLcZb`). Table `q1_payout_changes` applied 21:30 (row security on, no public access). End-to-end run on a test client still to do.
 - **Asked for:** "I want these as pop up and also test the entire flow ... if approved then notification should come saying funds will reflect in the registered account if one is not loaded the app will pop up the edit card details".
 - **Quik1:** withdraw steps and Status are content-sized pop-ups. No payout account on file: "Add the account we pay into" pop-up, then the request is sent. Approved or declined shows once as a pop-up (approved names the bank and the last 4 digits only).
 - **Ledger Withdrawals:** payout chip per row; Approve needs a NuPay mandate and a verified account; decline needs a reason; "Check new account" with Verify or Reject.
@@ -23,12 +23,41 @@ Screens are in `screens/<date>/`.
 
 ---
 
+## 2026-12-08
+
+> **Go-live, 8 Dec 2026, 11:53 SAST** (Craig: "Go all"). Quik1 and server: PR #93 squash-merged (`15bb695`), ecoloans `dpl_4AB66i2t6qaFY163Jm67ocM167HR`. Ledger: `dpl_CyBm2oFoQ5hsRg9JEft9jHndgUKZ` on quik1ledger.com (rollback: `dpl_8jaNe2gyS8jrzrQLCxG4qBhu7Q5u`). Database: migration `20261208100000_ledger_docs_bucket_and_grants`.
+
+### Ledger: application documents open again, with View and Download
+- **Status:** Live (see go-live above). Checked on quik1ledger.com with EW-1100: four files, preview opens.
+- **Asked for:** "fix the documents access for me as i need to open them yet i cant create an ability to doenload and view them as clinets sent them in ledger".
+- **Cause:** the viewer looked for the reference with a word boundary, but the pop-up joins the client's name onto it ("NameEW-1100"), so it never switched on. The files, storage rules and links were fine.
+- **What changed (`ledger-src/patch65.txt`):** reference found wherever it sits; each file has View and Download; the preview has Open in new tab, Download and Close; file names show in full; any file type the website adds later shows under "Other". Links last 2 minutes and need a signed-in staff session.
+- **Screens:** `ledger/application-documents-desktop-sample.png`, `ledger/application-documents-phone-sample.png` (sample data).
+
+### Ledger Quik1 access page: the page's own "Are you sure?" pop-up
+- **Status:** Live.
+- **Why:** the browser confirm box froze the page, and Vercel reported "INP 1,881 ms" on `button.btn` (screenshot from Craig, 4 Dec).
+- **What changed (`ledger-src/brand.mjs`):** Send a new access code, Reset their phone and Remove access ask in an in-page pop-up. Cancel, Escape or tapping outside does nothing; Confirm runs the action once.
+- **Screens:** `ledger/quik1-access-confirm-desktop-sample.png`, `ledger/quik1-access-confirm-phone-sample.png`.
+
+### Quik1: a home-screen shortcut picks up new versions by itself
+- **Status:** Live.
+- **Asked for:** "when we have quick1 saved as a weblink shortcut on screen how can we push update without reinstall".
+- **What changed (`quik1/index.html`):** when the app comes back to the front (and every 5 minutes), it asks the server whether the page changed and reloads, but only on the sign-in screen with nothing typed and no tap in the last 15 seconds. A signed-in client is never reloaded.
+- **Tested:** `tests/quik1-fresh-check.test.js` (7 tests) and a browser run.
+
+### Database: documents bucket and permission clean-up
+- **Status:** Applied 8 Dec 2026. No row read, changed or removed (15 clients, 80 loans before and after).
+- **What changed:** private `ledger-docs` bucket (PDF, JPG, PNG, WEBP, 10 MB) so staff uploads on client and loan pages work; staff can read and add, nobody can overwrite or delete through the API. Backup tables closed to signed-in users. TRUNCATE, TRIGGER and REFERENCES removed from signed-in users on every table (TRUNCATE skips row security and the no-delete triggers; no app uses it).
+- **Still open:** leaked-password check (Supabase dashboard, Craig); POPIA retention period for payslips and bank statements.
+
 ## 2026-12-04
 
 > **Go-live, 4 Dec 2026, 09:40 SAST.** Quik1: PR #87 squash-merged to master (`9bc8351`), production deploy `dpl_364yuDMaAnDx3DWB6q5BWjCmQuJG` on quik1.app. Ledger: production deploy `dpl_CXySHr4Y1MGLUkSJMQVw8ppy1iTc` on quik1ledger.com (patches 58 to 61, logo, Activity card). To roll back the Ledger, promote `dpl_AVpQSbcmbTZbxkBfuiuRao9T7yun` (patch57).
 
 ### Data reads: time limit, fixed page order, and loud failures
-- **Status:** Preview. Branch `data-pull-polish`, waiting for Craig's go. Nothing live changed. No database change.
+- **Status:** Live, 8 Dec 2026 11:53 SAST (Craig: "Go all"). PR #93, master `15bb695`; ecoloans `dpl_4AB66i2t6qaFY163Jm67ocM167HR`; Ledger `dpl_CyBm2oFoQ5hsRg9JEft9jHndgUKZ` (rollback: `dpl_8jaNe2gyS8jrzrQLCxG4qBhu7Q5u`).
+- **Review fix:** a reply that starts and then stalls is cut off by the same 12-second limit (Codex P2).
 - **Asked for:** "polish the database features of pulling data and make sure is protected and run codetest and polish errors".
 - **What changed (server, used by Quik1 and the Ledger):**
   - Every database call now stops after 12 seconds and answers "Database timed out" (504), so a page can retry. Before, a stalled call could hang until the platform killed it.
@@ -39,7 +68,7 @@ Screens are in `screens/<date>/`.
   - If a read hits the 1,000-row cap, the Ledger warns that totals are incomplete.
   - The bell stops polling while the tab is hidden and checks once when staff come back.
 - **Database review (read-only, nothing changed):** every table has row security on; the public key can read and write nothing; staff tables need an active employee row; client PIN, session and device tables are reachable only by the server; the logbook is append-only and clients, loans, bank entries and the logbook cannot be hard-deleted.
-- **Found, not fixed (needs Craig's go):** the `ledger-docs` storage bucket does not exist, so document upload on the Ledger's client and loan pages cannot work; two backup tables still carry grants for signed-in users (row security blocks them); leaked-password check is off.
+- **Found then:** missing `ledger-docs` bucket, backup-table grants, leaked-password check off. The first two are fixed below; the last is a Supabase dashboard switch only Craig can turn on.
 - **Where:** `api/_lib/supabase.js`, `api/_lib/storage.js`, `ledger-src/patch64.txt`.
 - **Tested:** `tests/db-client.test.js` (6 new tests); full suite 485 pass, 0 fail; Ledger load checked against a stand-in database for a clean load, a failed bank read, a capped read and a failed client read; layout harness clean at 1280, 390 and 320 wide.
 - **Screens:** none. No visible change unless a read fails.
