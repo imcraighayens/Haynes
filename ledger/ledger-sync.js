@@ -135,7 +135,9 @@
   function api(method, path, body, opts) {
     var c = cfg(), base = String(c.url || '').replace(/\/+$/, ''), p = String(path || ''), url = base + (p.charAt(0) === '/' ? p : '/' + p);
     var headers = { 'Accept': 'application/json', 'Content-Type': 'application/json' };
-    if (c.key) { headers['Authorization'] = 'Bearer ' + c.key; headers['apikey'] = c.key; }
+    // sessionOnly is the PIN-set call. That route rejects the machine key, so the
+    // staff cookie is the only credential sent.
+    if (c.key && !(opts && opts.sessionOnly)) { headers['Authorization'] = 'Bearer ' + c.key; headers['apikey'] = c.key; }
     // credentials:include so the same-origin staff cookie from POST /login is sent; Bearer still preferred when set.
     var init = { method: method || 'GET', headers: headers, credentials: 'include' };
     if (body !== undefined && body !== null) init.body = JSON.stringify(body);

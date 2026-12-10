@@ -3167,10 +3167,10 @@ class Component extends DCLogic {
     return this._demoResetAllowed===true;
   }
   resetDemo(){ if(!this.demoResetAllowed()) return; try{ localStorage.setItem('evoltConsoleV4','null'); }catch(e){} location.reload(); }
-  staffApi(method, path, body){
+  staffApi(method, path, body, opts){
     const sync=window.__ledger;
     if(!sync||typeof sync.api!=='function') return Promise.reject(Object.assign(new Error('Not configured'),{status:503}));
-    return sync.api(method, path, body);
+    return sync.api(method, path, body, opts);
   }
   q1FailText(e){
     const msg=String((e&&e.message)||'');
@@ -3397,7 +3397,7 @@ class Component extends DCLogic {
     };
     const fail=(e)=>finish({pinMsg:(e&&e.status===409)?raced:'Could not set the login PIN.'});
     if(!id) return fail();
-    this.staffApi('POST','/quik1-temp-pin',{clientId:id, pin:pin, pinConfirm:pinConfirm}).then(j=>{
+    this.staffApi('POST','/quik1-temp-pin',{clientId:id, pin:pin, pinConfirm:pinConfirm},{sessionOnly:true}).then(j=>{
       const status=(j&&j.pinStatus)||'Active';
       finish({pinStatus:status, pinMsg:'Login PIN set.'});
     }, fail);

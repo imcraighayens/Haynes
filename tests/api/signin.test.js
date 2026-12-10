@@ -13,6 +13,7 @@ import { SMS_NEUTRAL, SMS_REFUSED, SMS_UNAVAILABLE } from '../../api/_lib/signin
 import { idHmac, phoneHmac, luhnOk, normaliseSaId, stampClientIdentity } from '../../api/_lib/sa-id.js';
 import { pinNotAcceptedMessage, legacyPinMessage, resetVerifyCalls, verifyCallCount, verifyPin } from '../../api/_lib/pin.js';
 import { authIpHash, hashInviteCode } from '../../api/_lib/borrower.js';
+import { mintStaffSession, STAFF_COOKIE } from '../../api/_lib/auth.js';
 import { SIGNIN_PAD_MS } from '../../api/_lib/signin.js';
 
 // These suites cover ID-number sign-in, which is off unless this flag is on.
@@ -60,7 +61,10 @@ const seed = {
   q1_auth_attempts: [],
   q1_temp_pin_sets: [],
   q1_webauthn_credentials: [],
-  audit_log: []
+  audit_log: [],
+  employees: [
+    { id: 'e_admin', name: 'Asha', email: 'asha@ecoloans.co.za', role: 'admin', active: true }
+  ]
 };
 
 const fake = createFakePostgrest(seed);
@@ -128,6 +132,15 @@ async function pinAccount() {
   });
   assert.equal(redeemed.statusCode, 200, redeemed.body);
   return redeemed.json().accountRef;
+}
+
+function adminHeaders() {
+  const minted = mintStaffSession(Date.now(), { email: 'asha@ecoloans.co.za', displayName: 'Asha' });
+  return {
+    origin: 'http://localhost',
+    'sec-fetch-site': 'same-origin',
+    cookie: STAFF_COOKIE + '=' + encodeURIComponent(minted.token)
+  };
 }
 
 function liveSms() {
@@ -1015,6 +1028,58 @@ describe('borrower sign-in methods', { concurrency: false }, () => {
     assert.equal(JSON.stringify(fake.db.q1_auth_attempts).includes(unknownId), false);
   });
 
+  test('a correct PIN on an unlinked phone matches a wrong PIN and the sixth try is locked', async () => {
+    await pinAccount();
+    delete process.env.QUIK1_EMAIL_FROM;
+    delete process.env.QUIK1_EMAIL_API_URL;
+    delete process.env.QUIK1_EMAIL_API_KEY;
+    const sms = [];
+    const mail = [];
+    setSmsSender({ enabled: true, async send(...args) { sms.push(args); return { sent: true }; } });
+    setEmailSender({ enabled: true, async send(...args) { mail.push(args); return { sent: true }; } });
+    fake.db.q1_borrowers[0].device_reset_until = null;
+    fake.db.q1_auth_attempts.length = 0;
+    const sessions = fake.db.q1_sessions.length;
+    const devices = fake.db.q1_devices.length;
+    const wrongPin = '1357';
+    const wrong = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, pin: wrongPin } });
+    const unlinked = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, pin: PIN_OK } });
+    assert.equal(wrong.statusCode, 401, wrong.body);
+    assert.equal(unlinked.statusCode, wrong.statusCode);
+    assert.equal(unlinked.body, wrong.body);
+    assert.deepEqual(unlinked.json(), { error: pinNotAcceptedMessage() });
+    assert.equal(unlinked.json().code, undefined);
+    assert.equal(unlinked.json().deviceNotLinked, undefined);
+    assert.equal(cookieHeader(unlinked), cookieHeader(wrong));
+    assert.equal(cookieHeader(unlinked).includes('q1_session='), false);
+    assert.ok(wrong.ms >= SIGNIN_PAD_MS - 50, String(wrong.ms));
+    assert.ok(unlinked.ms >= SIGNIN_PAD_MS - 50, String(unlinked.ms));
+    assert.equal(sms.length, 0);
+    assert.equal(mail.length, 0);
+    assert.equal(fake.db.q1_sessions.length, sessions);
+    assert.equal(fake.db.q1_devices.length, devices);
+    assert.equal(fake.db.q1_borrowers[0].failed_attempts || 0, 0);
+    assert.equal(fake.db.q1_borrowers[0].locked_at, null);
+    fake.db.q1_auth_attempts.forEach(row => { row.created_at = new Date(Date.now() - 16 * 60 * 1000).toISOString(); });
+    for (let i = 0; i < 5; i++) {
+      const miss = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, pin: PIN_OK } });
+      assert.equal(miss.statusCode, 401, miss.body);
+      assert.equal(miss.body, wrong.body);
+      assert.equal(cookieHeader(miss).includes('q1_session='), false);
+    }
+    const blocked = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, pin: PIN_OK } });
+    assert.equal(blocked.statusCode, 429, blocked.body);
+    assert.equal(blocked.headers['retry-after'], '900');
+    assert.equal(blocked.json().error, 'Too many attempts');
+    assert.equal(blocked.body.includes(SA_ID), false);
+    assert.equal(blocked.body.includes(PIN_OK), false);
+    assert.equal(cookieHeader(blocked).includes('q1_session='), false);
+    assert.equal(sms.length, 0);
+    assert.equal(mail.length, 0);
+    assert.equal(fake.db.q1_borrowers[0].failed_attempts || 0, 0);
+    assert.equal(fake.db.q1_sessions.length, sessions);
+  });
+
   test('each ID has its own 15-minute attempt budget', async () => {
     await pinAccount();
     const unknownId = '8001015000086';
@@ -1098,7 +1163,7 @@ describe('borrower sign-in methods', { concurrency: false }, () => {
     const miss = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, pin: PIN_OK } });
     assert.equal(miss.statusCode, 401, miss.body);
     const set = await call(ledger, {
-      method: 'POST', path: ['quik1-temp-pin'], headers: { authorization: 'Bearer ' + STAFF },
+      method: 'POST', path: ['quik1-temp-pin'], headers: adminHeaders(),
       body: { clientId: CLIENT_A, pin: PIN_OK, pinConfirm: PIN_OK }
     });
     assert.equal(set.statusCode, 200, set.body);
@@ -1119,8 +1184,11 @@ describe('borrower sign-in methods', { concurrency: false }, () => {
     assert.equal(newPhone.body.includes(SA_ID), false);
     assert.equal(fake.db.q1_borrowers[0].device_reset_until, null);
     const second = await call(quik1, { method: 'POST', path: ['signin', 'id'], body: { idNumber: SA_ID, pin: PIN_OK } });
+    assert.equal(second.statusCode, 401, second.body);
+    assert.equal(second.json().error, pinNotAcceptedMessage());
     assert.equal(second.json().accountRef, undefined);
-    assert.equal(second.json().deviceNotLinked, true);
+    assert.equal(second.json().deviceNotLinked, undefined);
+    assert.equal(cookieHeader(second).includes('q1_session='), false);
     assert.equal(JSON.stringify(fake.db.clients[0]), clientBefore);
   });
 
@@ -1132,7 +1200,7 @@ describe('borrower sign-in methods', { concurrency: false }, () => {
     fake.db.clients[0].id_number = '';
     fake.db.clients[0].id_hmac = null;
     const set = await call(ledger, {
-      method: 'POST', path: ['quik1-temp-pin'], headers: { authorization: 'Bearer ' + STAFF },
+      method: 'POST', path: ['quik1-temp-pin'], headers: adminHeaders(),
       body: { clientId: CLIENT_A, pin: PIN_OK, pinConfirm: PIN_OK }
     });
     assert.equal(set.statusCode, 200, set.body);
