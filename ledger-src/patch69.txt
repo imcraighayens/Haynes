@@ -1,0 +1,71 @@
+@@FIND
+document.addEventListener('keydown',(e)=>{if(e.key==='Escape') closeBell();});
+@@REPLACE
+document.addEventListener('keydown',(e)=>{if(e.key==='Escape') closeBell();});
+// patch69: the loan page as a clean grid of tiles. Drag a tile by its grip (or use the arrow keys on
+// the grip) to put it where you want; the order is kept on this computer. "Reset layout" puts it back.
+(function(){
+  var KEY='lxOrder.v1', DEF=['sum','client','inst','docs','nupay','log','other'], WIDE={sum:1,log:1,other:1};
+  var css=document.createElement('style');
+  css.textContent=[
+    'main.lx .lxgone{display:none!important}',
+    'main.lx .lxd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;grid-auto-flow:row dense;margin-top:18px}',
+    'main.lx .lxt{position:relative;min-width:0;margin:0!important;padding:20px!important;border-radius:16px!important;border:1px solid var(--line)!important;background:var(--panel)!important;box-shadow:none!important;transition:box-shadow .15s,opacity .15s,transform .15s}',
+    'main.lx .lxt.wide{grid-column:1/-1}',
+    'main.lx .lxt .lx-row{align-items:center;margin-bottom:12px}main.lx .lxt .lx-row h3{margin:0!important}',
+    'main.lx .lxt>h2,main.lx .lxt .lx-row h3{margin-top:0!important;margin-bottom:14px;font-size:12px!important;font-weight:700!important;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)!important}',
+    'main.lx .lxt>.panel,main.lx .lxt>.list{margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}',
+    'main.lx .lxh{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:44px;height:18px;padding:0;display:grid;place-items:center;border-radius:9px;border:0;background:transparent;color:var(--muted);cursor:grab;touch-action:none;opacity:.55;transition:opacity .15s,background .15s}',
+    'main.lx .lxh{opacity:0}main.lx .lxt:hover .lxh,main.lx .lxh:focus-visible,main.lx .lxdrag .lxh{opacity:1}',
+    'main.lx .lxh:hover,main.lx .lxh:focus-visible{background:var(--panel2);outline:none}',
+    'main.lx .lxh svg{width:22px;height:10px;fill:currentColor}',
+    'main.lx .lxt.lxdrag{opacity:.92;box-shadow:0 0 0 2px var(--accent),0 18px 40px rgba(0,0,0,.45)!important;z-index:5}',
+    'main.lx.lxmoving,main.lx.lxmoving *{cursor:grabbing!important;user-select:none!important}',
+    'main.lx .head .lxreset{margin-left:auto}',
+    '@media (max-width:820px){main.lx .lxd{grid-template-columns:minmax(0,1fr)}main.lx .lxt{padding:16px!important}main.lx .lxh{opacity:.6}}'
+  ].join('\n');
+  document.head.appendChild(css);
+  var GRIP='<svg viewBox="0 0 22 10" aria-hidden="true"><circle cx="4" cy="3" r="1.4"/><circle cx="11" cy="3" r="1.4"/><circle cx="18" cy="3" r="1.4"/><circle cx="4" cy="7.5" r="1.4"/><circle cx="11" cy="7.5" r="1.4"/><circle cx="18" cy="7.5" r="1.4"/></svg>';
+  var NAMES={sum:'Summary',client:'Client',inst:'Instalments',docs:'Documents',nupay:'NuPay collections',log:'Logbook',other:'Other loans'};
+  function order(){ try{ var o=JSON.parse(localStorage.getItem(KEY)||'null'); if(Array.isArray(o)) return o; }catch(e){} return DEF.slice(); }
+  function save(grid){ var o=[]; for(var i=0;i<grid.children.length;i++) o.push(grid.children[i].getAttribute('data-k')); try{ localStorage.setItem(KEY,JSON.stringify(o)); }catch(e){} }
+  function keyOf(sec){ var h=sec.querySelector('h2'), t=h?h.textContent:''; if(/nupay/i.test(t)) return 'nupay'; if(/document/i.test(t)) return 'docs'; if(/logbook/i.test(t)) return 'log'; if(/other loans/i.test(t)) return 'other'; return 'x-'+t.toLowerCase().replace(/[^a-z]+/g,'-').slice(0,30); }
+  function tile(el,k){ el.classList.add('lxt'); if(WIDE[k]) el.classList.add('wide'); el.setAttribute('data-k',k);
+    var b=document.createElement('button'); b.type='button'; b.className='lxh'; b.innerHTML=GRIP;
+    b.setAttribute('aria-label','Move '+(NAMES[k]||'this tile')+'. Drag, or use the arrow keys'); b.title='Drag to move'; el.appendChild(b); return el; }
+  function build(){ var main=document.querySelector('main#view.lx'); if(!main||main.querySelector('.lxd')) return;
+    var top=main.querySelector(':scope > .lx-grid:not(.lxgone)'); if(!top) return;
+    var tiles={}, extra=[], cards=top.querySelectorAll(':scope > .lx-card'), plain=[];
+    for(var i=0;i<cards.length;i++){ if(cards[i].classList.contains('lx-inst')) tiles.inst=cards[i]; else plain.push(cards[i]); }
+    if(plain[0]) tiles.sum=plain[0]; if(plain[1]) tiles.client=plain[1];
+    var secs=main.querySelectorAll(':scope > .sec:not(.lx-src), :scope > .lx-lower > .sec');
+    for(var j=0;j<secs.length;j++){ var k=keyOf(secs[j]); if(tiles[k]) k=k+'-'+j; tiles[k]=secs[j]; if(DEF.indexOf(k)<0) extra.push(k); }
+    var grid=document.createElement('div'); grid.className='lxd';
+    var want=order().concat(DEF).concat(extra), done={};
+    for(var n=0;n<want.length;n++){ var key=want[n]; if(done[key]||!tiles[key]) continue; done[key]=1; grid.appendChild(tile(tiles[key],key)); }
+    top.parentNode.insertBefore(grid,top); top.classList.add('lxgone'); var low=main.querySelector(':scope > .lx-lower'); if(low&&!low.children.length) low.classList.add('lxgone');
+    var head=main.querySelector(':scope > .head');
+    if(head&&!head.querySelector('.lxreset')){ var r=document.createElement('button'); r.type='button'; r.className='btn lxreset'; r.textContent='Reset layout'; r.title='Put the loan tiles back in their original order';
+      r.addEventListener('click',function(){ try{ localStorage.removeItem(KEY); }catch(e){} var g=main.querySelector('.lxd'); if(!g) return;
+        var all=[].slice.call(g.children); DEF.forEach(function(k){ all.forEach(function(t){ if(t.getAttribute('data-k')===k) g.appendChild(t); }); });
+        all.forEach(function(t){ if(DEF.indexOf(t.getAttribute('data-k'))<0) g.appendChild(t); }); if(typeof toast==='function') toast('Layout reset.'); });
+      head.appendChild(r); }
+    wire(main,grid); }
+  function wire(main,grid){ var drag=null;
+    grid.addEventListener('pointerdown',function(e){ var h=e.target.closest('.lxh'); if(!h||e.button>0) return; e.preventDefault();
+      drag={t:h.closest('.lxt'),h:h,moved:false}; try{ h.setPointerCapture(e.pointerId); }catch(x){} drag.t.classList.add('lxdrag'); main.classList.add('lxmoving'); });
+    grid.addEventListener('pointermove',function(e){ if(!drag) return; var el=document.elementFromPoint(e.clientX,e.clientY), o=el&&el.closest('.lxt');
+      if(!o||o===drag.t||o.parentNode!==grid) return; var r=o.getBoundingClientRect();
+      var after=(r.height>r.width*0.9)? e.clientY>r.top+r.height/2 : (e.clientY>r.bottom-r.height*0.35 || e.clientX>r.left+r.width/2);
+      var ref=after?o.nextSibling:o; if(ref!==drag.t&&ref!==drag.t.nextSibling){ grid.insertBefore(drag.t,ref); drag.moved=true; } });
+    function end(){ if(!drag) return; drag.t.classList.remove('lxdrag'); main.classList.remove('lxmoving'); if(drag.moved) save(grid); drag=null; }
+    grid.addEventListener('pointerup',end); grid.addEventListener('pointercancel',end);
+    grid.addEventListener('keydown',function(e){ var h=e.target.closest('.lxh'); if(!h) return; var t=h.closest('.lxt');
+      if(e.key==='ArrowUp'||e.key==='ArrowLeft'){ if(t.previousElementSibling){ grid.insertBefore(t,t.previousElementSibling); save(grid); h.focus(); } e.preventDefault(); }
+      else if(e.key==='ArrowDown'||e.key==='ArrowRight'){ if(t.nextElementSibling){ grid.insertBefore(t.nextElementSibling,t); save(grid); h.focus(); } e.preventDefault(); } }); }
+  // The Ledger redraws the loan page after every change; lay it out again each time.
+  new MutationObserver(function(){ var m=document.querySelector('main#view.lx'); if(m&&!m.querySelector('.lxd')&&m.querySelector(':scope > .lx-grid:not(.lxgone)')) build(); })
+    .observe(document.body,{childList:true,subtree:true});
+  build();
+})();
+@@END
