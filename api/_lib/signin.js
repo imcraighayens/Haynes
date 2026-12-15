@@ -525,7 +525,7 @@ async function signInByIdPin(req, body, res) {
   await assertIdPinBudget(subject, res);
   const ipHash = budgetIpHash(req);
   try {
-    const out = await signInWithPin(req, borrower, pin, { accountLock: false });
+    const out = await signInWithPin(req, borrower, pin, { accountLock: false, unlinkedAsPinFailure: true });
     await logAuthAttempt(borrower && borrower.id, 'id_phone', req, subject, ipHash);
     return out;
   } catch (err) {

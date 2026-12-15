@@ -3,7 +3,7 @@
 //   POST /api/ledger/sync                       ordered ops {upsert|insert|update|soft_delete}
 //   GET|POST /api/ledger/rest/v1/ledger_book    PostgREST emulation for the console's "Supabase book"
 import { wrap, json, readBody, pathParts, searchParams, requireEnv, HttpError, STAFF_BODY_CAP } from './_lib/http.js';
-import { requireStaff, isSameOrigin, verifyManagerPin, demoResetAllowed, mintStaffSession, staffCookieHeader, staffIdentity } from './_lib/auth.js';
+import { requireStaff, isSameOrigin, verifyManagerPin, demoResetAllowed, mintStaffSession, staffCookieHeader, staffIdentity, bearerToken, safeEqual } from './_lib/auth.js';
 import { borrowerPinLive } from './_lib/quik1-flags.js';
 import { signInStaff, isAllowlistedEmployee, roleOf } from './_lib/staff.js';
 import { select, selectOne, upsert, insert, update, eq } from './_lib/supabase.js';
@@ -364,8 +364,14 @@ async function bookPost(req, res) {
 const CLOSED_LOAN = new Set(['paid', 'settled_early']);
 
 // Setting a client's Quik1 PIN is for a Ledger admin. A signed-in staff member is
-// checked against their employee role. The machine key carries no person and keeps
-// its access.
+// checked against their employee role. The machine key carries no person. Other
+// routes still treat that key as staff; quik1-temp-pin does not.
+function machineKeyPresented(req) {
+  const expected = process.env.LEDGER_KEY;
+  const token = bearerToken(req);
+  return !!(expected && token && safeEqual(token, expected));
+}
+
 async function staffIsAdmin(req) {
   if (req && req.staffUser) return req.staffUser.role === 'admin';
   const who = staffIdentity(req);
@@ -575,6 +581,8 @@ export default wrap('ledger', async (req, res) => {
   }
   if (head === 'quik1-temp-pin' && rest.length === 0) {
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
+    // Bearer LEDGER_KEY is a machine. This route needs a person who is an admin.
+    if (machineKeyPresented(req)) throw new HttpError(403, 'Only a Ledger admin can set a client PIN');
     if (!(await staffIsAdmin(req))) throw new HttpError(403, 'Only a Ledger admin can set a client PIN');
     const body = await readBody(req, 4096);
     return json(res, 200, await setLoginPin(req, res, body), req);

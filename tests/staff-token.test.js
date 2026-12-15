@@ -124,6 +124,13 @@ test('GoTrue being unreachable is a refusal, not an error page', async () => {
   assert.equal(res.statusCode, 401);
 });
 
+test('the machine key cannot set a client PIN', async () => {
+  installFetch();
+  const machine = await call(ENV.LEDGER_KEY, ['quik1-temp-pin'], 'POST', { clientId: 'c_1', pin: '2580', pinConfirm: '2580' });
+  assert.equal(machine.res.statusCode, 403);
+  assert.match(machine.res.body, /Only a Ledger admin can set a client PIN/);
+});
+
 test('only a Ledger admin may set a client PIN; other staff are told so', async () => {
   installFetch();
   const asAgent = await call(tok('staff'), ['quik1-temp-pin'], 'POST', { clientId: 'c_1', pin: '2580', pinConfirm: '2580' });

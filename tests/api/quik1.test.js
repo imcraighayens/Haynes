@@ -1,6 +1,8 @@
 // node --test tests/api/   — /api/quik1/* public customer routes with a stubbed fetch.
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { setEmailSender } from '../../api/_lib/email.js';
+import { setSmsSender } from '../../api/_lib/sms.js';
 
 const ENV = { SUPABASE_URL: 'https://db.test.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'service-role-secret-NEVER-RETURN' };
 Object.assign(process.env, ENV);
@@ -190,29 +192,46 @@ test('quik1 GET applications/:id: status mapping and decision shape', async () =
   assert.equal((await call({ path: ['applications', 'bad id!'] })).statusCode, 400);
 });
 
-test('quik1 POST signups: pending review, SA ID is not stored, GET returns that status', async () => {
-  const su = { id: 'su_0123456789ab', name: 'Thandi Mokoena', idnum: '9001015009087', idNumber: '9001015009087', phone: '+27 82 441 0912', email: 'thandi@example.com', employment: 'Full-time', employer: 'Sibanye', income: 18500, payday: '25th', status: 'Approved' };
-  const res = await call({ method: 'POST', path: ['signups'], body: su });
-  assert.equal(res.statusCode, 201, res.body);
-  const out = res.json();
-  assert.equal(out.id, 'su_0123456789ab');
-  assert.equal(out.status, 'Pending review');
-  assert.equal(out.by, null);
-  assert.equal(out.decidedAt, null);
-  assert.match(out.note, /in review/);
-  assert.equal(res.body.includes('9001015009087'), false);
-  const row = calls.find(c => c.method === 'POST').body[0];
-  assert.equal(calls.find(c => c.method === 'POST').url.pathname, '/rest/v1/q1_signups');
-  assert.equal(row.status, 'Pending review');
-  assert.equal(row.decided_by, undefined);
-  assert.equal(row.id_number, undefined);
-  assert.equal(JSON.stringify(row).includes('9001015009087'), false);
-  assert.equal(row.phone, '+27 82 441 0912'); assert.equal(row.reviewer, 'applications@ecoloans.co.za'); assert.equal(row.income, 18500);
-  assert.equal((await call({ method: 'POST', path: ['signups'], body: { ...su, name: '' } })).statusCode, 400);
-  const gen = await call({ method: 'POST', path: ['signups'], body: { ...su, id: 'SU-2041' } });
-  assert.match(gen.json().id, /^su_[0-9a-f]{12}$/);
+test('quik1 POST signups writes nothing and answers the same for every named body', async () => {
+  const sent = { sms: 0, email: 0 };
+  setSmsSender({ enabled: true, async send() { sent.sms += 1; return { sent: true }; } });
+  setEmailSender({ enabled: true, async send() { sent.email += 1; return { sent: true }; } });
+  try {
+    const bodies = [
+      { id: 'su_0123456789ab', name: 'Thandi Mokoena', idnum: '9001015009087', idNumber: '9001015009087', phone: '+27 82 441 0912', email: 'thandi@example.com', employment: 'Full-time', employer: 'Sibanye', income: 18500, payday: '25th', status: 'Approved' },
+      { name: 'Someone Else', phone: '0820000000', email: 'other@example.com', idNumber: '8001015009087' },
+      { name: 'No Contact', id: 'SU-2041' },
+      { name: 'Thandi Mokoena', phone: 'not-a-phone', email: 'not-an-email', income: -5 }
+    ];
+    const responses = [];
+    for (const body of bodies) {
+      calls.length = 0;
+      const res = await call({ method: 'POST', path: ['signups'], body });
+      responses.push({ status: res.statusCode, body: res.body });
+      assert.equal(calls.some(c => c.url.pathname.includes('q1_signups')), false, body.name);
+      assert.equal(calls.some(c => c.method === 'POST'), false, body.name);
+      assert.equal(res.body.includes('9001015009087'), false);
+      assert.equal(res.body.includes('thandi@example.com'), false);
+      assert.equal(res.body.includes('0824410912'), false);
+    }
+    assert.equal(responses[0].status, 200);
+    for (const res of responses) assert.deepEqual(res, responses[0]);
+    assert.deepEqual(JSON.parse(responses[0].body), { status: 'Closed', decidedAt: null, by: null, note: '' });
+    assert.equal(sent.sms, 0);
+    assert.equal(sent.email, 0);
+    calls.length = 0;
+    const missing = await call({ method: 'POST', path: ['signups'], body: { phone: '0824410912', email: 'thandi@example.com' } });
+    assert.equal(missing.statusCode, 400);
+    assert.equal(missing.json().error, 'name is required');
+    assert.equal(calls.some(c => c.method === 'POST'), false);
+    assert.equal(sent.sms, 0);
+    assert.equal(sent.email, 0);
+  } finally {
+    setSmsSender(null);
+    setEmailSender(null);
+  }
 
-  stubFetch(() => ({ status: 200, body: [{ id: 'su_0123456789ab', status: 'Pending review', decided_at: null, decided_by: null, note: out.note }] }));
+  stubFetch(() => ({ status: 200, body: [{ id: 'su_0123456789ab', status: 'Pending review', decided_at: null, decided_by: null, note: 'kept' }] }));
   const got = await call({ path: ['signups', 'su_0123456789ab'] });
   assert.equal(got.json().status, 'Pending review');
   assert.equal(got.json().by, null);
