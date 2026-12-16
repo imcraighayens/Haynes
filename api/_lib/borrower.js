@@ -669,10 +669,15 @@ async function deviceRecognised(req, borrowerId) {
   });
   if (!row || row.revoked_at || row.borrower_id !== borrowerId) return '';
   if (!row.expires_at || new Date(row.expires_at).getTime() <= Date.now()) return '';
-  const nowIso = new Date().toISOString();
-  await update('q1_devices', { id: row.id }, { revoked_at: nowIso });
-  const next = await trustDevice(borrowerId);
-  return next.token;
+  // The phone keeps the link it has. Its life is extended and the same cookie is sent
+  // back with a fresh lifetime. Swapping in a new link on every sign-in lost the phone
+  // whenever the reply carrying the new one did not reach it (weak signal, app closed).
+  const now = Date.now();
+  await update('q1_devices', { id: row.id }, {
+    last_seen_at: new Date(now).toISOString(),
+    expires_at: new Date(now + deviceTtlMs()).toISOString()
+  });
+  return token;
 }
 
 export function authCookies(minted, accountRef, req, deviceToken) {
@@ -1398,21 +1403,11 @@ export async function logoutBorrower(req) {
       if (!missingTable(err)) throw err;
     }
   }
-  const known = readKnownDevice(req);
-  if (known) {
-    try {
-      if (!(await relationMissing('q1_devices'))) {
-        await patchWhere('q1_devices', {
-          token_hash: eq(hashDeviceToken(known)),
-          revoked_at: 'is.null'
-        }, { revoked_at: nowIso });
-      }
-    } catch (err) {
-      if (!missingTable(err)) throw err;
-    }
-  }
+  // Log out ends this sign-in only. The phone stays linked, so the next sign-in is the
+  // ID number and PIN (or the PIN, or Face ID) without a reset. Only staff "reset access"
+  // or a revoke unlinks a phone.
   const secure = requestIsSecure(req);
-  return { cookies: [clearSessionCookie(secure), clearKnownCookie(secure), clearPendingCookie(secure), clearPinChangeCookie(secure)] };
+  return { cookies: [clearSessionCookie(secure), clearPendingCookie(secure), clearPinChangeCookie(secure)] };
 }
 
 export async function borrowerHome(req) {
