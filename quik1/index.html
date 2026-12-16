@@ -997,6 +997,19 @@ input,button,textarea{font-family:inherit}
       </div>
       </div>
     </sc-if>
+    <sc-if value="{{ showPushOffer }}">
+      <div class="q-push-offer" style="position:absolute;inset:0;z-index:50;display:grid;place-items:center;padding:0 24px;background:rgba(11,6,32,.32);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)">
+      <div role="dialog" aria-modal="true" aria-labelledby="q-push-title" style="width:100%;max-width:340px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;border:1px solid rgba(255,255,255,.16);border-radius:26px;padding:26px 22px;background:rgba(9,7,18,.9);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);box-shadow:0 22px 54px rgba(0,0,0,.4);animation:q-up .38s cubic-bezier(.33,1,.68,1)">
+        <span aria-hidden="true" style="width:52px;height:52px;border-radius:50%;background:rgba(253,209,13,.16);display:grid;place-items:center">
+          <svg sc-camel-view-box="0 0 24 24" style="width:26px;height:26px;fill:none;stroke:#FDD10D;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M18 16.4V11a6 6 0 1 0-12 0v5.4L4.6 18.4h14.8L18 16.4ZM10.2 21.2a2 2 0 0 0 3.6 0"></path></svg>
+        </span>
+        <h2 id="q-push-title" style="margin:0;font-size:20px;font-weight:600;letter-spacing:-.02em;color:#FFFFFF">Turn on alerts?</h2>
+        <p style="margin:0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.75)">Know the moment we answer or pay out. Nothing private shows on your lock screen.</p>
+        <button data-q-push-yes="1" sc-camel-on-click="{{ onEnablePush }}" style="width:100%;padding:14px;border-radius:999px;border:0;background:#FDD10D;color:#0B0620;font-size:15px;font-weight:700;cursor:pointer">{{ pushOfferCta }}</button>
+        <button data-q-push-no="1" sc-camel-on-click="{{ onDismissPush }}" style="width:100%;min-height:44px;padding:10px;border:0;background:transparent;color:rgba(255,255,255,.65);font-size:14px;font-weight:500;cursor:pointer">Not now</button>
+      </div>
+      </div>
+    </sc-if>
     <sc-if value="{{ showToast }}">
       <div sc-camel-on-click="{{ onCloseToast }}" style="position:absolute;inset:0;z-index:30;display:grid;place-items:center;padding:0 24px;background:rgba(11,6,32,.32);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:{{ modalScrimAnim }}">
       <div style="display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;border:1px solid rgba(255,255,255,.16);border-radius:26px;padding:26px 22px;background:rgba(9,7,18,.9);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);box-shadow:0 22px 54px rgba(0,0,0,.42);animation:{{ modalCardAnim }}">
@@ -2922,6 +2935,17 @@ input,button,textarea{font-family:inherit}
                 <svg sc-camel-view-box="0 0 24 24" style="width:13px;height:13px;fill:none;stroke:var(--q-ink);stroke-width:2.6;stroke-linecap:round"><path d="M6 6l12 12M18 6 6 18"></path></svg>
               </button>
             </div>
+            <sc-if value="{{ pushRowOn }}">
+              <button data-q-push-toggle="1" role="switch" aria-checked="{{ pushAria }}" sc-camel-on-click="{{ onTogglePush }}" style="margin-top:12px;width:100%;text-align:left;display:flex;align-items:center;gap:12px;padding:12px 15px;border-radius:18px;border:1px solid rgba(var(--q-fg),.10);background:rgba(var(--q-fg),.04);cursor:pointer">
+                <span style="flex:1;min-width:0">
+                  <span style="display:block;font-size:14.5px;font-weight:500;color:var(--q-ink)">Phone alerts</span>
+                  <span style="display:block;margin-top:3px;font-size:12.5px;line-height:1.5;color:rgba(var(--q-fg),.6)">{{ pushRowSub }}</span>
+                </span>
+                <span aria-hidden="true" style="flex:0 0 auto;position:relative;width:46px;height:28px;border-radius:999px;background:{{ pushTrack }};transition:background .3s cubic-bezier(.33,1,.68,1)">
+                  <span style="position:absolute;top:3px;left:{{ pushKnob }};width:22px;height:22px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .3s cubic-bezier(.33,1,.68,1)"></span>
+                </span>
+              </button>
+            </sc-if>
             <sc-if value="{{ noAlerts }}">
               <p style="margin:16px 0 4px;font-size:14px;line-height:1.55;color:rgba(var(--q-fg),.6)">Nothing needs you right now.</p>
             </sc-if>
@@ -3404,7 +3428,7 @@ input,button,textarea{font-family:inherit}
       splashMs:0, splashDone:false, amountInput:null, toastSeen:false,
       screen:'login', loginMode:'new', authing:false, customer:false, activeLoan:null,
       pageOut:false, closing:'', panelPhase:'', menuIcon:0, payoutAt:0,
-    employment:'', estIncome:'', estExpenses:'', payMethod:'', hideAmounts:false, cardIdx:0, alertsOpen:false, payoutPop:false, payoutForm:{bank:'',bankName:'',branch:'',acc:'',type:'',holder:''}, payoutErr:'', payoutBusy:false, payout:null, decisionPop:null, readPop:null, bookRules:null, contractPop:null, contractBusy:false, contractErr:'', contractFull:false, mandateSigned:false, desktopView:false, agTicked:false, closedLoans:[], letter:null, sentNote:'', agreement:null, agreementLast:null,
+    employment:'', estIncome:'', estExpenses:'', payMethod:'', hideAmounts:false, cardIdx:0, alertsOpen:false, pushOpen:false, pushOffer:false, pushOn:false, pushBusy:false, payoutPop:false, payoutForm:{bank:'',bankName:'',branch:'',acc:'',type:'',holder:''}, payoutErr:'', payoutBusy:false, payout:null, decisionPop:null, readPop:null, bookRules:null, contractPop:null, contractBusy:false, contractErr:'', contractFull:false, mandateSigned:false, desktopView:false, agTicked:false, closedLoans:[], letter:null, sentNote:'', agreement:null, agreementLast:null,
       baseAmount:0, interestPaid:0, graduated:false, approvedAmount:null, upgradeTo:null, amountError:'', otpMode:false, loginIntro:true, phone:'', phoneError:'', otp:'', smsChallenge:false, faceFail:false, menuOpen:false,
       linkId:null, linkDecision:null,
       borrower:'', amount:2500, term:3, purpose:'', purposeError:'',
@@ -3687,7 +3711,7 @@ input,button,textarea{font-family:inherit}
       }catch(e){}
       this.apiFetch('/me',{credentials:'same-origin',headers:{accept:'application/json'}})
         .then(r=>r.ok?r.json():null)
-        .then(j=>{ if(this.state.guest) return; if(j&&j.identified===true&&!this.state.inviteCode){ this.setState(Object.assign({screen:'home',customer:true,otp:''}, this.homeFromBook(j))); this.startBookPoll(); } })
+        .then(j=>{ if(this.state.guest) return; if(j&&j.identified===true&&!this.state.inviteCode){ this.setState(Object.assign({screen:'home',customer:true,otp:''}, this.homeFromBook(j))); this.startBookPoll(); this.pushSync(); } })
         .catch(()=>{});
     }
     borrowerApi(path){
@@ -3775,6 +3799,69 @@ input,button,textarea{font-family:inherit}
     }
     passkeyFrameOk(){
       try{ return window.top===window.self; }catch(e){ return false; }
+    }
+    // ---- Phone alerts (web push). The lock screen only ever shows a general line. ----
+    pushCan(){ return typeof window!=='undefined'&&typeof navigator!=='undefined'&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window; }
+    pushPerm(){ try{ return Notification.permission; }catch(e){ return 'denied'; } }
+    pushWho(){ try{ return String((JSON.parse(localStorage.getItem('quik1.device.v1')||'{}')||{}).accountRef||''); }catch(e){ return ''; } }
+    pushKeyBytes(k){ const pad='='.repeat((4-k.length%4)%4), b=atob((k+pad).replace(/-/g,'+').replace(/_/g,'/')); const out=new Uint8Array(b.length); for(let i=0;i<b.length;i++) out[i]=b.charCodeAt(i); return out; }
+    pushPost(body){
+      return this.apiFetch('/push',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','accept':'application/json'},body:JSON.stringify(body)})
+        .then(async r=>{ let j=null; try{ j=await r.json(); }catch(e){ j=null; } return {ok:!!r.ok, j:j||{}}; });
+    }
+    // After sign-in. A phone that already said yes is linked to this sign-in without a sound.
+    // A phone that has never been asked gets the offer once, then not again for two weeks.
+    pushSync(){
+      if(this.state.guest) return;
+      // The server says whether alerts are open for this account. Until it says yes, nothing shows.
+      this.pushPost({op:'status'}).then(st=>{
+        if(!st.ok||st.j.open!==true){ this.setState({pushOpen:false, pushOn:false, pushOffer:false}); return; }
+        if(!this.pushCan()){ this.setState({pushOpen:true, pushOn:false, pushOffer:false}); return; }
+        const perm=this.pushPerm();
+        let want='', later=0;
+        try{ want=localStorage.getItem('quik1.push.v1')||''; later=parseInt(localStorage.getItem('quik1.push.later')||'0',10)||0; }catch(e){}
+        const who=this.pushWho();
+        if(perm==='granted'&&want&&who&&want===who){ this.setState({pushOpen:true}); this.pushSubscribe(true).catch(()=>this.setState({pushOn:false})); return; }
+        this.setState({pushOpen:true, pushOn:false, pushOffer:perm==='default'&&Date.now()-later>14*864e5});
+      }).catch(()=>{});
+    }
+    pushSubscribe(quiet){
+      return navigator.serviceWorker.ready
+        .then(reg=>this.pushPost({op:'status'}).then(st=>{
+          if(!st.ok||typeof st.j.key!=='string'||!st.j.key) throw new Error('off');
+          return reg.pushManager.getSubscription().then(sub=>sub||reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:this.pushKeyBytes(st.j.key)}));
+        }))
+        .then(sub=>this.pushPost({op:'subscribe', quiet:!!quiet, subscription:sub.toJSON()}))
+        .then(r=>{
+          if(!r.ok) throw new Error('no');
+          try{ localStorage.setItem('quik1.push.v1', this.pushWho()||'on'); }catch(e){}
+          this.setState({pushOn:true, pushBusy:false, pushOffer:false});
+          return true;
+        });
+    }
+    enablePush(){
+      if(this.state.pushBusy) return;
+      if(!this.pushCan()){ this.setState({pushOffer:false, sentNote:/iPhone|iPad/.test(navigator.userAgent||'')?'Add Quik1 to your Home Screen first, then turn alerts on.':'This phone cannot get alerts from Quik1.'}); return; }
+      // Asked for inside the tap itself: an iPhone only shows the question that way.
+      let asked;
+      try{ asked=Notification.requestPermission(); }catch(e){ asked=Promise.resolve('denied'); }
+      this.setState({pushBusy:true});
+      Promise.resolve(asked).then(p=>{
+        if(p!=='granted'){ this.setState({pushBusy:false, pushOffer:false, pushOn:false, sentNote:p==='denied'?'Alerts are blocked for Quik1 in this phone\'s settings.':''}); return null; }
+        return this.pushSubscribe(false);
+      }).catch(()=>this.setState({pushBusy:false, pushOffer:false, pushOn:false, sentNote:'Alerts could not be turned on. Please try again later.'}));
+    }
+    disablePush(){
+      if(this.state.pushBusy) return;
+      this.setState({pushBusy:true});
+      try{ localStorage.removeItem('quik1.push.v1'); }catch(e){}
+      const local=this.pushCan()?navigator.serviceWorker.ready.then(reg=>reg.pushManager.getSubscription()).then(sub=>sub?sub.unsubscribe():null).catch(()=>{}):Promise.resolve();
+      const done=()=>this.setState({pushOn:false, pushBusy:false});
+      Promise.all([local, this.pushPost({op:'unsubscribe'}).catch(()=>{})]).then(done,done);
+    }
+    dismissPushOffer(){
+      try{ localStorage.setItem('quik1.push.later', String(Date.now())); }catch(e){}
+      this.setState({pushOffer:false});
     }
     enrolBiometric(){
       if(this.state.guest||this.state.pinBusy||!this.state.platformAuth||!this.state.biometricLive) return;
@@ -4564,6 +4651,7 @@ input,button,textarea{font-family:inherit}
         if(ps&&payload&&payload.identified===true&&Date.now()-ps.at<5*60*1000){ this.payoutConfirmTried=true; this.setState({payoutPop:true}); setTimeout(()=>this.savePayout(),0); }
         if(payload&&payload.identified===true){
           this.startBookPoll();
+          this.pushSync();
           const raw=this.state.su&&this.state.su.idnum;
           if(window.Quik1Link&&typeof window.Quik1Link.submitIdentity==='function'&&/^\d{13}$/.test(raw||'')){
             window.Quik1Link.submitIdentity(raw).then(r=>{
@@ -5875,7 +5963,7 @@ input,button,textarea{font-family:inherit}
           try{ localStorage.removeItem(this._key); }catch(e){}
           this.apiFetch('/logout',{method:'POST',credentials:'same-origin'}).catch(()=>{});
           clearInterval(this._bookPoll); clearInterval(this._appPoll);
-          this.dismiss('panel',{menuOpen:false,screen:'login',loginMode:'pin',otpMode:true,loginIntro:false,otp:'',
+          this.dismiss('panel',{pushOpen:false,pushOn:false,pushOffer:false,menuOpen:false,screen:'login',loginMode:'pin',otpMode:true,loginIntro:false,otp:'',
             customer:false,activeLoan:null,bookMode:false,ledgerAccount:null,pinPhase:this.pinStart(),pinFirst:'',pinNote:'',liId:'',
             bookStatements:[],bookApplications:[],bookMessages:[],trackApp:null,
             chat:[{from:'them',text:'Sign in with the PIN from your loan officer to message the team.'}],
@@ -6986,6 +7074,23 @@ input,button,textarea{font-family:inherit}
             faceOfferCta:s.pinBusy?'Setting it up…':(ios?'Use Face ID':'Use fingerprint')}; })(),
         onEnrolFace:()=>this.enrolBiometric(),
         onDismissFace:()=>this.setState({biometricOffer:false}),
+        ...(()=>{
+          const can=this.pushCan(), perm=can?this.pushPerm():'', ios=/iPhone|iPad/.test((typeof navigator!=='undefined'&&navigator.userAgent)||'');
+          const faceUp=!!s.biometricOffer&&!s.guest&&!!s.platformAuth&&!!s.biometricLive;
+          const on=!!s.pushOn&&perm==='granted';
+          return {
+            showPushOffer:!!s.pushOpen&&!!s.pushOffer&&!!s.splashDone&&!s.guest&&!faceUp&&s.screen==='home'&&!s.decisionPop&&!s.contractPop&&!s.payoutPop&&!s.alertsOpen,
+            pushOfferCta:s.pushBusy?'Turning on…':'Turn on alerts',
+            onEnablePush:()=>this.enablePush(),
+            onDismissPush:()=>this.dismissPushOffer(),
+            pushRowOn:!!s.pushOpen&&!s.guest&&!!s.customer&&(can||ios),
+            pushAria:on?'true':'false',
+            pushRowSub:s.pushBusy?'One moment…':(on?'On for this phone':(!can?'Add Quik1 to your Home Screen first':(perm==='denied'?'Blocked in this phone\'s settings':'Off'))),
+            pushTrack:on?'#FDD10D':'rgba(var(--q-fg),.22)',
+            pushKnob:on?'21px':'3px',
+            onTogglePush:()=>{ if(on) this.disablePush(); else this.enablePush(); }
+          };
+        })(),
         showAccountRef:false,
         accountRefInput:s.accountRefInput||'',
         onAccountRef:e=>this.setState({accountRefInput:String(e.target.value||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,40), pinNote:''}),

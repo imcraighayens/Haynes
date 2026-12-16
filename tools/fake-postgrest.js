@@ -18,6 +18,7 @@ export function createFakePostgrest(seed = {}) {
   let db = clone(base);
   const log = []; // { method, table, rows|patch, filters, prefer } for every write
   let hidden = new Map(); // table -> Set of column names that answer 42703
+  const rpc = {}; // name -> (args) => value, set by a test
 
   function reset(next) { if (next) Object.assign(base, clone(next)); db = clone(base); log.length = 0; hidden = new Map(); }
 
@@ -145,6 +146,15 @@ export function createFakePostgrest(seed = {}) {
       log.push({ method: 'POST', table: 'storage', rows: [{ path: key, size }], filters: [], prefer });
       return respond(200, { Key: key });
     }
+    // Database functions: POST /rest/v1/rpc/<name>. A test sets fake.rpc[name] = args => value.
+    const fn = /^\/rest\/v1\/rpc\/([^/]+)\/?$/.exec(u.pathname);
+    if (fn) {
+      const name = decodeURIComponent(fn[1]);
+      if (typeof rpc[name] !== 'function') return respond(404, { code: 'PGRST202', message: `function ${name} not found` });
+      const args = init.body == null ? {} : (typeof init.body === 'string' ? JSON.parse(init.body) : init.body);
+      log.push({ method: 'RPC', table: name, rows: [args], filters: [], prefer });
+      return respond(200, rpc[name](args));
+    }
     const m = /^\/rest\/v1\/([^/]+)\/?$/.exec(u.pathname);
     try {
       if (!m) throw httpError(404, 'PGRST000', 'not a rest/v1 path');
@@ -225,7 +235,7 @@ export function createFakePostgrest(seed = {}) {
 
   return {
     get db() { return db; },
-    log, handle, reset,
+    log, handle, reset, rpc,
     table(name) { return rowsOf(name) || []; },
     find(name, id) { const pk = pkOf(name); return (rowsOf(name) || []).find(r => String(r[pk]) === String(id)) || null; },
     writes(table, method) { return log.filter(w => (!table || w.table === table) && (!method || w.method === method)); },

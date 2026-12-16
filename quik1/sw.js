@@ -134,3 +134,40 @@ async function fromCacheOrNetwork(req, url) {
   if (fresh.ok && fresh.type === 'basic' && !isApi(url) && !isSplashVideo(url)) cache.put(req, fresh.clone());
   return fresh;
 }
+
+// ---- Phone alerts -----------------------------------------------------------------------
+// The server sends a fixed, general line: never a name, an amount or a reference. Whatever
+// arrives is shown as plain text, cut to a short length, and a tap always opens the app's
+// own start page. A link inside a push is never followed.
+const ALERT_TITLE = 'Quik1';
+const ALERT_BODY = 'You have an update. Open Quik1 to see it.';
+
+function alertText(v, fallback, max) {
+  return typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : fallback;
+}
+
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = {}; }
+  const title = alertText(data && data.title, ALERT_TITLE, 60);
+  const options = {
+    body: alertText(data && data.body, ALERT_BODY, 140),
+    tag: alertText(data && data.tag, 'quik1', 40),
+    icon: '/quik1/icon-192.png',
+    badge: '/quik1/icon-192.png'
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const home = scopeBase().href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if (c.url.indexOf(self.location.origin) === 0 && 'focus' in c) return c.focus();
+      }
+      return self.clients.openWindow ? self.clients.openWindow(home) : null;
+    })
+  );
+});

@@ -5,6 +5,7 @@
 //   POST /api/quik1/requests            GET /api/quik1/repayments/:key
 //   GET  /api/quik1/available/:applicationId   available = credit_limit − outstanding principal
 //   POST /api/quik1/q1                         borrower Ask Q1 (no PIN, no gateway key)
+//   POST /api/quik1/push                       phone alerts: status | subscribe | unsubscribe (signed in)
 import { randomBytes } from 'node:crypto';
 import { wrap, json, readBody, pathParts, requireEnv, HttpError, PUBLIC_BODY_CAP } from './_lib/http.js';
 import { publicLimiter, clientIp } from './_lib/ratelimit.js';
@@ -28,6 +29,7 @@ import {
 import { availabilityFromLoans } from './_lib/quik1-book.js';
 import { storeBorrowerId } from './_lib/sa-id.js';
 import { requireStaff } from './_lib/auth.js';
+import { pushStatus, pushSubscribe, pushUnsubscribe, disablePushOnLogout } from './_lib/push.js';
 import { previewViewAsAllowed, idSignInLive, idPinSignInLive } from './_lib/quik1-flags.js';
 
 const ENV = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'];
@@ -348,9 +350,21 @@ async function postSetNewPin(req, res) {
 }
 
 async function postBorrowerLogout(req, res) {
+  // Alerts stop with the sign-out. This runs first, while the session can still be read.
+  await disablePushOnLogout(req);
   const out = await logoutBorrower(req);
   setCookies(res, out.cookies);
   json(res, 200, { ok: true }, req);
+}
+
+// Phone alerts. Signed-in borrowers only; the body names the step.
+async function postPush(req, res) {
+  const body = await readBody(req, PUBLIC_BODY_CAP);
+  const op = body && body.op;
+  if (op === 'status') return json(res, 200, await pushStatus(req, body), req);
+  if (op === 'subscribe') return json(res, 200, await pushSubscribe(req, body), req);
+  if (op === 'unsubscribe') return json(res, 200, await pushUnsubscribe(req), req);
+  throw new HttpError(404, 'Not found');
 }
 
 async function getMe(req, res) {
@@ -461,6 +475,10 @@ export default wrap('quik1', async (req, res) => {
     if (method === 'GET' || method === 'HEAD') return json(res, 200, await biometricStatus(req), req);
     if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
     return postWebauthn(req, res);
+  } else if (head === 'push') {
+    if (id) throw new HttpError(404, 'Not found');
+    if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
+    return postPush(req, res);
   } else if (head === 'identity') {
     if (id) throw new HttpError(404, 'Not found');
     if (method !== 'POST') throw new HttpError(405, 'Method not allowed');

@@ -31,7 +31,9 @@ const DB_TIMEOUT_MS = 12000;
 async function request(method, table, query, { body, prefer, headers } = {}) {
   const { url, key } = env();
   const q = qs(query);
-  const target = `${url}/rest/v1/${encodeURIComponent(table)}${q ? '?' + q : ''}`;
+  // A database function is addressed as rpc/<name>; only the name is encoded.
+  const path = table.startsWith('rpc/') ? 'rpc/' + encodeURIComponent(table.slice(4)) : encodeURIComponent(table);
+  const target = `${url}/rest/v1/${path}${q ? '?' + q : ''}`;
   const h = {
     apikey: key,
     Authorization: `Bearer ${key}`,
@@ -136,6 +138,12 @@ export async function upsert(table, rows, onConflict = 'id', { ignoreDuplicates 
     body: list, prefer: `resolution=${resolution},return=${returning ? 'representation' : 'minimal'}`
   });
   return Array.isArray(data) ? data : [];
+}
+
+// Calls one database function by name and returns what it returns.
+export async function rpc(fn, args) {
+  const { data } = await request('POST', 'rpc/' + String(fn), undefined, { body: args || {} });
+  return data;
 }
 
 // Same project URL and service-role headers as the table client. Used for GoTrue

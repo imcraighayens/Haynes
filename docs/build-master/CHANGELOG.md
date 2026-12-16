@@ -5,6 +5,26 @@ Screens are in `screens/<date>/`.
 
 ---
 
+## 2026-12-17
+
+### Quik1 phone alerts (push notifications)
+- **Status:** Preview. Branch `quik1-client-push`. Switched **off** for every client until Craig's go (see Roll-out).
+- **Asked for:** "can the webapp send push notifications" then "build it in for quik1"; PRD signed off with "go" (17 Dec). Follows the 10 Dec decision that Quik1 clients get push too, and the 9 Dec rule that decisions reach the client straight away.
+- **A client gets an alert when:** a withdrawal is approved or declined, a contract is waiting, money is paid out, a payment is collected, Ecoloans sends a message or checks a payout account, their PIN is reset, and at 08:00 the day before a debit.
+- **Lock screen (POPIA):** a fixed general line only, for example "Your request has an update. Open Quik1 to see it." No name, amount, reference, or the words loan, approved or declined. The detail is in the app behind PIN or Face ID.
+- **Service messages only.** No offers or limit-increase pushes. Those are credit marketing and need their own opt-in (POPIA, NCA) before they are built.
+- **Quik1:** one "Turn on alerts?" pop-up after sign-in, in the Face ID pop-up style (Not now holds for two weeks), and one "Phone alerts" switch at the top of Notifications. Nothing else on the v5 design changed.
+- **Rules:** one phone per client; alerts stop on sign out or when access is revoked; decisions go at any hour because a person just made them; collected payments wait for 08:00 if they land overnight.
+- **iPhone:** works only after Add to Home Screen (the switch says so). Every alert is also in the app, so no client depends on push alone.
+- **Database (additive):** `q1_push_subscriptions`, `q1_push_events`, triggers on `q1_messages`, `loans.instalments_paid` and `q1_temp_pin_sets`, one daily job at 08:00 SAST. A failed alert can never block a save. Clients, loans and balances are not touched. Migration `20261217090000_quik1_client_push.sql`.
+- **Sender:** edge function `quik1-push` (source in `supabase/functions/quik1-push/`). It reuses the web-push keys already in the vault for the Ledger alerts; no new secret.
+- **Roll-out:** `q1_settings` row `push`, value `{ "mode": "off" | "pilot" | "all", "clients": [ids] }`. No row means off: no pop-up, no switch, nothing can sign up. Pilot first, then all.
+- **Tests:** `tests/api/push.test.js`, `tests/quik1-push.test.js`.
+- **Screens (sample data):** `screens/2026-12-17/quik1/alerts-offer-popup-390.png`, `alerts-switch-on-390.png`, `alerts-switch-off-360.png`.
+- **Not built:** SMS fallback for clients without push; marketing alerts; a Ledger screen for the roll-out switch (it is set in the database for now).
+
+---
+
 ## 2026-12-08 (evening)
 
 ### Face ID fix and quik1.app links: Live
