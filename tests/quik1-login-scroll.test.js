@@ -39,8 +39,8 @@ test('the login column scrolls and keeps the design spacing', () => {
   assert.match(quik, /q-auth-dock" style="[^"]*padding-bottom:calc\(40px \+ env\(safe-area-inset-bottom\)\)"/);
   assert.match(quik, /<sc-if value="\{\{ loginIntroStep \}\}">\s*<div class="q-foot" style="[^"]*bottom:calc\(10px \+ env\(safe-area-inset-bottom\)\);z-index:46;/);
   assert.match(quik, />Terms<\/a>[\s\S]{0,400}>Privacy<\/a>[\s\S]{0,400}>PAIA<\/a>/);
-  // No registration number is printed until the real one is confirmed. The design's NCRCP00000 is a placeholder.
-  assert.match(quik, /© 2026 Quik1\. Registered credit provider\.<\/p>/);
+  // The footer names the lender and its NCR number (as on the contract and ecoloan.co.za). The design's NCRCP00000 placeholder never shows.
+  assert.match(quik, /© 2026 Quik1 is part of Ecoloans \(Pty\) Ltd, NCRCP18811\.<\/p>/);
   assert.equal(quik.includes('NCRCP00000'), false);
   assert.equal(quik.includes('class="q-legal"'), false);
   assert.equal(quik.includes('By continuing you agree'), false);
