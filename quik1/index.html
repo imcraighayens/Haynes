@@ -971,6 +971,33 @@ input,button,textarea{font-family:inherit}
         </div>
       </div>
     </sc-if>
+    <!-- Help and Legal: common questions, terms, privacy, PAIA and complaints. -->
+    <sc-if value="{{ docPopOn }}">
+      <div sc-camel-on-click="{{ onCloseDoc }}" class="q-doc-pop" style="position:absolute;inset:0;z-index:96;background:rgba(6,7,10,.5);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);display:flex;align-items:flex-end;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))">
+        <div sc-camel-on-click="{{ stopClick }}" role="dialog" aria-modal="true" aria-labelledby="q-doc-h" style="width:100%;max-width:420px;max-height:100%;background:var(--q-surface);color:var(--q-ink);border:1px solid rgba(var(--q-fg),.12);border-radius:28px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px -12px rgba(0,0,0,.55),inset 0 1px 0 rgba(var(--q-fg),.08);animation:q-up .34s cubic-bezier(.33,1,.68,1)">
+          <div style="flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 20px 12px">
+            <span id="q-doc-h" style="font-size:22px;font-weight:700;letter-spacing:-.03em;line-height:1.15">{{ docTitle }}</span>
+            <button sc-camel-on-click="{{ onCloseDoc }}" aria-label="Close" style="flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid rgba(var(--q-fg),.16);background:rgba(var(--q-fg),.08);display:grid;place-items:center;cursor:pointer"><svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;fill:none;stroke:var(--q-ink);stroke-width:2.4;stroke-linecap:round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+          </div>
+          <div style="flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 20px 22px;display:flex;flex-direction:column">
+            <sc-for list="{{ docRows }}" as="r" hint-placeholder-count="4">
+              <div style="display:flex;flex-direction:column">
+                <sc-if value="{{ r.isH }}"><span style="margin:16px 0 6px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">{{ r.text }}</span></sc-if>
+                <sc-if value="{{ r.isP }}"><span style="font-size:14.5px;line-height:1.55;color:rgba(var(--q-fg),.82)">{{ r.text }}</span></sc-if>
+                <sc-if value="{{ r.isB }}"><span style="position:relative;padding:0 0 6px 16px;font-size:14.5px;line-height:1.5;color:rgba(var(--q-fg),.82)"><span aria-hidden="true" style="position:absolute;left:2px;top:9px;width:5px;height:5px;border-radius:50%;background:#FDD10D"></span>{{ r.text }}</span></sc-if>
+                <sc-if value="{{ r.isQ }}">
+                  <button sc-camel-on-click="{{ r.onClick }}" aria-expanded="{{ r.open }}" style="width:100%;text-align:left;display:flex;align-items:center;gap:12px;padding:14px 0;border:0;border-bottom:1px solid rgba(var(--q-fg),.10);background:transparent;cursor:pointer;font:inherit;font-size:15.5px;font-weight:600;letter-spacing:-.01em;color:var(--q-ink)">
+                    <span style="flex:1;min-width:0">{{ r.text }}</span>
+                    <span aria-hidden="true" style="flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:rgba(253,209,13,.16);color:#FDD10D;display:grid;place-items:center;font-size:17px;font-weight:600;line-height:1">{{ r.mark }}</span>
+                  </button>
+                  <sc-if value="{{ r.open }}"><span style="padding:10px 0 14px;font-size:14.5px;line-height:1.55;color:rgba(var(--q-fg),.78)">{{ r.answer }}</span></sc-if>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </sc-if>
     <!-- Decision on a withdrawal, shown once. -->
     <sc-if value="{{ decisionPopOn }}">
       <div sc-camel-on-click="{{ onCloseDecision }}" style="position:absolute;inset:0;z-index:95;background:rgba(6,7,10,.5);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);display:flex;align-items:flex-end;justify-content:center;padding:0 10px calc(10px + env(safe-area-inset-bottom))">
@@ -1797,12 +1824,18 @@ input,button,textarea{font-family:inherit}
           <div style="flex:0 0 auto;padding:12px 22px 14px">
             <p style="margin:0;font-size:14px;color:rgba(var(--q-fg),.62)">Real people, 08:00–18:00 SAST.</p>
             <div style="margin-top:12px;display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:16px;background:rgba(var(--q-fg),.05);border:1px solid rgba(var(--q-fg),.08)">
-              <div style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:500">
-                <a href="#terms" style="color:var(--q-ink);text-decoration:none" style-hover="color:var(--q-accent)">Terms</a>
+              <button data-q-help-faq="1" sc-camel-on-click="{{ onOpenFaq }}" style="width:100%;text-align:left;display:flex;align-items:center;gap:10px;padding:2px 0 10px;margin-bottom:4px;border:0;border-bottom:1px solid rgba(var(--q-fg),.10);background:transparent;cursor:pointer;font:inherit;font-size:15px;font-weight:600;color:var(--q-ink)">
+                <span style="flex:1;min-width:0">Common questions</span>
+                <svg sc-camel-view-box="0 0 24 24" aria-hidden="true" style="flex:0 0 auto;width:16px;height:16px;fill:none;stroke:var(--q-ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M9 5l7 7-7 7"></path></svg>
+              </button>
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:13px;font-weight:500">
+                <a href="#terms" sc-camel-on-click="{{ onOpenTerms }}" style="color:var(--q-ink);text-decoration:none" style-hover="color:var(--q-accent)">Terms</a>
                 <span style="width:3px;height:3px;border-radius:50%;background:rgba(var(--q-fg),.3)"></span>
-                <a href="#privacy" style="color:var(--q-ink);text-decoration:none" style-hover="color:var(--q-accent)">Privacy</a>
+                <a href="#privacy" sc-camel-on-click="{{ onOpenPrivacy }}" style="color:var(--q-ink);text-decoration:none" style-hover="color:var(--q-accent)">Privacy</a>
                 <span style="width:3px;height:3px;border-radius:50%;background:rgba(var(--q-fg),.3)"></span>
-                <a href="#paia" style="color:var(--q-ink);text-decoration:none" style-hover="color:var(--q-accent)">PAIA</a>
+                <a href="#paia" sc-camel-on-click="{{ onOpenPaia }}" style="color:var(--q-ink);text-decoration:none" style-hover="color:var(--q-accent)">PAIA</a>
+                <span style="width:3px;height:3px;border-radius:50%;background:rgba(var(--q-fg),.3)"></span>
+                <a href="#complaints" sc-camel-on-click="{{ onOpenComplaints }}" style="color:var(--q-ink);text-decoration:none" style-hover="color:var(--q-accent)">Complaints</a>
               </div>
               <p style="margin:0;font-size:11.5px;color:rgba(var(--q-fg),.6)">© 2026 Quik1.</p>
             </div>
@@ -1813,7 +1846,7 @@ input,button,textarea{font-family:inherit}
             </sc-for>
           </div>
           <div style="flex:0 0 auto;padding:14px 22px 112px;display:flex;flex-direction:column;gap:10px">
-            <a href="https://wa.me/27764343170" style="display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;border-radius:999px;background:#25D366;color:#FFFFFF;font-size:15px;font-weight:500;text-decoration:none">
+            <a href="https://wa.me/27791010243" style="display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;border-radius:999px;background:#25D366;color:#FFFFFF;font-size:15px;font-weight:500;text-decoration:none">
               <svg sc-camel-view-box="0 0 24 24" style="width:18px;height:18px;fill:#FFFFFF"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.8L7 20.5A10 10 0 1 0 12 2Zm5.2 14.1c-.2.6-1.2 1.1-1.7 1.2-.4.1-.9.1-1.5-.1-.4-.1-.8-.3-1.4-.5-2.5-1.1-4.1-3.6-4.2-3.7-.1-.2-1-1.3-1-2.6 0-1.2.6-1.8.9-2.1.2-.2.5-.3.6-.3h.5c.2 0 .4 0 .5.4l.8 1.8c.1.1.1.3 0 .4l-.2.4-.4.4c-.1.1-.2.3-.1.5.1.3.6 1.1 1.4 1.7.9.8 1.7 1.1 2 1.2.2.1.4.1.5-.1l.8-1c.1-.2.3-.2.5-.2l1.7.8c.2.1.4.2.4.3.1.1.1.5-.1 1.1Z"></path></svg>
               Chat on WhatsApp
             </a>
@@ -3148,11 +3181,11 @@ input,button,textarea{font-family:inherit}
         <sc-if value="{{ loginIntroStep }}">
           <div class="q-foot" style="position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));z-index:46;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;pointer-events:none">
             <div style="display:flex;align-items:center;gap:8px;font-size:10.5px;font-weight:300;pointer-events:auto">
-              <a href="#terms" style="color:rgba(255,255,255,.6);text-decoration:none" style-hover="color:#FDD10D">Terms</a>
+              <a href="#terms" sc-camel-on-click="{{ onOpenTerms }}" style="color:rgba(255,255,255,.6);text-decoration:none" style-hover="color:#FDD10D">Terms</a>
               <span style="width:2px;height:2px;border-radius:50%;background:rgba(255,255,255,.3)"></span>
-              <a href="#privacy" style="color:rgba(255,255,255,.6);text-decoration:none" style-hover="color:#FDD10D">Privacy</a>
+              <a href="#privacy" sc-camel-on-click="{{ onOpenPrivacy }}" style="color:rgba(255,255,255,.6);text-decoration:none" style-hover="color:#FDD10D">Privacy</a>
               <span style="width:2px;height:2px;border-radius:50%;background:rgba(255,255,255,.3)"></span>
-              <a href="#paia" style="color:rgba(255,255,255,.6);text-decoration:none" style-hover="color:#FDD10D">PAIA</a>
+              <a href="#paia" sc-camel-on-click="{{ onOpenPaia }}" style="color:rgba(255,255,255,.6);text-decoration:none" style-hover="color:#FDD10D">PAIA</a>
             </div>
             <p style="margin:0;font-size:9.5px;font-weight:300;letter-spacing:.02em;color:rgba(255,255,255,.6)">© 2026 Quik1 is part of Ecoloans (Pty) Ltd, NCRCP18811.</p>
           </div>
@@ -3415,6 +3448,56 @@ input,button,textarea{font-family:inherit}
   const MONTHS=['July','June','May'];
   const nbsp=s=>String(s).replace(/ /g,'\u00a0');
   const YEL='#FDD10D', INK='#0B0620', BONE='#F2F0EA', GREY='#6B6675';
+  // Help and Legal, read inside Quik1. Plain text only. The credit terms follow the Quik1
+  // contract (api/_lib/contract.js); Privacy, PAIA and Complaints follow ecoloan.co.za.
+  const Q1_CONTACT='WhatsApp +27 79 101 0243, email info@ecoloan.co.za or write to 4533 Ext 7 East, Jouberton, Klerksdorp, 2574';
+  const Q1_DOCS={
+    faq:{title:'Common questions', faq:[
+      ['What is Quik1?','Quik1 is part of Ecoloans. It is the Ecoloans app for existing clients, run by Ecoloans (Pty) Ltd (2023/848161/07), registered credit provider NCRCP18811. Every Quik1 loan is an Ecoloans loan under the National Credit Act.'],
+      ['Who can use Quik1?','Existing Ecoloans clients. Ecoloans sends you an access link, and you choose your own PIN.'],
+      ['How much can I take?','Your available amount is on your home screen. Ecoloans sets your limit, and it can grow as you repay.'],
+      ['What does it cost?','A charge of 35% of the amount you take, plus a collection fee. You see the exact total in rand in your agreement before you sign. There are no other fees.'],
+      ['When do I repay?','In one payment on the date in your agreement, collected by DebiCheck debit order. You can pay early at any time.'],
+      ['How does a withdrawal work?','You ask for an amount. Ecoloans checks it and approves or declines it. Once approved, you sign the agreement with your PIN or Face ID, and we pay into your verified bank account.'],
+      ['I forgot my PIN','Tap Forgot PIN on the sign-in screen. Ecoloans will call you on the number on file to check it is you, then give you a temporary PIN.'],
+      ['I have a new phone','Contact Ecoloans to reset your access, then sign in on the new phone. Your old phone stops working.'],
+      ['Can I use Face ID?','Yes. After you sign in, Quik1 offers Face ID or fingerprint. Your PIN still works.'],
+      ['What are phone alerts?','Quik1 can let you know when we answer a request, pay out or need you. Nothing private shows on your lock screen. On an iPhone, add Quik1 to your Home Screen first.'],
+      ['What if I struggle to pay?','Contact us as soon as you see a problem coming. We would rather rework a plan with you early than have you fall behind.']
+    ]},
+    terms:{title:'Quik1 terms', sections:[
+      ['Who lends to you',['Ecoloans (Pty) Ltd, company registration 2023/848161/07, registered credit provider NCRCP18811, 4533 Ext 7 East, Jouberton, Klerksdorp, 2574. Quik1 is part of Ecoloans.']],
+      ['Who can use Quik1',['Existing Ecoloans clients that Ecoloans invites.','Every client needs a credit check and an affordability assessment, as the National Credit Act requires.']],
+      ['Your limit',['Ecoloans sets your Quik1 limit and shows it in the app.','It can grow as you repay, and drop if a payment is missed.']],
+      ['Each withdrawal',['You ask for an amount in Quik1. Ecoloans approves or declines it.','Approval needs an active DebiCheck mandate and a verified bank account.','One request can wait at a time. After a decline, you can ask again after 24 hours.','Each approved withdrawal is its own loan with its own agreement. You sign it in Quik1 with your PIN or Face ID before any money is paid.']],
+      ['What it costs',['A charge of 35% of the amount you take.','A collection fee for the debit order.','Both are shown in rand in your agreement before you sign. There are no other fees.']],
+      ['Repaying',['You repay the total in one payment on the date in your agreement, by DebiCheck debit order.','If that date is a weekend or public holiday, the collection may run on the next business day.','You can pay early at any time and only pay what is owed up to that day.']],
+      ['If you struggle to pay',['Contact us as soon as you can. We will look at a payment arrangement with you.','Any extra cost is limited to what the National Credit Act allows. A missed payment may be reported to a credit bureau.','You have the right to apply for debt review.']],
+      ['Your agreements',['Every agreement you sign is saved in Quik1. Ask us for a copy at any time.']],
+      ['Complaints',['Contact us first: chat in Quik1, '+Q1_CONTACT+'.','If you are still unhappy, contact the National Credit Regulator on 0860 627 627 or complaints@ncr.org.za.']]
+    ]},
+    privacy:{title:'Privacy notice', sections:[
+      ['Who we are',['Ecoloans (company registration 2023/848161/07) is a registered credit provider, NCRCP18811. We are responsible for your personal information under the Protection of Personal Information Act (POPIA). Quik1 is part of Ecoloans.']],
+      ['What Quik1 keeps',['Your name, cell number, email and Ecoloans client number','Your ID number, stored encrypted','The bank account we pay into','Your withdrawals, agreements, repayments and messages with us','Your PIN, stored scrambled so no one can read it, not even us','A link for your phone, so you are not asked to reset access every time','If you turn on Face ID or fingerprint: a key from your phone. Your face or fingerprint never leaves your phone.','If you turn on alerts: your phone\'s alert address','Sign-in attempts, with your internet address scrambled, kept for 90 days']],
+      ['Why we use it',['To sign you in and keep your account safe','To check your identity, as the Financial Intelligence Centre Act (FICA) requires','To check your credit record and affordability, as the National Credit Act requires','To pay out, collect repayments and keep your loan records','To send the alerts you turned on','We don\'t sell your information, and we won\'t send you marketing unless you agree to it.']],
+      ['Alerts on your lock screen',['Alerts never show your name, an amount or what the alert is about. The details stay in Quik1, behind your PIN.','You can turn alerts off at any time in Notifications.']],
+      ['Who we share it with',['Registered credit bureaus, for credit checks and to report how your loan is repaid, as the law allows','Your bank and our payment service providers, to run your DebiCheck debit order','Meta (WhatsApp), when you contact us on WhatsApp','Our IT and hosting providers, who must keep it confidential','Regulators and authorities, when the law requires it']],
+      ['Information outside South Africa',['Quik1\'s records are stored in London, United Kingdom, and some of our providers, such as WhatsApp and our hosting provider, work from other countries. We only use providers that protect it to a standard at least equal to POPIA.']],
+      ['How long we keep it',['If your application does not become a loan, we keep it and its documents for 3 years from the date we received it, as the National Credit Act requires, and then delete them.','If you take a loan, we keep your identity and verification documents for 5 years after your loan ends, as FICA requires, and then delete them.']],
+      ['Your rights',['Ask what information we hold about you, and get a copy','Ask us to correct or delete it','Object to how we use it, or withdraw your consent','Complain to the Information Regulator at inforegulator.org.za']],
+      ['Contact our Information Officer',[Q1_CONTACT+'.']]
+    ]},
+    paia:{title:'Access to information', sections:[
+      ['Access to information',['Under the Promotion of Access to Information Act (PAIA), you can ask us for records we hold, including your own personal information.']],
+      ['How to ask',['Contact our Information Officer: '+Q1_CONTACT+'.','Our PAIA manual is available on request, free of charge.','You can also use the official request form (Form 2) from inforegulator.org.za.']],
+      ['Your own information',['Asking for your own personal information is free. We will respond within 30 days, as PAIA requires.']]
+    ]},
+    complaints:{title:'Complaints', sections:[
+      ['Talk to us first',['Chat to us in Quik1, or '+Q1_CONTACT+'.','We will try to sort it out with you as soon as we can.']],
+      ['If you are still unhappy',['Contact the National Credit Regulator on 0860 627 627 or complaints@ncr.org.za.']],
+      ['About your personal information',['Contact the Information Regulator at inforegulator.org.za.']]
+    ]}
+  };
   const SHEETS=['accounts','loan','activity','schedule','statements','support','profile','tracker','documents','performance','credit'];
   const GLASS='rgba(255,255,255,.07)', GLASS_2='rgba(255,255,255,.12)', ON_GLASS='rgba(255,255,255,.62)';
   const NEW_FLOW=['docs','kyc'];
@@ -3428,7 +3511,7 @@ input,button,textarea{font-family:inherit}
       splashMs:0, splashDone:false, amountInput:null, toastSeen:false,
       screen:'login', loginMode:'new', authing:false, customer:false, activeLoan:null,
       pageOut:false, closing:'', panelPhase:'', menuIcon:0, payoutAt:0,
-    employment:'', estIncome:'', estExpenses:'', payMethod:'', hideAmounts:false, cardIdx:0, alertsOpen:false, pushOpen:false, pushOffer:false, pushOn:false, pushBusy:false, payoutPop:false, payoutForm:{bank:'',bankName:'',branch:'',acc:'',type:'',holder:''}, payoutErr:'', payoutBusy:false, payout:null, decisionPop:null, readPop:null, bookRules:null, contractPop:null, contractBusy:false, contractErr:'', contractFull:false, mandateSigned:false, desktopView:false, agTicked:false, closedLoans:[], letter:null, sentNote:'', agreement:null, agreementLast:null,
+    employment:'', estIncome:'', estExpenses:'', payMethod:'', hideAmounts:false, cardIdx:0, alertsOpen:false, docPop:'', docQ:-1, pushOpen:false, pushOffer:false, pushOn:false, pushBusy:false, payoutPop:false, payoutForm:{bank:'',bankName:'',branch:'',acc:'',type:'',holder:''}, payoutErr:'', payoutBusy:false, payout:null, decisionPop:null, readPop:null, bookRules:null, contractPop:null, contractBusy:false, contractErr:'', contractFull:false, mandateSigned:false, desktopView:false, agTicked:false, closedLoans:[], letter:null, sentNote:'', agreement:null, agreementLast:null,
       baseAmount:0, interestPaid:0, graduated:false, approvedAmount:null, upgradeTo:null, amountError:'', otpMode:false, loginIntro:true, phone:'', phoneError:'', otp:'', smsChallenge:false, faceFail:false, menuOpen:false,
       linkId:null, linkDecision:null,
       borrower:'', amount:2500, term:3, purpose:'', purposeError:'',
@@ -3799,6 +3882,11 @@ input,button,textarea{font-family:inherit}
     }
     passkeyFrameOk(){
       try{ return window.top===window.self; }catch(e){ return false; }
+    }
+    openDoc(key, e){
+      if(e&&e.preventDefault) e.preventDefault();
+      if(!Q1_DOCS[key]) return;
+      this.setState({docPop:key, docQ:-1, alertsOpen:false});
     }
     // ---- Phone alerts (web push). The lock screen only ever shows a general line. ----
     pushCan(){ return typeof window!=='undefined'&&typeof navigator!=='undefined'&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window; }
@@ -7072,6 +7160,20 @@ input,button,textarea{font-family:inherit}
           return {faceOfferHead:ios?'Use Face ID next time?':'Use your fingerprint next time?',
             faceOfferBody:'Sign in with '+w+' instead of typing your ID number and PIN. Your PIN still works.',
             faceOfferCta:s.pinBusy?'Setting it up…':(ios?'Use Face ID':'Use fingerprint')}; })(),
+        ...(()=>{
+          const d=Q1_DOCS[s.docPop]||null, rows=[];
+          if(d&&d.faq) d.faq.forEach(([q,a],i)=>{ const open=s.docQ===i; rows.push({isQ:true,isH:false,isP:false,isB:false,text:q,answer:a,open,mark:open?'\u2212':'+',
+            onClick:()=>this.setState(st=>({docQ:st.docQ===i?-1:i}))}); });
+          if(d&&d.sections) d.sections.forEach(([h,lines])=>{
+            rows.push({isH:true,isQ:false,isP:false,isB:false,text:h});
+            const bullets=lines.length>1;
+            lines.forEach(t=>rows.push({isH:false,isQ:false,isP:!bullets,isB:bullets,text:t}));
+          });
+          return {docPopOn:!!d, docTitle:d?d.title:'', docRows:rows,
+            onCloseDoc:()=>this.setState({docPop:'', docQ:-1}),
+            onOpenFaq:e=>this.openDoc('faq',e), onOpenTerms:e=>this.openDoc('terms',e), onOpenPrivacy:e=>this.openDoc('privacy',e),
+            onOpenPaia:e=>this.openDoc('paia',e), onOpenComplaints:e=>this.openDoc('complaints',e)};
+        })(),
         onEnrolFace:()=>this.enrolBiometric(),
         onDismissFace:()=>this.setState({biometricOffer:false}),
         ...(()=>{
