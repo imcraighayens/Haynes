@@ -13,6 +13,7 @@ export const WITHDRAWALS_PAGE = `<!DOCTYPE html>
 <meta name="robots" content="noindex">
 <title>Quik1 · The Ledger</title>
 <link rel="icon" href="/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap">
 <style>
 :root{--bg:#0d0e10;--panel:#16171a;--panel2:#1d1f23;--line:#282a2f;--fg:#f3f4f1;--muted:#8b8f97;--ok:#4ade80;--bad:#ff6b5e;--warn:#f5c451;--accent:#d4f03c;--on:#10110c;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 *{box-sizing:border-box}
@@ -100,6 +101,34 @@ h3.sec{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.field input{width:100%;min-width:0}.box{min-width:0}.pop>.box{overflow-y:auto;max-height:calc(100dvh - 24px)}
 @media (max-width:560px){.menu{position:fixed;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));left:10px;right:10px;margin:0}.wrap{padding-bottom:110px}.toast,.sent{bottom:calc(84px + env(safe-area-inset-bottom))}}
 @media (max-width:560px){.pop{place-items:end center;padding:0 10px calc(10px + env(safe-area-inset-bottom))}.amt{font-size:18px}}
+/* Ledger look: same font, type sizes, chips, cards and 75% desktop scale as the main Ledger */
+:root{--sans:Geist,Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--panel:#0c0d10;--line:#222429}
+.top{margin-bottom:18px}.back{min-height:38px;padding:0 14px;font-size:14px;font-weight:500}.logo{height:22px}
+h1{font-size:24px;font-weight:600;letter-spacing:-.018em;margin:0 0 2px}
+.sub{font-size:13px;margin:0 0 16px}
+.menu{position:static;background:none;border:0;padding:0;gap:8px;margin:0 0 14px;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border-radius:0}
+.menu button,.tabs button{min-height:0;height:auto;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:15px;font-weight:500}
+.menu button:hover,.tabs button:hover{border-color:#3a3d44}
+.menu button[aria-current="page"],.tabs button[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}
+.tabs{gap:8px;margin-bottom:14px}
+.search{min-height:0;padding:12px 14px;border-radius:14px;font-size:16px;background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.list{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:10px}
+.row{padding:14px;gap:10px 14px;border-radius:14px;background:var(--panel);border-color:var(--line)}
+.who{font-size:18px;font-weight:600}.amt{font-size:20px}
+.chip{font-size:12px;font-weight:600;padding:3px 9px}
+.btn{min-height:40px;padding:8px 14px;border-radius:10px;font-size:14px;font-weight:500;background:#16171a}
+.btn.go{background:var(--accent)}
+.stats{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+.stat{background:var(--panel);border-color:var(--line);border-radius:14px;padding:14px;min-height:84px}.stat b{font-size:26px}
+h3.sec{font-size:12px}
+.ev{background:var(--panel);border-color:var(--line)}
+body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http://www.w3.org/2000/svg'%20width%3D'240'%20height%3D'240'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'.8'%20numOctaves%3D'3'%20stitchTiles%3D'stitch'/%3E%3CfeColorMatrix%20values%3D'0%200%200%200%201%200%200%200%200%201%200%200%200%200%201%200%200%200%201.6%20-.55'/%3E%3C/filter%3E%3Crect%20width%3D'100%25'%20height%3D'100%25'%20filter%3D'url%28%23n%29'%20opacity%3D'0.2'/%3E%3C/svg%3E"),radial-gradient(180% 150% at 100% 100%,rgba(0,0,254,.48) 0%,rgba(30,70,255,.34) 20%,rgba(20,50,230,.22) 38%,rgba(10,30,180,.13) 56%,rgba(10,20,120,.06) 74%,rgba(13,14,16,0) 92%);background-attachment:fixed,fixed}
+.row.mini{width:100%;text-align:left;font:inherit;color:var(--fg);cursor:pointer;gap:6px 14px;transition:border-color .15s,transform .15s}
+.row.mini:hover{border-color:#3a3d44;transform:translateY(-1px)}.row.mini:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row.mini .more{margin-left:auto;color:var(--muted);font-size:12px;font-weight:600;align-self:center}
+.full{display:grid;grid-template-columns:1fr auto;gap:10px 16px}.full .who{font-size:20px}
+@media (prefers-reduced-motion:reduce){.row.mini{transition:none}.row.mini:hover{transform:none}}
+@media (min-width:900px){html{zoom:.75}.wrap{max-width:1320px}}
 </style>
 </head>
 <body>
@@ -430,7 +459,7 @@ h3.sec{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--
     if (!list.length) { $('#list').innerHTML = '<div class="empty">' + (section === 'payout' ? 'Nothing to pay out. Approved withdrawals land here until you mark them paid.' : 'No ' + (filter === 'all' ? '' : filter + ' ') + 'withdrawals.') + '</div>'; return; }
     $('#list').innerHTML = list.map(card).join('');
   }
-  function card(r){
+  function full(r){
       var m = r.mandate;
       var mandate = m ? '<span class="chip ok">Mandate ' + esc(m.mandateId) + (m.loanRef ? ' · ' + esc(m.loanRef) : '') + '</span>' : '<span class="chip warn">No NuPay mandate</span>';
       var p = r.payout, payReady = !!(p && p.verified && !p.pending);
@@ -453,8 +482,22 @@ h3.sec{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--
       var lc = !r.loan ? '' : '<span class="chip">From Quik1 · ' + esc(r.loan.ref) + '</span>'
         + (r.loan.status === 'awaiting_payout' ? '<span class="chip warn">Awaiting payout</span>' : r.loan.status === 'issued' ? '<span class="chip ok">Paid out</span>' : '<span class="chip">' + esc(r.loan.status) + '</span>')
         + (r.contract ? (r.contract.signed ? '<span class="chip ok">Contract ' + esc(r.contract.ref) + ' signed ' + esc(day(r.contract.signedAt)) + '</span>' : '<span class="chip warn">Contract ' + esc(r.contract.ref) + ' not signed yet</span>') : '');
-      return '<div class="row"><div><div class="who">' + esc(r.name) + '</div><div class="meta">' + esc(r.ref) + ' · ' + esc(r.purpose || 'No purpose') + ' · ' + esc(day(r.at)) + '</div></div>'
-        + '<div class="amt">' + money(r.amount) + '</div><div class="chips">' + st + (r.loan ? lc : mandate + pay) + '</div>' + acts + '</div>';
+      return '<div><div class="who">' + esc(r.name) + '</div><div class="meta">' + esc(r.ref) + ' · ' + esc(r.purpose || 'No purpose') + ' · ' + esc(day(r.at)) + '</div></div>'
+        + '<div class="amt">' + money(r.amount) + '</div><div class="chips">' + st + (r.loan ? lc : mandate + pay) + '</div>' + acts;
+  }
+  // Short card on the list; tap it for everything (all checks, notes and buttons) in a popup.
+  function card(r){
+    var L = r.loan, C = r.contract, chip;
+    if (L) chip = L.status === 'awaiting_payout' ? (C && C.signed ? '<span class="chip warn">Awaiting payout</span>' : '<span class="chip warn">Not signed yet</span>')
+      : L.status === 'issued' ? '<span class="chip ok">Paid out</span>' : '<span class="chip">' + esc(L.status) + '</span>';
+    else chip = (r.holdUntil ? '<span class="chip bad">On hold</span>' : '') + '<span class="chip st-' + esc(r.status) + '">' + esc(isWaiting(r.status) ? 'Waiting' : r.status.charAt(0).toUpperCase() + r.status.slice(1)) + '</span>'
+      + (isWaiting(r.status) && !(r.mandate && r.payout && r.payout.verified && !r.payout.pending) ? '<span class="chip bad">Needs a check</span>' : '');
+    return '<button type="button" class="row mini" data-open="' + esc(r.id) + '" aria-haspopup="dialog"><div><div class="who">' + esc(r.name) + '</div><div class="meta">' + esc(day(r.at)) + (L ? ' · ' + esc(L.ref) : '') + '</div></div>'
+      + '<div class="amt">' + money(r.amount) + '</div><div class="chips">' + chip + '<span class="more">Open ›</span></div></button>';
+  }
+  function openCard(id){
+    var r = rows.find(function(x){ return String(x.id) === String(id); }); if (!r) return;
+    shell('<div class="full">' + full(r) + '</div><div class="acts"><button type="button" class="btn" id="px">Close</button></div>');
   }
   function loanActs(r){
     var L = r.loan, C = r.contract, waiting = L.status === 'awaiting_payout', signed = !!(C && C.signed);
@@ -590,7 +633,8 @@ h3.sec{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--
     var pd = e.target.closest('[data-paid]'); if (pd && !pd.disabled) { paidOut(pd.dataset.paid); return; }
     var ct = e.target.closest('[data-ct]'); if (ct) { viewContract(ct.dataset.ct); return; }
     var ok = e.target.closest('[data-ok]'); if (ok && !ok.disabled) { ask(ok.dataset.ok, 'approved'); return; }
-    var no = e.target.closest('[data-no]'); if (no) { ask(no.dataset.no, 'declined'); }
+    var no = e.target.closest('[data-no]'); if (no) { ask(no.dataset.no, 'declined'); return; }
+    var op = e.target.closest('[data-open]'); if (op) { openCard(op.dataset.open); }
   });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closePop(); });
   render(); ensure(); load();
