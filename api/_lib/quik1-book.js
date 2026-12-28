@@ -198,7 +198,7 @@ export function isNewClient(loans) {
   return !(Array.isArray(loans) ? loans : []).some(l => {
     if (!l || l.deleted_at) return false;
     const day = isoDate(l.issued_on) || (l.created_at ? todaySA(new Date(l.created_at)) : '');
-    return day && day < LEVEL_START;
+    return !day || day < LEVEL_START; // a loan with no date at all is an old record
   });
 }
 
