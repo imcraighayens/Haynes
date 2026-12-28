@@ -3,6 +3,7 @@
 //   POST /api/ledger/sync                       ordered ops {upsert|insert|update|soft_delete}
 //   GET|POST /api/ledger/rest/v1/ledger_book    PostgREST emulation for the console's "Supabase book"
 import { wrap, json, readBody, pathParts, searchParams, requireEnv, HttpError, STAFF_BODY_CAP } from './_lib/http.js';
+import { guardStaff } from './_lib/staff-scope.js';
 import { requireStaff, isSameOrigin, verifyManagerPin, demoResetAllowed, mintStaffSession, staffCookieHeader, staffIdentity } from './_lib/auth.js';
 import { borrowerPinLive } from './_lib/quik1-flags.js';
 import { signInStaff, isAllowlistedEmployee, roleOf } from './_lib/staff.js';
@@ -526,6 +527,9 @@ export default wrap('ledger', async (req, res) => {
 
   requireEnv(ENV);
   await requireStaff(req);
+  // An agent works with their own and unclaimed clients only. trim() cuts lists to those.
+  const guard = await guardStaff(req, head, rest, searchParams(req));
+  const trim = d => guard ? guard(d) : d;
   if (head === 'state' && rest.length === 0) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
     return getState(req, res);
@@ -611,15 +615,15 @@ export default wrap('ledger', async (req, res) => {
   }
   if (head === 'quik1-clients' && rest.length === 0) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
-    return json(res, 200, { ...(await listAccessClients()), canSetPin: await staffIsAdmin(req) }, req);
+    return json(res, 200, { ...trim(await listAccessClients()), canSetPin: await staffIsAdmin(req) }, req);
   }
   if (head === 'quik1-feed' && rest.length === 0) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
-    return json(res, 200, await staffFeed(), req);
+    return json(res, 200, trim(await staffFeed()), req);
   }
   if (head === 'quik1-limits' && rest.length === 0) {
     if (req.method === 'GET' || req.method === 'HEAD') {
-      return json(res, 200, { ...(await staffLimits()), canEdit: await staffIsAdmin(req) }, req);
+      return json(res, 200, { ...trim(await staffLimits()), canEdit: await staffIsAdmin(req) }, req);
     }
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
     if (!(await staffIsAdmin(req))) throw new HttpError(403, 'Only a Ledger admin can set a Quik1 limit');
@@ -628,7 +632,7 @@ export default wrap('ledger', async (req, res) => {
     return json(res, 200, await setClientLimit(body && body.clientId, body ? body.limit : null, who && who.email), req);
   }
   if (head === 'quik1-rules' && rest.length === 0) {
-    if (req.method === 'GET' || req.method === 'HEAD') return json(res, 200, { ...(await staffRules()), canEdit: await staffIsAdmin(req) }, req);
+    if (req.method === 'GET' || req.method === 'HEAD') return json(res, 200, { ...trim(await staffRules()), canEdit: await staffIsAdmin(req) }, req);
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
     if (!(await staffIsAdmin(req))) throw new HttpError(403, 'Only a Ledger admin can change withdrawal rules');
     const body = await readBody(req, 4096);
@@ -639,11 +643,11 @@ export default wrap('ledger', async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
     // The Quik1 logbook: client app events and staff Quik1 actions, newest first.
     const rows = await sbSelect('audit_log', { select: 'id,at,type,ref,customer,amount,by,comment', or: '(type.like.QUIK1*,type.like.borrower_*)', order: 'at.desc', limit: 300 });
-    return json(res, 200, { entries: rows || [] }, req);
+    return json(res, 200, trim({ entries: rows || [] }), req);
   }
   if (head === 'quik1-withdrawals' && rest.length === 0) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
-    return json(res, 200, { ...(await staffWithdrawals()), canLift: await staffIsAdmin(req) }, req);
+    return json(res, 200, { ...trim(await staffWithdrawals()), canLift: await staffIsAdmin(req) }, req);
   }
   if (head === 'quik1-loans' && rest.length === 2 && rest[1] === 'paid-out') {
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
@@ -656,7 +660,7 @@ export default wrap('ledger', async (req, res) => {
   }
   if (head === 'quik1-payout-changes' && rest.length === 0) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
-    return json(res, 200, await staffPayoutChanges(), req);
+    return json(res, 200, trim(await staffPayoutChanges()), req);
   }
   if (head === 'quik1-payout-changes' && rest.length === 1) {
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');

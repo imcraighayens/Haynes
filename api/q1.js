@@ -4,6 +4,7 @@
 //   PATCH /api/q1/applications/:id   body {status}
 import { wrap, json, readBody, pathParts, searchParams, requireEnv, HttpError, STAFF_BODY_CAP } from './_lib/http.js';
 import { requireStaff } from './_lib/auth.js';
+import { requireBoss } from './_lib/staff-scope.js';
 import { select, selectOne, update, eq } from './_lib/supabase.js';
 import { APPLICATION_STATUS, applicationStatusToDb, isSafeId, num } from './_lib/validate.js';
 import { inboxSourceFilter, isInboxSource, missingRelation } from './_lib/inbox.js';
@@ -70,6 +71,7 @@ async function patchApplication(req, res, id) {
 export default wrap('q1', async (req, res) => {
   requireEnv(ENV);
   await requireStaff(req);
+  await requireBoss(req);
   const [head, id, ...rest] = pathParts(req, 'q1');
   if (head !== 'applications' || rest.length) throw new HttpError(404, 'Not found');
   if (!id) {

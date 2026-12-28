@@ -29,6 +29,7 @@ import {
 import { availabilityFromLoans } from './_lib/quik1-book.js';
 import { storeBorrowerId } from './_lib/sa-id.js';
 import { requireStaff } from './_lib/auth.js';
+import { requireBoss } from './_lib/staff-scope.js';
 import { pushStatus, pushSubscribe, pushUnsubscribe, disablePushOnLogout } from './_lib/push.js';
 import { previewViewAsAllowed, idSignInLive, idPinSignInLive } from './_lib/quik1-flags.js';
 
@@ -490,6 +491,7 @@ export default wrap('quik1', async (req, res) => {
   } else if (head === 'preview') {
     if (!previewViewAsAllowed(req)) throw new HttpError(404, 'Not found');
     await requireStaff(req);
+    await requireBoss(req);
     if (!id && (method === 'GET' || method === 'HEAD')) {
       return json(res, 200, { enabled: true, clients: await previewClients() }, req);
     }

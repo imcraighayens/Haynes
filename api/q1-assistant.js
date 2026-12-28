@@ -9,6 +9,7 @@
 // route does not write there.
 import { wrap, json, readBody, requireEnv, HttpError } from './_lib/http.js';
 import { requireStaff } from './_lib/auth.js';
+import { requireBoss } from './_lib/staff-scope.js';
 import { select, selectOne, eq } from './_lib/supabase.js';
 import { cleanText, isSafeId } from './_lib/validate.js';
 import { missingRelation } from './_lib/inbox.js';
@@ -143,6 +144,7 @@ export default wrap('q1-assistant', async (req, res) => {
   // #15 made requireStaff async (active-employee check). A bare call would
   // let unauthenticated and cross-site requests answer before the 401 lands.
   await requireStaff(req);
+  await requireBoss(req);
   const body = await readBody(req, BODY_CAP);
   const message = cleanText(body.message ?? body.text, 2000);
   if (!message) throw new HttpError(400, 'message is required');
