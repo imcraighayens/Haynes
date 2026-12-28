@@ -12,6 +12,9 @@
 //   - Principal comes back in equal parts, one part per collected instalment.
 //   - The limit is the largest principal the client has fully repaid, and
 //     STARTER_LIMIT until one loan is settled. Staff can pass an override.
+//   - A new client (no loan before LEVEL_START) starts at STARTER_LIMIT and only
+//     moves up when an admin raises the level after an affordability check. See
+//     levelFromLoans.
 //   - Available is limit - principal still out, rounded down to DRAW_STEP.
 //     It is 0 while any instalment date has passed unpaid, or a loan is
 //     overdue or written off.
@@ -22,6 +25,10 @@ const BLOCKING = new Set(['overdue', 'written_off']);
 
 export const STARTER_LIMIT = 1000;
 export const DRAW_STEP = 100;
+export const LEVEL_START = '2026-12-28';
+export const LEVEL_STEP = 1000;
+export const LEVEL_MAX = 5000;
+const DEFAULT_RATE = 35;
 
 export function roundMoney(n) {
   const x = Number(n);
@@ -170,6 +177,7 @@ export function emptyAccount() {
     to_debit: 0,
     locked: false,
     lock_reason: null,
+    level: null,
     loans: []
   };
 }
@@ -185,6 +193,48 @@ export function earnedLimit(loans) {
   return roundMoney(Math.max(STARTER_LIMIT, best));
 }
 
+// A new client took their first loan on or after LEVEL_START, or has none yet.
+export function isNewClient(loans) {
+  return !(Array.isArray(loans) ? loans : []).some(l => {
+    if (!l || l.deleted_at) return false;
+    const day = isoDate(l.issued_on) || (l.created_at ? todaySA(new Date(l.created_at)) : '');
+    return day && day < LEVEL_START;
+  });
+}
+
+// Where a new client is on the way to the next level, or null for an existing
+// client. The same sums as ledger_client_level in the database: only charges on
+// fully repaid loans count, and the count restarts at each level. The figures
+// that leave here are loan counts, never the charges themselves.
+export function levelFromLoans(loans, limit, today = todaySA()) {
+  const rows = (Array.isArray(loans) ? loans : []).filter(l => l && !l.deleted_at);
+  if (!isNewClient(rows)) return null;
+  const set = limit != null && limit !== '' ? Number(limit) : NaN;
+  const now = Number.isFinite(set) && set >= 0 ? roundMoney(set) : STARTER_LIMIT;
+  if (now >= LEVEL_MAX) return { now, next: null, done: 0, of: 0, pct: 100, held: false, ready: false };
+  const next = now < LEVEL_STEP ? LEVEL_STEP : (Math.floor(now / LEVEL_STEP) + 1) * LEVEL_STEP;
+  let base = 0;
+  for (let k = LEVEL_STEP; k < now; k += LEVEL_STEP) base += k;
+  let total = 0, done = 0;
+  const settled = rows.filter(l => isSettledStatus(l.status))
+    .sort((a, b) => String(a.issued_on || a.created_at || '').localeCompare(String(b.issued_on || b.created_at || '')));
+  for (const l of settled) {
+    const rate = Number(l.return_rate_pct) || DEFAULT_RATE;
+    const paid = Math.max(0, parseInt(l.instalments_paid, 10) || 0) * ((Number(l.instalment_amount) || 0) - (Number(l.collection_fee) || 0));
+    total += paid * (1 - 1 / (1 + rate / 100));
+    if (roundMoney(total) > base) done += 1;
+  }
+  const got = Math.max(0, Math.min(now, roundMoney(total) - base));
+  const earned = got >= now;
+  const held = rows.some(l => {
+    if (loanStatusToDb(l.status) === 'written_off') return true;
+    const pos = loanPosition(l, today);
+    return pos.blocking || pos.past_due;
+  });
+  const left = earned ? 0 : Math.max(1, Math.ceil((now - got) / (Math.max(now, 1) * DEFAULT_RATE / 100) - 0.001));
+  return { now, next, done, of: done + left, pct: now ? Math.floor(got / now * 100) : 0, held, ready: earned && now > 0 && !held };
+}
+
 // opts.today: SA date string, for tests and reports. opts.limit: a limit staff
 // set for this client; it replaces the earned limit when it is a number >= 0.
 export function accountFromLoans(loans, opts = {}) {
@@ -193,7 +243,8 @@ export function accountFromLoans(loans, opts = {}) {
   const override = Number(opts.limit);
   const credit = opts.limit != null && opts.limit !== '' && Number.isFinite(override) && override >= 0
     ? roundMoney(override)
-    : earnedLimit(rows);
+    : isNewClient(rows) ? STARTER_LIMIT : earnedLimit(rows);
+  const level = levelFromLoans(rows, opts.limit, today);
 
   let outstanding = 0;
   let owed = 0;
@@ -257,6 +308,7 @@ export function accountFromLoans(loans, opts = {}) {
     to_debit: toDebit,
     locked: Boolean(lockReason),
     lock_reason: lockReason,
+    level,
     loans: view
   };
 }

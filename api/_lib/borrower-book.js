@@ -5,7 +5,7 @@ import { HttpError } from './http.js';
 import { select, selectOne, insert, update, patchWhere, count, eq } from './supabase.js';
 import { isSafeId, cleanText, parseAmount, num } from './validate.js';
 import { consoleApplicationId, consoleSourceLabel, inboxSourceFilter, isInboxSource, missingRelation } from './inbox.js';
-import { accountFromLoans, statementsFromLoans, publicProfile, unidentified, earnedLimit } from './quik1-book.js';
+import { accountFromLoans, statementsFromLoans, publicProfile, unidentified, earnedLimit, STARTER_LIMIT } from './quik1-book.js';
 import { readSession, mintBorrowerToken, sessionCookie, requestIsSecure, sessionTtlMs, SESSION_RENEW_AFTER_MS, STEP_UP_MS } from './quik1-session.js';
 import { maskForBorrower } from './sa-id.js';
 import { logClientEvent, CLIENT_EVENT } from './activity.js';
@@ -15,7 +15,7 @@ import { todaySA } from './quik1-book.js';
 import { rulesFor, assertRules, publicRules } from './withdrawal-rules.js';
 import { payoutFor, publicPayout, assertPayoutReady, requestPayoutChange, staffNote, last4 } from './payout.js';
 
-export const LOAN_COLS = 'id,ref,client_id,principal,status,schedule,instalment_amount,collection_fee,instalments_paid,paid_dates,purpose,issued_on,deleted_at';
+export const LOAN_COLS = 'id,ref,client_id,principal,status,schedule,instalment_amount,collection_fee,instalments_paid,paid_dates,purpose,issued_on,deleted_at,created_at,return_rate_pct';
 const APP_COLS = 'id,ref,client_id,name,amount,purpose,status,source,decision,created_at,meta';
 const WAITING = new Set(['new', 'reviewing']);
 
@@ -578,7 +578,7 @@ export async function staffLimits() {
         name: cleanText(c.name, 120) || 'Client',
         quik1: onQuik1.has(c.id),
         limitSet: set,
-        earned: earnedLimit(rows),
+        earned: acct.level ? STARTER_LIMIT : earnedLimit(rows),
         limit: acct.credit_limit,
         outstanding: acct.outstanding_principal,
         available: acct.available,

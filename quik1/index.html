@@ -1463,11 +1463,11 @@ input,button,textarea{font-family:inherit}
               <p style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.035em;color:var(--q-ink)">Rewards</p>
             </div>
           <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:4px 20px 120px">
-          <p style="margin:10px 0 0;font-size:14px;line-height:1.5;color:rgba(var(--q-fg),.6)">How your account is growing. Interest you have already paid counts toward your next limit.</p>
+          <p style="margin:10px 0 0;font-size:14px;line-height:1.5;color:rgba(var(--q-fg),.6)">How your account is growing. Pay back on time to move up.</p>
           <div style="margin-top:18px;padding:14px 0 0;border-top:1px solid rgba(var(--q-fg),.10);display:flex;flex-direction:column;gap:10px">
             <div style="display:flex;justify-content:space-between;align-items:baseline">
               <span style="font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:rgba(var(--q-fg),.6)">{{ growthTitle }}</span>
-              <span style="font-size:13px;font-weight:500;color:var(--q-ink)">{{ growthPaid }} / {{ growthTarget }}</span>
+              <span style="font-size:13px;font-weight:500;color:var(--q-ink)">{{ growthRight }}</span>
             </div>
             <div style="height:6px;border-radius:999px;background:rgba(var(--q-fg),.16);overflow:hidden">
               <div style="height:100%;border-radius:999px;background:#FDD10D;width:{{ growthPct }}%;transition:width .8s cubic-bezier(.33,1,.68,1)"></div>
@@ -2820,6 +2820,16 @@ input,button,textarea{font-family:inherit}
               </div>
             </sc-for>
           </div>
+          <sc-if value="{{ lvOn }}">
+            <div data-q-level="1" style="margin:14px 2px 0">
+              <div style="display:flex;align-items:center;gap:10px;min-height:20px;font-size:13px;color:{{ homeInk }}">
+                <span style="flex:1;min-width:0;line-height:1.4">{{ lvText }}</span>
+                <sc-if value="{{ lvAskOn }}"><button sc-camel-on-click="{{ onLvAsk }}" style="flex:0 0 auto;height:44px;padding:0 18px;border-radius:999px;border:0;background:#FDD10D;cursor:pointer;font-size:14px;font-weight:600;color:#0B0620">Ask</button></sc-if>
+                <sc-if value="{{ lvNextOn }}"><span style="flex:0 0 auto;color:{{ homeMute }}">{{ lvNext }}</span></sc-if>
+              </div>
+              <div role="progressbar" aria-label="Progress to your next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ lvPct }}" style="margin-top:7px;height:5px;border-radius:999px;background:{{ homeChipBg }};overflow:hidden"><div style="height:100%;border-radius:999px;background:#FDD10D;width:{{ lvPct }}%;transition:width .8s cubic-bezier(.33,1,.68,1)"></div></div>
+            </div>
+          </sc-if>
         </div>
 
 
@@ -4074,7 +4084,8 @@ input,button,textarea{font-family:inherit}
           account:{
             credit_limit:credit, outstanding_principal:owed, available,
             next_due:typeof acct.next_due==='string'?acct.next_due:null,
-            next_debit:nextDebit, loans
+            next_debit:nextDebit, loans,
+            level:identified&&acct.level&&typeof acct.level==='object'?acct.level:null
           }
         },
         profile:{name,idnum:idMasked,email:'',mobile:'',bank,ref:identified?String((payload.profile&&payload.profile.ref)||''):''},
@@ -4291,7 +4302,9 @@ input,button,textarea{font-family:inherit}
             .catch(()=>this.setState({sentNote:'Could not send that. Try again.'}));
         },
         showGrowth:false,
-        growthCopy:'Available credit is the ledger limit minus principal still open. Settled loans put that principal back.',
+        ...(()=>{ const v=this.levelVals();
+          return v.lvOn?{growthTitle:'Next level',growthRight:v.lvNext.replace('Next level ',''),growthPct:v.lvPct,growthCopy:v.lvText}
+            :{growthTitle:'Your limit',growthRight:money(credit),growthPct:credit?Math.round(Math.min(100,available/credit*100)):0,growthCopy:'Available credit is the ledger limit minus principal still open. Settled loans put that principal back.'}; })(),
         tierNote:open.length?'Principal still open':'Nothing open',
         ccCards:[{
           name:'Ledger', limit:money(credit), term:'As on the book', rate:'Principal', fee:'No card from this phone', last:ref||'—',
@@ -4960,6 +4973,32 @@ input,button,textarea{font-family:inherit}
         decisionIcon:ok?'M5 12.5l4.2 4.2L19 7':'M7 7l10 10M17 7 7 17'
       };
     }
+    // The way to the next level, for new clients only. Loan counts, never charges.
+    levelAskText(L){ return 'I would like to ask for an increase to '+this.money(L.next)+'. This message does not move money.'; }
+    levelAsked(L){
+      const rows=Array.isArray(this.state.bookMessages)?this.state.bookMessages:[], t=this.levelAskText(L);
+      let at=-1; rows.forEach((m,i)=>{ if(m&&m.from==='you'&&String(m.body||'')===t) at=i; });
+      return this.state.lvAsked===L.next||(at>=0&&!rows.slice(at+1).some(m=>m&&m.from!=='you'));
+    }
+    levelVals(){
+      const s=this.state, a=s.ledgerAccount&&s.ledgerAccount.account, L=a&&a.level;
+      if(!L||!L.next) return {lvOn:false,lvText:'',lvNext:'',lvNextOn:false,lvPct:0,lvAskOn:false,onLvAsk:()=>{}};
+      const asked=L.ready&&this.levelAsked(L), count=L.done+' of '+L.of+(L.of===1?' loan':' loans')+' repaid';
+      return {
+        lvOn:true, lvPct:Math.max(0,Math.min(100,Number(L.pct)||0)),
+        lvText:L.held?'Pay what is due to keep moving up.':asked?'Request sent. We will check what you can afford.':L.ready?('You can ask for an increase to '+this.money(L.next)+'.'):count,
+        lvNext:'Next level '+this.money(L.next), lvNextOn:!L.ready&&!L.held,
+        lvAskOn:!!L.ready&&!asked, onLvAsk:()=>this.askIncrease(L)
+      };
+    }
+    askIncrease(L){
+      if(this.state.guest) return this.setState({guestGate:'Sign in to ask for an increase.'});
+      if(this._lvBusy) return; this._lvBusy=true;
+      this.apiFetch('/messages',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','accept':'application/json'},body:JSON.stringify({body:this.levelAskText(L)})})
+        .then(r=>{ if(!r.ok) throw new Error('no'); this.setState({lvAsked:L.next,sentNote:'Request sent. We will check what you can afford and reply under Help.'}); this.refreshBook(); })
+        .catch(()=>this.setState({sentNote:'Could not send that. Try again.'}))
+        .then(()=>{ this._lvBusy=false; });
+    }
     bankWaitSaved(){ try{ return localStorage.getItem('q1BankWait')==='1'; }catch(e){ return false; } }
     joinBankWaitlist(){
       const s=this.state;
@@ -4990,7 +5029,7 @@ input,button,textarea{font-family:inherit}
       if(/owe|balance|outstanding/.test(low)) return 'Your outstanding balance is '+this.money(L.total)+'. That is the full amount including the '+pct+' charge.';
       if(/debit|date|due|next/.test(low)) return 'Your next debit is '+DUE+', collected from '+this.state.profile.bank+'.';
       if(/settle|early|penalty/.test(low)) return 'Yes. Settling early costs nothing extra — you pay the balance shown and the loan closes the same day.';
-      if(/limit|increase|more|bigger/.test(low)) return 'Your limit is '+this.money(LIMIT)+'. It grows once the interest you have paid reaches your original loan amount.';
+      if(/limit|increase|more|bigger/.test(low)) return 'Your limit is '+this.money(this.state.bookMode?(this.state.baseAmount||0):LIMIT)+'. Paying back on time helps it grow. An increase depends on what you can afford.';
       if(/charge|interest|rate|fee/.test(low)) return 'One flat charge of '+pct+' of the amount you draw. No monthly fees, no initiation fee.';
       return 'I have logged that for the team — they will come back to you in the chat under Help.';
     }
@@ -5007,7 +5046,7 @@ input,button,textarea{font-family:inherit}
         'Instalment: '+this.money(term?L.total/term:0),
         'Next debit date: '+(s.bookMode?(this.debitSideLabel()==='—'?'Not scheduled':this.debitSideLabel()):DUE),
         'Credit limit: '+this.money(s.bookMode?(s.baseAmount||0):LIMIT),
-        'Interest paid toward next growth tier: '+this.money(s.interestPaid||0)+' of '+this.money(s.baseAmount||0),
+        'Limit increases: '+(this.levelVals().lvOn?this.levelVals().lvText+' '+this.levelVals().lvNext:'set by Ecoloans')+'. Any increase needs an affordability check first.',
         'Flat charge: '+pct+' of the amount drawn'
       ].join('\n');
     }
@@ -5047,7 +5086,7 @@ input,button,textarea{font-family:inherit}
         home:'This is your home screen. The cards up top show your next debit and available credit; tap one to flip it. Use Repay, Top up or Statement below, and the bar at the bottom to move around.',
         accounts:'Accounts shows every Quik1 account you have and what you still owe on each. Tap one to see your loans and pay-back dates.',
         credit:'These are the Quik1 Card packages. Swipe or tap a card to compare its limit, term, interest and fees, then tap Apply on the one you want.',
-        performance:'Rewards shows how your account is growing. Interest you pay on time counts toward a higher limit, and you can share your referral code here.',
+        performance:'Rewards shows how your account is growing. Paying back on time counts toward a higher limit, and you can share your referral code here.',
         profile:'Profile holds your personal details. Tap a field to edit it and Save changes when done. Account performance at the top shows your growth.',
         schedule:'This is your repayment schedule. It shows what is due and when the debit order runs. You can settle early here with no penalty.',
         statements:'Statements lists your monthly statements. Tap one to view or download it.',
@@ -6777,6 +6816,8 @@ input,button,textarea{font-family:inherit}
             upgraded?{baseAmount:graded.baseAmount,interestPaid:graded.interestPaid,
               docError:null,upgradeTo:graded.baseAmount}:{});
         }),
+        growthRight:this.money(this.growthPaid(s))+' / '+this.money(this.growthTarget(s)),
+        ...this.levelVals(),
         growthTarget:this.money(this.growthTarget(s)),
         growthPaid:this.money(this.growthPaid(s)),
         growthPct:Math.min(100,Math.round((this.growthPaid(s)/Math.max(1,this.growthTarget(s)))*100)),
