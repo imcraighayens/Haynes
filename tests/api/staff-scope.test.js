@@ -3,6 +3,7 @@
 import { test, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createFakePostgrest, install } from '../../tools/fake-postgrest.js';
+import { guardStaff } from '../../api/_lib/staff-scope.js';
 import { mintStaffSession, STAFF_COOKIE } from '../../api/_lib/auth.js';
 
 Object.assign(process.env, { SUPABASE_URL: 'http://fake-postgrest.local', SUPABASE_SERVICE_ROLE_KEY: 'service-role-test', LEDGER_KEY: 'ledger-test-key', QUIK1_SESSION_SECRET: 'borrower-session-secret-for-tests-only' });
@@ -67,8 +68,7 @@ test('every staff list is cut to the agent\'s own and unclaimed clients', async 
     ['quik1-rules', d => d.clients.map(c => c.clientId), ['c_free', 'c_mine']],
     ['quik1-withdrawals', d => d.withdrawals.map(c => c.clientId), ['c_mine']],
     ['quik1-payout-changes', d => d.changes.map(c => c.client_id), ['c_mine']],
-    ['quik1-feed', d => d.threads.map(c => c.clientId).concat(d.applications.map(a => a.extId)), ['a_open', 'c_mine']],
-    ['quik1-activity', d => d.entries.map(c => c.ref), ['AP-1']]
+    ['quik1-feed', d => d.threads.map(c => c.clientId).concat(d.applications.map(a => a.extId)), ['a_open', 'c_mine']]
   ]) {
     const a = await call(AGENT, 'GET', path);
     assert.equal(a.status, 200, path + a.text);
@@ -76,6 +76,13 @@ test('every staff list is cut to the agent\'s own and unclaimed clients', async 
     assert.equal(/c_his|"His"|private|AP-3/.test(a.text), false, path);
     for (const boss of [ADMIN, MANAGER, 'key']) assert.match((await call(boss, 'GET', path)).text, /c_his|AP-3/, path + ' ' + boss);
   }
+});
+
+test('the Quik1 logbook is cut to files the agent can see', async () => {
+  const cookie = STAFF_COOKIE + '=' + encodeURIComponent(mintStaffSession(Date.now(), { email: AGENT, displayName: 'Agent' }).token);
+  const req = { method: 'GET', headers: { host: 'localhost', origin: 'http://localhost', 'sec-fetch-site': 'same-origin', cookie } };
+  const trim = await guardStaff(req, 'quik1-activity', [], new URLSearchParams());
+  assert.deepEqual(trim({ entries: seed.audit_log.concat({ ref: 'ECL-1' }, { ref: 'EC-3' }, { ref: '' }) }).entries.map(e => e.ref), ['AP-1', 'ECL-1']);
 });
 
 test('an agent cannot touch another staff member\'s client by id', async () => {
