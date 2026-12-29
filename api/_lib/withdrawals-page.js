@@ -60,6 +60,7 @@ h1{font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:-.02em;margin:0
 .box p{margin:0}
 .box .acts .btn{flex:1}
 .err{color:var(--bad);font-size:13px;min-height:1em}
+.pinfo{grid-column:1/-1;flex:1 0 100%;margin:0 0 4px;display:grid;gap:8px;font-size:14px}.pinfo>div{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px}.pinfo dt{color:var(--muted)}.pinfo dd{margin:0;font-weight:600}.pinfo small{display:block;color:var(--muted);font-size:12.5px;font-weight:500}.field input::placeholder{font-weight:400;opacity:.55}
 .box textarea{width:100%;min-height:84px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;resize:vertical}
 .quick{display:flex;gap:6px;flex-wrap:wrap}
 .quick button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;font-size:13px;cursor:pointer}
@@ -323,11 +324,43 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
       var st = ACCESS[c.quik1] || ACCESS.none, id = esc(c.id), on = c.quik1 === 'active', inv = c.quik1 === 'invited';
       return '<div class="row"><div><div class="who">' + esc(c.name) + '</div><div class="meta">' + esc(c.ref) + '</div></div><div></div>'
         + '<div class="chips"><span class="chip ' + st[0] + '">' + st[1] + '</span></div>'
-        + '<div class="acts"><button class="btn ' + (on ? '' : 'go') + '" data-inv="' + id + '">' + (on || inv || c.quik1 === 'locked' ? 'New invite link' : 'Send invite') + '</button>'
+        + '<div class="acts">' + phoneInfo(c, on)
+        + (!on && (canPin || c.quik1 !== 'locked') ? '<button class="btn go" data-act="' + id + '"' + (c.hasId ? '' : ' disabled') + '>Activate</button>' : '')
+        + '<button class="btn" data-inv="' + id + '">' + (on || inv || c.quik1 === 'locked' ? 'New invite link' : 'Send invite') + '</button>'
         + (on || inv ? '<button class="btn no" data-rev="' + id + '">Revoke access</button>' : '')
         + (on ? '<button class="btn" data-dev="' + id + '">Reset phones</button>' : '')
-        + (canPin && (on || c.quik1 === 'locked') ? '<button class="btn" data-pin="' + id + '">Set PIN</button>' : '') + '</div></div>';
+        + (canPin && (on || c.quik1 === 'locked') ? '<button class="btn" data-pin="' + id + '">Set PIN</button>' : '')
+        + (canPin && on ? '<button class="btn" data-num="' + id + '">' + (c.phone ? 'Change number' : 'Add number') + '</button>' : '') + '</div></div>';
     }).join('');
+  }
+  // Number and phone lines. They sit inside .acts because that block is what the Ledger folder pop-up shows.
+  function phoneInfo(c, on){
+    var dev = !on ? '' : c.linked ? 'Linked'
+      : c.linkUntil ? 'Active, no phone linked yet. The client signs in by ' + esc(when(c.linkUntil)) + '.'
+      : 'Active, no phone linked. Tap Reset phones to allow one for 24 hours.';
+    return '<dl class="pinfo"><div><dt>Number</dt><dd>' + (c.phone ? esc(c.phone) : 'None on file') + (on && c.activatedAt ? '<small>Activated by staff ' + esc(day(c.activatedAt)) + '</small>' : '') + '</dd></div>'
+      + (dev ? '<div><dt>Phone</dt><dd>' + dev + '</dd></div>' : '')
+      + (on && c.ownPinRequired ? '<div><dt>PIN</dt><dd>Set by staff. The client chooses their own before the first withdrawal.</dd></div>' : '')
+      + (!on && !c.hasId ? '<div><dt>ID number</dt><dd>Missing. Add it to the client file before you activate.</dd></div>' : '') + '</dl>';
+  }
+  function twoNumbers(){ return '<div class="grid2"><label class="field">Cellphone<input id="pnum" type="tel" inputmode="tel" autocomplete="off" maxlength="16" placeholder="082 123 4567"></label><label class="field">Type it again<input id="pnum2" type="tel" inputmode="tel" autocomplete="off" maxlength="16"></label></div>'; }
+  // Activate and Change number share one form. A number that differs from the file needs a second tap.
+  function numberForm(id, activate){
+    var c = client(id), replace = false, label = activate ? 'Activate' : 'Save number';
+    shell('<form class="box" style="padding:0;border:0;box-shadow:none;background:none" novalidate><h2>' + (activate ? 'Activate Quik1' : 'Change number') + '</h2><p><b>' + esc(c.name) + '</b>' + (c.phone ? ' · on file ' + esc(c.phone) : '') + '</p>'
+      + '<p class="meta">' + (activate ? 'No code goes to the client, so check the number. Tell the client the PIN yourself; they sign in with their ID number.' : 'No code goes to the client, so check the number. Their PIN and linked phone stay the same.') + '</p>' + twoNumbers()
+      + (activate ? '<div class="grid2"><label class="field">First PIN<input id="ppin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6"></label><label class="field">PIN again<input id="ppin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6"></label></div>' : '')
+      + '<div class="err" id="perr" role="alert"></div><div class="acts"><button type="submit" class="btn go" id="pgo">' + label + '</button><button type="button" class="btn" id="px">Cancel</button></div></form>');
+    var b = $('#pgo'); $('#pnum').focus();
+    ['#pnum', '#pnum2'].forEach(function(k){ $(k).addEventListener('input', function(){ if (replace) { replace = false; b.textContent = label; $('#perr').textContent = ''; } }); });
+    document.querySelector('#pop form').addEventListener('submit', function(e){ e.preventDefault(); b.disabled = true; $('#perr').textContent = '';
+      var body = {clientId: id, phone: $('#pnum').value, phoneConfirm: $('#pnum2').value};
+      if (activate) { body.pin = $('#ppin').value; body.pinConfirm = $('#ppin2').value; body.replace = replace; }
+      api(activate ? 'quik1-activate' : 'quik1-activate/number', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body)})
+        .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){
+          if (!r.ok) { $('#perr').textContent = j.error || 'That did not work.'; b.disabled = false; if (j.code === 'number_differs') { replace = true; b.textContent = 'Replace and activate'; } return; }
+          closePop(); toast(activate ? c.name + ' is active on Quik1.' : 'Number changed for ' + c.name + '.'); loadAccess(); }); })
+        .catch(function(){ $('#perr').textContent = 'Could not reach the Ledger. Try again.'; b.disabled = false; }); });
   }
   function client(id){ return access.find(function(x){ return x.id === id; }) || {id:id, name:'this client', ref:''}; }
   function post(path, body){
@@ -413,7 +446,7 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
     html += '<h3 class="sec">Latest activity</h3>' + (!eventsLoaded ? '<div class="empty">Loading…</div>' : events.length ? evHtml(events.slice(0, 6)) : '<div class="empty">No Quik1 activity yet.</div>');
     $('#list').style.display = 'block'; $('#list').innerHTML = html;
   }
-  var TITLES = {overview:['Quik1','Everything for the Quik1 app in one place.'], access:['Access','Who can sign in to Quik1: invites, revokes, phones and PINs.'],
+  var TITLES = {overview:['Quik1','Everything for the Quik1 app in one place.'], access:['Access','Who can sign in to Quik1: activate a number, invites, phones and PINs.'],
     withdrawals:['Withdrawals','Requests from the Quik1 app. Approve only once a NuPay mandate covers the amount.'], payout:['To pay out','Approved withdrawals. Pay at FNB only after the client signs.'],
     limits:['Limits & rules','What each client may draw, and the withdrawal rules that apply.'], activity:['Activity','Every Quik1 event, newest first.']};
   function chrome(){
@@ -697,6 +730,8 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
     var iv = e.target.closest('[data-inv]'); if (iv) { invite(iv.dataset.inv); return; }
     var rv = e.target.closest('[data-rev]'); if (rv) { confirmAct(rv.dataset.rev, 'Revoke Quik1 access', 'Open invite links stop working and the current PIN stops at once. The client needs a new invite to come back.', 'Revoke access', 'quik1-invites/revoke-access', function(j, c){ return 'Access revoked for ' + c.name + '.'; }); return; }
     var dv = e.target.closest('[data-dev]'); if (dv) { confirmAct(dv.dataset.dev, 'Reset phones', 'Signs the client out on every phone and removes Face ID. The PIN stays the same; the next phone must be confirmed.', 'Reset phones', 'quik1-devices/reset', function(j, c){ return 'Phones reset for ' + c.name + '.'; }); return; }
+    var av = e.target.closest('[data-act]'); if (av && !av.disabled) { numberForm(av.dataset.act, true); return; }
+    var nu = e.target.closest('[data-num]'); if (nu) { numberForm(nu.dataset.num, false); return; }
     var pn = e.target.closest('[data-pin]'); if (pn) { setPin(pn.dataset.pin); return; }
     var lim = e.target.closest('[data-lim]'); if (lim) { editLimit(lim.dataset.lim); return; }
     var lf = e.target.closest('[data-lift]'); if (lf && !lf.disabled) { liftHold(lf.dataset.lift, lf); return; }

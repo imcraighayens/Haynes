@@ -266,10 +266,26 @@ export async function borrowerApplications(req) {
 }
 
 // A request from a signed-in client. It is an inbox row, not a payout.
+// Before the activation migration there is no such column, and no client it could apply to.
+async function staffPinStillSet(clientId) {
+  try {
+    const row = await selectOne('q1_borrowers', { select: 'id,own_pin_required', client_id: eq(clientId) });
+    return !!(row && row.own_pin_required === true);
+  } catch (err) {
+    const code = String((err && err.code) || ''), msg = String((err && err.message) || '');
+    if (code === '42703' || code === 'PGRST204' || /42703|PGRST204/.test(msg)) return false;
+    throw err;
+  }
+}
+
 export async function createWithdrawal(req, body) {
   const { client, session } = await requireBorrower(req);
   if (!freshlyConfirmed(session)) {
     throw new HttpError(403, 'Confirm with your PIN or Face ID to send this', { code: 'confirm' });
+  }
+  // Staff chose this PIN when they activated the account. The client picks their own first.
+  if (await staffPinStillSet(client.id)) {
+    throw new HttpError(403, 'Choose your own PIN before your first withdrawal', { code: 'own_pin' });
   }
   const purpose = cleanText(body && body.purpose, 120);
   if (!purpose) throw new HttpError(400, 'Say what the money is for');

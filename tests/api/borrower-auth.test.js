@@ -194,7 +194,9 @@ describe('borrower auth', { concurrency: false }, () => {
     const listed = before.json().clients;
     assert.deepEqual(listed.map(c => c.id).sort(), [CLIENT_A, CLIENT_B].sort());
     assert.equal(listed.every(c => c.quik1 === 'none'), true);
-    assert.deepEqual(Object.keys(listed[0]).sort(), ['id', 'name', 'quik1', 'ref']);
+    assert.deepEqual(Object.keys(listed[0]).sort(), ['activatedAt', 'hasId', 'id', 'linkUntil', 'linked', 'name', 'ownPinRequired', 'phone', 'quik1', 'ref']);
+    // The number is masked and the ID number is only a yes or no.
+    assert.equal(listed.every(c => (c.phone === '' || /^0\d{2} \*\*\* \d{4}$/.test(c.phone)) && typeof c.hasId === 'boolean'), true);
 
     const invite = await call(ledger, { method: 'POST', path: ['quik1-invites'], headers: staffHeaders(), body: { clientId: CLIENT_A } });
     assert.equal(invite.statusCode, 201);

@@ -9,7 +9,7 @@ import { HttpError, header } from './http.js';
 import { select, selectOne, insert, update, patchWhere, count, eq } from './supabase.js';
 import { isSafeId, cleanEmail } from './validate.js';
 import { hashPin, verifyPin, isPin, isWrongLengthPin, isLegacyPin, isVerifiablePin, isChosenPin, chosenPinMessage, enterPinMessage, pinNotAcceptedMessage, legacyPinMessage, QUIK1_PIN_LENGTH } from './pin.js';
-import { idHmac, phoneHmac, normaliseSaId, normaliseCell, hmacKey, fileBorrowerIdKey } from './sa-id.js';
+import { idHmac, phoneHmac, normaliseSaId, normaliseCell, maskCell, clientsWithId, hmacKey, fileBorrowerIdKey } from './sa-id.js';
 import { borrowerBook, requireBorrower } from './borrower-book.js';
 import { staffIdentity, bearerToken } from './auth.js';
 import { borrowerPinLive } from './quik1-flags.js';
@@ -430,22 +430,31 @@ export async function listInvites(clientId) {
 }
 
 // Staff list for the Ledger's Quik1 page: each live client with a one-word Quik1 status.
-// Name and ref only. No ID number, phone, account number, PIN hash, or invite code.
+// The phone is masked and the ID number is only a yes or no. No full number, account
+// number, PIN hash, or invite code.
 export async function listAccessClients(now = Date.now()) {
-  const clients = await select('clients', { select: 'id,ref,name,deleted_at', order: 'name.asc' });
+  const [clients, withId] = await Promise.all([
+    select('clients', { select: 'id,ref,name,phone,deleted_at', order: 'name.asc' }),
+    clientsWithId()
+  ]);
   let borrowers = [];
   let invites = [];
+  let devices = [];
   try {
-    [borrowers, invites] = await Promise.all([
-      select('q1_borrowers', { select: 'client_id,pin_hash,locked_at' }),
-      select('q1_invites', { select: 'client_id,expires_at,revoked_at,redeemed_at' })
+    [borrowers, invites, devices] = await Promise.all([
+      accessBorrowers(),
+      select('q1_invites', { select: 'client_id,expires_at,revoked_at,redeemed_at' }),
+      liveDevices(now)
     ]);
   } catch (err) {
     if (!missingTable(err)) throw err;
   }
+  const linked = new Set((devices || []).map(d => d && d.borrower_id));
   const pinOf = {};
+  const accountOf = {};
   for (const b of borrowers || []) {
     if (!b || !b.client_id) continue;
+    accountOf[b.client_id] = b;
     const locked = !!b.locked_at || b.pin_hash === LOCKED_PLACEHOLDER;
     pinOf[b.client_id] = locked ? 'locked' : (String(b.pin_hash || '').startsWith('scrypt$') ? 'active' : 'none');
   }
@@ -458,8 +467,40 @@ export async function listAccessClients(now = Date.now()) {
       id: c.id,
       ref: c.ref || '',
       name: String(c.name || '').trim().slice(0, 120),
-      quik1: pinOf[c.id] === 'active' ? 'active' : (invited.has(c.id) ? 'invited' : (pinOf[c.id] === 'locked' ? 'locked' : 'none'))
+      quik1: pinOf[c.id] === 'active' ? 'active' : (invited.has(c.id) ? 'invited' : (pinOf[c.id] === 'locked' ? 'locked' : 'none')),
+      phone: maskCell(c.phone),
+      hasId: withId.has(c.id),
+      ...accountView(accountOf[c.id], linked, now)
     }))
+  };
+}
+
+// Before the activation migration these columns are absent; the list still loads.
+async function accessBorrowers() {
+  try {
+    return await select('q1_borrowers', { select: 'id,client_id,pin_hash,locked_at,device_reset_until,phone_activated_at,own_pin_required' });
+  } catch (err) {
+    if (!columnMissing(err)) throw err;
+    return await select('q1_borrowers', { select: 'id,client_id,pin_hash,locked_at' });
+  }
+}
+
+async function liveDevices(now) {
+  try {
+    return await select('q1_devices', { select: 'borrower_id', revoked_at: 'is.null', expires_at: 'gt.' + new Date(now).toISOString() });
+  } catch (err) {
+    if (missingTable(err)) return [];
+    throw err;
+  }
+}
+
+function accountView(b, linked, now) {
+  const until = b && b.device_reset_until && new Date(b.device_reset_until).getTime() > now ? b.device_reset_until : null;
+  return {
+    linked: !!(b && linked.has(b.id)),
+    linkUntil: until,
+    activatedAt: (b && b.phone_activated_at) || null,
+    ownPinRequired: !!(b && b.own_pin_required)
   };
 }
 
@@ -471,6 +512,7 @@ export async function revokeAccess(clientId) {
   try {
     await revokeOpenInvites(client.id, nowIso);
     await lockUntilRedeem(client.id, nowIso);
+    await clearActivation(client.id);
   } catch (err) {
     if (missingTable(err)) throw notSetUp();
     throw err;
@@ -788,7 +830,8 @@ export async function redeemInvite(req, body, res) {
       pin_hash: pinHash,
       failed_attempts: 0,
       locked_at: null,
-      device_reset_until: null
+      device_reset_until: null,
+      ...(await ownPinRequired(borrower.id) ? { own_pin_required: false } : {})
     });
   } else {
     const id = 'qb_' + randomBytes(16).toString('hex');
@@ -1112,7 +1155,8 @@ async function phoneTrustUntil(req, clientId, now) {
 // staff-set record. The audit row stores no PIN, no hash, and no client id.
 // Its comment names the q1_borrowers id, and replaced_lock when this replaced
 // a leftover lock row.
-export async function setLoginPin(req, res, body) {
+// activation adds the staff-activation columns to the same write (see activateClient).
+export async function setLoginPin(req, res, body, activation = null) {
   if (!borrowerPinLive(req)) throw new HttpError(503, 'Sign-in is not available');
   const pin = chosenPair(body || {});
   const client = await liveClient(body && typeof body.clientId === 'string' ? body.clientId : '');
@@ -1134,6 +1178,7 @@ export async function setLoginPin(req, res, body) {
     const pinHash = await hashPin(pin);
     let borrower = existing;
     let { patch, unlocked, replacedLock } = loginPinPatch(borrower, pinHash, nowIso, deviceUntil);
+    if (activation) patch = { ...patch, ...activation };
     if (!borrower) {
       const id = 'qb_' + randomBytes(16).toString('hex');
       try {
@@ -1150,6 +1195,8 @@ export async function setLoginPin(req, res, body) {
           client_id: eq(client.id)
         });
         if (!borrower) throw err;
+        // Someone else gave this client access a moment ago. Activation must not replace that.
+        if (activation) throw new HttpError(409, PIN_SET_RACE);
         const next = loginPinPatch(borrower, pinHash, nowIso, deviceUntil);
         patch = next.patch;
         unlocked = next.unlocked;
@@ -1194,6 +1241,154 @@ export async function setLoginPin(req, res, body) {
   }
 }
 
+// ---- staff activation ----
+// Staff register the client's number, choose a first PIN and switch Quik1 on. Nothing is
+// sent and the client does nothing. The phone itself links the first time the client signs
+// in on it with their ID number and that PIN, inside the usual 24-hour window.
+
+const NEED_ADMIN = 'Only a Ledger admin can do this for a client who already has Quik1.';
+
+// True while the PIN is one staff chose at activation. False before the migration.
+export async function ownPinRequired(borrowerId) {
+  try {
+    const row = await selectOne('q1_borrowers', { select: 'id,own_pin_required', id: eq(borrowerId) });
+    return !!(row && row.own_pin_required === true);
+  } catch (err) {
+    if (columnMissing(err)) return false;
+    throw err;
+  }
+}
+
+async function activationOf(clientId) {
+  try {
+    return await selectOne('q1_borrowers', { select: 'id,pin_hash,locked_at,phone_activated_at', client_id: eq(clientId) });
+  } catch (err) {
+    if (missingTable(err)) return null;
+    if (columnMissing(err)) throw activationPending();
+    throw err;
+  }
+}
+
+function activationPending() {
+  return new HttpError(503, "Activation isn't available yet.", { code: 'migration_pending' });
+}
+
+async function clearActivation(clientId) {
+  try {
+    await patchWhere('q1_borrowers', { client_id: eq(clientId) }, { phone_activated_at: null, phone_activated_by: null });
+  } catch (err) {
+    if (!columnMissing(err)) throw err;
+  }
+}
+
+// A number staff activated can only be switched off or replaced by an admin.
+// Clients who joined any other way keep today's rules.
+export async function assertMayDeactivate(clientId, isAdmin) {
+  if (isAdmin || !isSafeId(clientId)) return;
+  let row = null;
+  try {
+    row = await selectOne('q1_borrowers', { select: 'id,phone_activated_at', client_id: eq(clientId) });
+  } catch (err) {
+    if (schemaMissing(err)) return;
+    throw err;
+  }
+  if (row && row.phone_activated_at) throw new HttpError(403, 'Only a Ledger admin can change or switch off an active number.');
+}
+
+function typedNumber(body) {
+  const phone = normaliseCell(body && body.phone);
+  if (!phone || !/^27[6-8]/.test(phone)) throw new HttpError(400, 'Enter a South African cellphone number, like 082 123 4567.');
+  if (normaliseCell(body && body.phoneConfirm) !== phone) throw new HttpError(400, 'The two numbers do not match.');
+  return '0' + phone.slice(2);
+}
+
+// One client per number, and no silent swap of a number already on the client's file.
+async function checkNumber(clientId, phone, replace) {
+  const mine = normaliseCell(phone);
+  const rows = await select('clients', { select: 'id,phone,deleted_at' });
+  const own = (rows || []).find(c => c.id === clientId);
+  if ((rows || []).some(c => c.id !== clientId && !c.deleted_at && normaliseCell(c.phone) === mine)) {
+    throw new HttpError(409, 'Another client already has this number.', { code: 'number_taken' });
+  }
+  const onFile = own && String(own.phone || '').trim();
+  if (onFile && normaliseCell(onFile) !== mine && !replace) {
+    throw new HttpError(409, 'The number on file is different (' + (maskCell(onFile) || 'not a cellphone') + '). Check it, then tap again to replace it.', { code: 'number_differs' });
+  }
+  return own;
+}
+
+async function saveNumber(req, clientId, phone) {
+  await update('clients', { id: clientId }, {
+    phone, phone_hmac: phoneHmac(phone), updated_at: new Date().toISOString(), updated_by: staffActor(req)
+  });
+}
+
+async function logStaffAccess(req, client, type, comment) {
+  await insert('audit_log', [{
+    id: 'aud_q1_' + randomBytes(6).toString('hex'),
+    at: new Date().toISOString(),
+    type,
+    ref: client.ref || '—',
+    customer: String(client.name || '—').slice(0, 120),
+    amount: 0,
+    by: staffActor(req),
+    comment
+  }], { returning: false });
+}
+
+export async function activateClient(req, res, body, isAdmin) {
+  if (!borrowerPinLive(req)) throw new HttpError(503, 'Sign-in is not available');
+  const client = await liveClient(body && typeof body.clientId === 'string' ? body.clientId : '');
+  const phone = typedNumber(body);
+  chosenPair(body);
+  if (!hmacKey()) throw new HttpError(503, 'Sign-in is not available');
+  const row = await activationOf(client.id);
+  if (row && String(row.pin_hash || '').startsWith('scrypt$')) {
+    throw new HttpError(409, 'This client is already on Quik1.', { code: 'already_active' });
+  }
+  // No PIN but a row: access was revoked, or an invite replaced it. Switching that back on is an admin's call.
+  if (row && !isAdmin) throw new HttpError(403, NEED_ADMIN);
+  await checkNumber(client.id, phone, body.replace === true);
+  if (!(await clientsWithId(client.id)).has(client.id)) {
+    throw new HttpError(400, "Add the client's 13-digit ID number to their file first. They sign in with it.", { code: 'no_id' });
+  }
+  // Settle that the columns exist before anything is written.
+  if (!row) await selectColumnsReady();
+  await saveNumber(req, client.id, phone);
+  const nowIso = new Date().toISOString();
+  const out = await setLoginPin(req, res, body, {
+    phone_activated_at: nowIso, phone_activated_by: staffActor(req), own_pin_required: true
+  });
+  await revokeOpenInvites(client.id, nowIso);
+  await logStaffAccess(req, client, 'QUIK1 ACTIVATED',
+    'Activated by staff for ' + maskCell(phone) + '. No code was sent, so the number is not verified. The client chooses their own PIN before the first withdrawal.');
+  return { ok: true, phone: maskCell(phone), linkUntil: out.linkUntil, idSignIn: out.idSignIn };
+}
+
+async function selectColumnsReady() {
+  try {
+    await select('q1_borrowers', { select: 'id,phone_activated_at,phone_activated_by,own_pin_required', limit: 1 });
+  } catch (err) {
+    if (columnMissing(err)) throw activationPending();
+    throw err;
+  }
+}
+
+// Admin only (checked by the route). Changes the number and nothing else: the PIN, the
+// linked phone and the session stay as they are.
+export async function changeActiveNumber(req, body) {
+  const client = await liveClient(body && typeof body.clientId === 'string' ? body.clientId : '');
+  const phone = typedNumber(body);
+  const row = await activationOf(client.id);
+  if (!row || !String(row.pin_hash || '').startsWith('scrypt$')) throw new HttpError(409, 'This client is not on Quik1 yet.');
+  const own = await checkNumber(client.id, phone, true);
+  await saveNumber(req, client.id, phone);
+  await update('q1_borrowers', { id: row.id }, { phone_activated_at: new Date().toISOString(), phone_activated_by: staffActor(req) });
+  await logStaffAccess(req, client, 'QUIK1 NUMBER CHANGED',
+    'Number set to ' + maskCell(phone) + (own && own.phone ? ', was ' + (maskCell(own.phone) || 'not a cellphone') : '') + '. Set by staff, not verified.');
+  return { ok: true, phone: maskCell(phone) };
+}
+
 // Signed-in borrower changes their own PIN. The session and the current PIN
 // are both required. A wrong current PIN uses the same lockout as sign-in.
 // The response is only { ok: true }.
@@ -1232,7 +1427,8 @@ export async function changeBorrowerPin(req, body, res) {
   await clearTempPinState(row.id, nowIso, {
     pin_hash: pinHash,
     failed_attempts: 0,
-    locked_at: null
+    locked_at: null,
+    ...(await ownPinRequired(row.id) ? { own_pin_required: false } : {})
   });
   return { ok: true };
 }

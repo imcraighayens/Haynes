@@ -9,7 +9,7 @@ import { signInStaff, isAllowlistedEmployee, roleOf } from './_lib/staff.js';
 import { select, selectOne, upsert, insert, update, eq } from './_lib/supabase.js';
 import { COLUMNS, pick, requireId } from './_lib/validate.js';
 import { aiStatus, completeAi, twilioStatus, sendTwilio } from './_lib/providers.js';
-import { createInvite, revokeInvite, listInvites, listAccessClients, revokeAccess, resetBorrowerDevices, setLoginPin } from './_lib/borrower.js';
+import { createInvite, revokeInvite, listInvites, listAccessClients, revokeAccess, resetBorrowerDevices, setLoginPin, activateClient, changeActiveNumber, assertMayDeactivate } from './_lib/borrower.js';
 import { WITHDRAWALS_PAGE } from './_lib/withdrawals-page.js';
 import { staffRules, setRules } from './_lib/withdrawal-rules.js';
 import { select as sbSelect } from './_lib/supabase.js';
@@ -579,6 +579,13 @@ export default wrap('ledger', async (req, res) => {
     const body = await readBody(req, 4096);
     return json(res, 200, await setLoginPin(req, res, body), req);
   }
+  if (head === 'quik1-activate' && rest.length <= 1 && (!rest[0] || rest[0] === 'number')) {
+    if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
+    const admin = await staffIsAdmin(req);
+    if (rest[0] && !admin) throw new HttpError(403, 'Only a Ledger admin can change an active number');
+    const body = await readBody(req, 4096);
+    return json(res, 200, rest[0] ? await changeActiveNumber(req, body) : await activateClient(req, res, body || {}, admin), req);
+  }
   if (head === 'quik1-devices' && rest.length === 1 && rest[0] === 'reset') {
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
     const body = await readBody(req, 4096);
@@ -589,6 +596,7 @@ export default wrap('ledger', async (req, res) => {
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
     const body = await readBody(req, 4096);
     const clientId = body && typeof body.clientId === 'string' ? body.clientId : '';
+    await assertMayDeactivate(clientId, await staffIsAdmin(req));
     return json(res, 200, await revokeAccess(clientId), req);
   }
   if (head === 'quik1-invites' && rest.length === 1 && (req.method === 'GET' || req.method === 'HEAD')) {
@@ -601,6 +609,7 @@ export default wrap('ledger', async (req, res) => {
     if (req.method === 'POST') {
       const body = await readBody(req, 4096);
       const clientId = body && typeof body.clientId === 'string' ? body.clientId : '';
+      await assertMayDeactivate(clientId, await staffIsAdmin(req));
       return json(res, 201, await createInvite(req, clientId), req);
     }
     throw new HttpError(405, 'Method not allowed');

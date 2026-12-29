@@ -4595,6 +4595,12 @@ input,button,textarea{font-family:inherit}
             return;
           }
           this.wdConfirmTried=false;
+          // Staff set the first PIN. The client chooses their own, then this same request goes out.
+          if(r.status===403&&j&&j.code==='own_pin'){
+            this.wdPending={amount,purpose,at:Date.now()};
+            this.setState({screen:'login', customer:false, loginMode:'pin', pinPhase:'current', pinFirst:'', pinCurrent:'', otp:'', otpMode:true, inviteCode:'', loginIntro:false, smsChallenge:false, faceFail:false, menuOpen:false, pinNote:'Before your first withdrawal, choose your own PIN. Start with the one Ecoloans gave you.'});
+            return;
+          }
           if(r.status===409&&j&&j.code==='no_account'){ this.openPayout({amount,purpose}); return; }
           if((r.status===409||r.status===400)&&j&&['paused','frequency','min','max'].includes(j.code)){ this.setState({sentNote:String(j.error||'That request is not allowed on your account.').slice(0,180), screen:j.code==='min'||j.code==='max'?'amount':'home'}); this.refreshBook(); return; }
           if(r.status===409&&j&&j.code==='hold'){ this.setState({sentNote:String(j.error||'Your last request was declined. Try again tomorrow.').slice(0,160), screen:'home'}); this.refreshBook(); return; }
