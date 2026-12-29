@@ -14,7 +14,7 @@ import { WITHDRAWALS_PAGE } from './_lib/withdrawals-page.js';
 import { staffRules, setRules } from './_lib/withdrawal-rules.js';
 import { select as sbSelect } from './_lib/supabase.js';
 import { staffPayoutChanges, decidePayoutChange } from './_lib/payout.js';
-import { staffFeed, staffWithdrawals, staffLimits, setClientLimit, clientLimit, decideApplication, postStaffReply, signStaffDocument, LOAN_COLS, markPaidOut, staffContractLink, liftDeclineHold } from './_lib/borrower-book.js';
+import { staffFeed, staffWithdrawals, staffLimits, setClientLimit, clientLimit, decideApplication, postStaffReply, signStaffDocument, LOAN_COLS, markPaidOut, cancelPayout, staffContractLink, liftDeclineHold } from './_lib/borrower-book.js';
 import { availabilityFromLoans } from './_lib/quik1-book.js';
 import { runNupayImport } from './_lib/nupay-import.js';
 import { stampClientIdentity } from './_lib/sa-id.js';
@@ -649,6 +649,13 @@ export default wrap('ledger', async (req, res) => {
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
     const who = staffIdentity(req);
     return json(res, 200, await markPaidOut(rest[0], (who && (who.displayName || who.email)) || 'staff'), req);
+  }
+  if (head === 'quik1-loans' && rest.length === 2 && rest[1] === 'cancel') {
+    if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
+    if (!(await staffIsAdmin(req))) throw new HttpError(403, 'Only a Ledger admin can cancel a payout');
+    const who = staffIdentity(req);
+    const body = await readBody(req, 4096);
+    return json(res, 200, await cancelPayout(rest[0], body && body.reason, (who && (who.email || who.displayName)) || 'admin'), req);
   }
   if (head === 'quik1-loans' && rest.length === 2 && rest[1] === 'contract') {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');

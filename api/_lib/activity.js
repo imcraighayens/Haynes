@@ -16,6 +16,7 @@ export const CLIENT_EVENT = {
   loanCaptured: 'QUIK1 LOAN CAPTURED',
   contractSigned: 'QUIK1 CONTRACT SIGNED',
   paidOut: 'QUIK1 PAID OUT',
+  payoutCancelled: 'QUIK1 PAYOUT CANCELLED',
   holdLifted: 'QUIK1 HOLD LIFTED',
   rulesSet: 'QUIK1 RULES SET'
 };

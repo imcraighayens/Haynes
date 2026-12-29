@@ -316,6 +316,73 @@ describe('borrower book', { concurrency: false }, () => {
     const link = await call(ledger, { method: 'GET', path: ['quik1-loans', loan.id, 'contract'], headers: { authorization: 'Bearer ' + STAFF } });
     assert.equal(link.statusCode, 200);
     assert.equal(link.json().signed, true);
+    // The contract is readable inside Ledger: exact text, who signed, and the PDF link.
+    assert.equal(link.json().body, row.body);
+    assert.equal(link.json().intact, true);
+    assert.ok(link.json().signedAt && link.json().signedBy && link.json().url);
+    // Money already left: a paid-out loan cannot be cancelled here.
+    const late = await call(ledger, { method: 'POST', path: ['quik1-loans', loan.id, 'cancel'], headers: { authorization: 'Bearer ' + STAFF }, body: { reason: 'x' } });
+    assert.equal(late.statusCode, 409);
+    assert.equal(late.json().code, 'paid_out');
+  });
+
+  test('cancel payout archives the loan, keeps the contract, tells the client, and leaves the mandate alone', async () => {
+    const H = { authorization: 'Bearer ' + STAFF };
+    const cookieA = await signIn(CLIENT_A, PIN_A);
+    const sent = await call(quik1, { method: 'POST', path: ['withdrawals'], headers: { cookie: cookieA }, body: { amount: 150, purpose: PURPOSE } });
+    assert.equal(sent.statusCode, 201);
+    const appId = sent.json().id;
+    await call(ledger, { method: 'POST', path: ['quik1-applications', appId], headers: H, body: { status: 'approved' } });
+    const loan = fake.db.loans.find(l => l.application_id === appId);
+    const others = JSON.stringify(fake.db.loans.filter(l => l.id !== loan.id));
+
+    const anon = await call(ledger, { method: 'POST', path: ['quik1-loans', loan.id, 'cancel'], body: { reason: 'x' } });
+    assert.ok(anon.statusCode === 401 || anon.statusCode === 403);
+    const noReason = await call(ledger, { method: 'POST', path: ['quik1-loans', loan.id, 'cancel'], headers: H, body: {} });
+    assert.equal(noReason.statusCode, 400);
+    assert.ok(!loan.deleted_at);
+
+    const list = await call(ledger, { method: 'GET', path: ['quik1-withdrawals'], headers: H });
+    const before = list.json().withdrawals.find(x => x.id === appId);
+    assert.equal(before.loan.stale, false);
+    assert.equal(before.loan.mandateId, 'DCPRDTESTA01');
+    assert.ok(before.loan.mandateAlsoFor.length, 'the shared mandate is reported');
+
+    const done = await call(ledger, { method: 'POST', path: ['quik1-loans', loan.id, 'cancel'], headers: H, body: { reason: 'You asked us to cancel it.' } });
+    assert.equal(done.statusCode, 200);
+    assert.ok(done.json().mandateAlsoFor.length);
+    const after = fake.db.loans.find(l => l.id === loan.id);
+    assert.ok(after.deleted_at, 'archived, not erased');
+    assert.equal(JSON.stringify(fake.db.loans.filter(l => l.id !== loan.id)), others, 'no other loan changed');
+    assert.ok(fake.db.q1_contracts.find(c => c.loan_id === loan.id), 'contract kept');
+
+    const again = await call(ledger, { method: 'POST', path: ['quik1-loans', loan.id, 'cancel'], headers: H, body: { reason: 'x' } });
+    assert.equal(again.statusCode, 409);
+    const pay = await call(ledger, { method: 'POST', path: ['quik1-loans', loan.id, 'paid-out'], headers: H });
+    assert.equal(pay.statusCode, 404);
+    const seen = (await call(ledger, { method: 'GET', path: ['quik1-withdrawals'], headers: H })).json().withdrawals.find(x => x.id === appId);
+    assert.equal(seen.status, 'declined');
+    assert.equal(seen.loan, null);
+    assert.equal(seen.holdUntil, null);
+    assert.equal(seen.cancelled.loanId, loan.id);
+    const view = await call(ledger, { method: 'GET', path: ['quik1-loans', loan.id, 'contract'], headers: H });
+    assert.equal(view.statusCode, 200);
+    const mine = await call(quik1, { method: 'GET', path: ['contracts'], headers: { cookie: cookieA } });
+    assert.ok(!mine.json().contracts.some(x => x.loanRef === loan.ref));
+  });
+
+  test('a loan whose repayment date has passed is flagged and cannot be paid out', async () => {
+    const H = { authorization: 'Bearer ' + STAFF };
+    const cookieA = await signIn(CLIENT_A, PIN_A);
+    const sent = await call(quik1, { method: 'POST', path: ['withdrawals'], headers: { cookie: cookieA }, body: { amount: 120, purpose: PURPOSE } });
+    assert.equal(sent.statusCode, 201);
+    await call(ledger, { method: 'POST', path: ['quik1-applications', sent.json().id], headers: H, body: { status: 'approved' } });
+    const loan = fake.db.loans.find(l => l.application_id === sent.json().id);
+    loan.schedule = ['2020-01-24'];
+    const w = (await call(ledger, { method: 'GET', path: ['quik1-withdrawals'], headers: H })).json().withdrawals.find(x => x.id === sent.json().id);
+    assert.equal(w.loan.stale, true);
+    const done = await call(ledger, { method: 'POST', path: ['quik1-loans', loan.id, 'cancel'], headers: H, body: { reason: 'The repayment date passed before we paid out.' } });
+    assert.equal(done.statusCode, 200);
   });
 
   test('a decline holds new requests for 24 hours until an admin lifts it', async () => {

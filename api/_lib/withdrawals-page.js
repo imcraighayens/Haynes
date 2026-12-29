@@ -5,6 +5,8 @@
 // rewritten here) and shares the Ledger's Supabase sign-in from localStorage.
 // The page holds no data: every row comes from GET /api/ledger/quik1-withdrawals
 // with the staff token, and Approve is refused by the server without a mandate.
+import { LOGO_PATH, LENDER } from './contract.js';
+
 export const WITHDRAWALS_PAGE = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -129,6 +131,23 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
 .full{display:grid;grid-template-columns:1fr auto;gap:10px 16px}.full .who{font-size:20px}
 @media (prefers-reduced-motion:reduce){.row.mini{transition:none}.row.mini:hover{transform:none}}
 @media (min-width:900px){html{zoom:.75}.wrap{max-width:1320px}}
+/* Contract viewer: Ecoloans letterhead on white paper, inside the app */
+.pop>.box.cbox{max-width:820px;padding:0;gap:0;overflow:hidden;display:flex;height:min(1080px,calc(100dvh - 24px))}
+@media (min-width:900px){.pop>.box.cbox{height:min(1080px,calc(133dvh - 48px));max-height:calc(133dvh - 48px)}}
+.cbar{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);flex:none}
+.cbar h2{font-size:17px;margin-right:auto;min-width:0}
+.cscroll{flex:1;min-height:0;overflow:auto;padding:18px;background:rgba(0,0,0,.28);overscroll-behavior:contain}
+.paper{max-width:720px;margin:0 auto;border-radius:6px;overflow:hidden;background:#fff!important;color:#0b1b33!important;font-size:14.5px;line-height:1.55;box-shadow:0 10px 34px rgba(0,0,0,.35)}
+.paper .lh{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:28px 40px;background:linear-gradient(100deg,#0b1b33 0%,#0a1e7a 45%,#0000fe 100%);color:#fff!important}
+.paper .lh svg{width:190px;max-width:52%;height:auto;fill:#fff}
+.paper .lh div{text-align:right;font-size:13px;color:#fff!important}.paper .lh b{display:block;font-size:15px;color:#fff!important}
+.paper .bd{padding:30px 40px 34px}.paper .bd *{color:#0b1b33}
+.paper h3{margin:0 0 2px;font-size:22px;letter-spacing:-.01em}.paper h4{margin:20px 0 4px;font-size:15px;color:#0000fe!important}
+.paper .bd p{margin:0 0 5px;overflow-wrap:anywhere}.paper .cref{color:#5b6577!important}
+.paper .sg{margin-top:26px;padding:16px 18px;border-left:3px solid #0000fe;border-radius:0 6px 6px 0;background:#eef1ff}.paper .sg h4{margin-top:0}
+.paper .sg.no{border-color:#b45309;background:#fff7e6}.paper .sg.no h4{color:#92400e!important}
+.paper .ft{padding:12px 40px 18px;border-top:1px solid #dde2ea;font-size:12px;color:#5b6577!important}
+@media (max-width:560px){.cscroll{padding:0}.paper{border-radius:0}.paper .lh{padding:20px}.paper .bd{padding:20px}.paper .ft{padding:12px 20px 18px}.cbar{flex-wrap:wrap}.cbar h2{flex-basis:100%}.cbar .btn{flex:1}}
 </style>
 </head>
 <body>
@@ -459,6 +478,7 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
     if (!list.length) { $('#list').innerHTML = '<div class="empty">' + (section === 'payout' ? 'Nothing to pay out. Approved withdrawals land here until you mark them paid.' : 'No ' + (filter === 'all' ? '' : filter + ' ') + 'withdrawals.') + '</div>'; return; }
     $('#list').innerHTML = list.map(card).join('');
   }
+  function stName(r){ return r.cancelled ? 'Cancelled before payout' : isWaiting(r.status) ? 'Waiting' : r.status.charAt(0).toUpperCase() + r.status.slice(1); }
   function full(r){
       var m = r.mandate;
       var mandate = m ? '<span class="chip ok">Mandate ' + esc(m.mandateId) + (m.loanRef ? ' · ' + esc(m.loanRef) : '') + '</span>' : '<span class="chip warn">No NuPay mandate</span>';
@@ -467,8 +487,8 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
         : p.pending ? '<span class="chip warn">New account to check: ' + esc(p.pending.bank) + ' ···· ' + esc(p.pending.last4) + '</span>'
         : p.verified ? '<span class="chip ok">' + (p.recorded ? 'Paid to ' : 'Pays to ') + esc(p.bank) + ' ···· ' + esc(p.last4) + '</span>'
         : '<span class="chip bad">No payout account</span>';
-      var hold = r.holdUntil ? '<span class="chip bad">On hold until ' + esc(when(r.holdUntil)) + '</span>' : r.holdLifted ? '<span class="chip">Hold lifted</span>' : '';
-      var st = hold + '<span class="chip st-' + esc(r.status) + '">' + esc(isWaiting(r.status) ? 'Waiting' : r.status.charAt(0).toUpperCase() + r.status.slice(1)) + '</span>';
+      var hold = r.cancelled ? '' : r.holdUntil ? '<span class="chip bad">On hold until ' + esc(when(r.holdUntil)) + '</span>' : r.holdLifted ? '<span class="chip">Hold lifted</span>' : '';
+      var st = hold + '<span class="chip st-' + esc(r.status) + '">' + esc(stName(r)) + '</span>';
       var why = !m ? 'Load a NuPay mandate for this client before approving.'
         : p && p.pending ? 'The client changed their payout account. Check it before approving.'
         : !payReady ? 'The client has not added the account we pay into.' : '';
@@ -477,20 +497,21 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
           + (p && p.pending ? '<button class="btn" data-chk="' + esc(p.pending.id) + '" data-name="' + esc(r.name) + '">Check new account</button>' : '') + '</div>'
           + (why ? '<p class="why">' + esc(why) + '</p>' : '')
         : r.loan ? loanActs(r)
-        : (r.note ? '<p class="meta" style="grid-column:1/-1;margin:0">Reason: ' + esc(r.note) + '</p>' : '')
+        : (r.cancelled && r.cancelled.contractRef ? '<div class="acts"><button class="btn" data-ct="' + esc(r.cancelled.loanId) + '">View contract</button></div>' : '')
+          + (r.note ? '<p class="meta" style="grid-column:1/-1;margin:0">Reason: ' + esc(r.note) + '</p>' : '')
           + (r.holdUntil ? '<div class="acts">' + (canLift ? '<button class="btn" data-lift="' + esc(r.id) + '">Lift 24h hold</button>' : '') + '</div><p class="why">No new requests from this client until ' + esc(when(r.holdUntil)) + (canLift ? '. Lift the hold to allow one now.' : '. A Ledger admin can lift it.') + '</p>' : '');
       var lc = !r.loan ? '' : '<span class="chip">From Quik1 · ' + esc(r.loan.ref) + '</span>'
         + (r.loan.status === 'awaiting_payout' ? '<span class="chip warn">Awaiting payout</span>' : r.loan.status === 'issued' ? '<span class="chip ok">Paid out</span>' : '<span class="chip">' + esc(r.loan.status) + '</span>')
         + (r.contract ? (r.contract.signed ? '<span class="chip ok">Contract ' + esc(r.contract.ref) + ' signed ' + esc(day(r.contract.signedAt)) + '</span>' : '<span class="chip warn">Contract ' + esc(r.contract.ref) + ' not signed yet</span>') : '');
       return '<div><div class="who">' + esc(r.name) + '</div><div class="meta">' + esc(r.ref) + ' · ' + esc(r.purpose || 'No purpose') + ' · ' + esc(day(r.at)) + '</div></div>'
-        + '<div class="amt">' + money(r.amount) + '</div><div class="chips">' + st + (r.loan ? lc : mandate + pay) + '</div>' + acts;
+        + '<div class="amt">' + money(r.amount) + '</div><div class="chips">' + st + (r.loan ? lc : r.cancelled ? '<span class="chip">' + esc(r.cancelled.loanRef) + ' archived</span>' : mandate + pay) + '</div>' + acts;
   }
   // Short card on the list; tap it for everything (all checks, notes and buttons) in a popup.
   function card(r){
     var L = r.loan, C = r.contract, chip;
     if (L) chip = L.status === 'awaiting_payout' ? (C && C.signed ? '<span class="chip warn">Awaiting payout</span>' : '<span class="chip warn">Not signed yet</span>')
       : L.status === 'issued' ? '<span class="chip ok">Paid out</span>' : '<span class="chip">' + esc(L.status) + '</span>';
-    else chip = (r.holdUntil ? '<span class="chip bad">On hold</span>' : '') + '<span class="chip st-' + esc(r.status) + '">' + esc(isWaiting(r.status) ? 'Waiting' : r.status.charAt(0).toUpperCase() + r.status.slice(1)) + '</span>'
+    else chip = (r.holdUntil ? '<span class="chip bad">On hold</span>' : '') + '<span class="chip st-' + esc(r.status) + '">' + esc(stName(r)) + '</span>'
       + (isWaiting(r.status) && !(r.mandate && r.payout && r.payout.verified && !r.payout.pending) ? '<span class="chip bad">Needs a check</span>' : '');
     return '<button type="button" class="row mini" data-open="' + esc(r.id) + '" aria-haspopup="dialog"><div><div class="who">' + esc(r.name) + '</div><div class="meta">' + esc(day(r.at)) + (L ? ' · ' + esc(L.ref) : '') + '</div></div>'
       + '<div class="amt">' + money(r.amount) + '</div><div class="chips">' + chip + '<span class="more">Open ›</span></div></button>';
@@ -501,10 +522,12 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
   }
   function loanActs(r){
     var L = r.loan, C = r.contract, waiting = L.status === 'awaiting_payout', signed = !!(C && C.signed);
-    var why = waiting && !signed ? 'Pay out only after the client signs the contract in Quik1.'
+    var why = waiting && L.stale ? 'Do not pay this out. The repayment date, ' + esc(day(L.due)) + ', has passed. ' + (canLift ? 'Cancel it and ask the client for a new request.' : 'Ask a Ledger admin to cancel it.')
+      : waiting && !signed ? 'Pay out only after the client signs the contract in Quik1.'
       : waiting ? 'Signed. Pay ' + money(r.amount) + ' at FNB, then mark it paid out. Repays ' + money(L.total) + ' on ' + esc(day(L.due)) + '.' : '';
-    return '<div class="acts">' + (waiting ? '<button class="btn go" data-paid="' + esc(L.id) + '"' + (signed ? '' : ' disabled') + '>Mark paid out</button>' : '')
-      + (C ? '<button class="btn" data-ct="' + esc(L.id) + '">View contract</button>' : '') + '</div>'
+    return '<div class="acts">' + (waiting ? '<button class="btn go" data-paid="' + esc(L.id) + '"' + (signed && !L.stale ? '' : ' disabled') + '>Mark paid out</button>' : '')
+      + (C ? '<button class="btn" data-ct="' + esc(L.id) + '">View contract</button>' : '')
+      + (waiting && canLift ? '<button class="btn no" data-cxl="' + esc(L.id) + '">Cancel payout</button>' : '') + '</div>'
       + (why ? '<p class="why">' + why + '</p>' : '');
   }
   function paidOut(loanId){
@@ -535,17 +558,64 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
       .then(function(){ toast('Hold lifted. ' + r.name + ' can send a new request now.'); load(); })
       .catch(function(e){ toast(e.message || 'That did not work.'); btn.disabled = false; btn.textContent = 'Lift 24h hold'; });
   }
+  function mandateNote(L){
+    if (!L.mandateId) return '';
+    return L.mandateAlsoFor && L.mandateAlsoFor.length
+      ? 'Leave NuPay mandate <b>' + esc(L.mandateId) + '</b> running. It also collects <b>' + esc(L.mandateAlsoFor.join(', ')) + '</b>.'
+      : 'This does not change NuPay. No other open loan uses mandate <b>' + esc(L.mandateId) + '</b>, so check it in NuPay and cancel it there too.';
+  }
+  function cancelPayout(loanId){
+    var r = rows.find(function(x){ return x.loan && x.loan.id === loanId; }); if (!r) return;
+    var L = r.loan;
+    shell('<h2>Cancel payout</h2><p><b>' + esc(r.name) + '</b> · ' + money(r.amount) + ' · ' + esc(L.ref) + '</p>'
+      + '<p class="meta">Only if no money has left FNB. The loan is archived, the contract stays on record and the client is told they owe nothing on it.</p>'
+      + (L.mandateId ? '<p class="note" style="font-size:13px">' + mandateNote(L) + '</p>' : '')
+      + '<div class="quick"><button type="button" data-q="The repayment date passed before we paid out.">Date passed</button><button type="button" data-q="You asked us to cancel it.">Client asked</button><button type="button" data-q="This was a duplicate request.">Duplicate</button></div>'
+      + '<textarea id="preason" maxlength="300" aria-label="Reason for the client" placeholder="Reason for the client"></textarea>'
+      + '<label class="tick"><input type="checkbox" id="pown"> No money was paid at FNB for this loan</label>'
+      + '<div class="err" id="perr" role="alert"></div><div class="acts"><button class="btn no" id="pgo">Cancel payout</button><button class="btn" id="px">Keep it</button></div>');
+    if (L.stale) $('#preason').value = 'The repayment date passed before we paid out.';
+    document.querySelectorAll('#pop [data-q]').forEach(function(q){ q.onclick = function(){ $('#preason').value = q.dataset.q; }; });
+    $('#pgo').onclick = function(){
+      var note = String($('#preason').value || '').trim();
+      if (!note) { $('#perr').textContent = 'Give the client a reason.'; return; }
+      if (!$('#pown').checked) { $('#perr').textContent = 'Check FNB first, then tick the box.'; return; }
+      var b = $('#pgo'); b.disabled = true; b.textContent = 'Cancelling…';
+      api('quik1-loans/' + encodeURIComponent(loanId) + '/cancel', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({reason: note})})
+        .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(j){ if (!res.ok) throw new Error(j.error || 'That did not work.'); return j; }); })
+        .then(function(j){
+          shell('<h2>Payout cancelled</h2><p>' + esc(j.ref) + ' is archived and ' + esc(r.name) + ' has been told.</p>'
+            + (j.mandateId ? '<p class="note" style="font-size:13px">' + mandateNote(j) + '</p>' : '') + '<div class="acts"><button class="btn" id="px">Done</button></div>');
+          load(); })
+        .catch(function(e){ $('#perr').textContent = e.message || 'That did not work.'; b.disabled = false; b.textContent = 'Cancel payout'; });
+    };
+  }
+  // The contract opens inside Ledger on the Ecoloans letterhead. The words are exactly the ones signed.
+  function paper(j){
+    var body = String(j.body || '').split('\\n').map(function(t, i){
+      if (!t) return '';
+      if (i === 0) return '<h3>' + esc(t) + '</h3>';
+      if (i === 1) return '<p class="cref">' + esc(t) + '</p>';
+      return /^\\d+\\. /.test(t) ? '<h4>' + esc(t) + '</h4>' : '<p>' + esc(t) + '</p>';
+    }).join('');
+    var at = j.signedAt ? new Date(j.signedAt).toLocaleString('en-ZA', {timeZone:'Africa/Johannesburg', day:'numeric', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit'}) : '';
+    var sign = !j.signed ? '<div class="sg no"><h4>Not signed yet</h4><p>This is the text the client sees in Quik1.</p></div>'
+      : '<div class="sg"><h4>Signing record</h4><p>Signed electronically in Quik1 by <b>' + esc(j.signedBy || 'the client') + '</b> on ' + esc(at) + ', confirmed with PIN or Face ID.</p><p class="cref">Text fingerprint (SHA-256): ' + esc(j.sha256) + '</p></div>'
+        + (j.intact === false ? '<div class="sg no"><h4>Check this contract</h4><p>The stored text no longer matches its fingerprint. Rely on the signed PDF.</p></div>' : '');
+    return '<article class="paper"><header class="lh"><svg viewBox="0 0 1560 283" role="img" aria-label="Ecoloans"><path fill-rule="evenodd" d="${LOGO_PATH}"/></svg><div><b>Loan agreement</b>' + esc(j.ref) + '</div></header>'
+      + '<div class="bd">' + body + sign + '</div><footer class="ft">${LENDER.name} · Reg ${LENDER.reg} · Registered credit provider ${LENDER.ncr}</footer></article>';
+  }
   function viewContract(loanId){
+    var from = rows.find(function(x){ return (x.loan && x.loan.id === loanId) || (x.cancelled && x.cancelled.loanId === loanId); });
     api('quik1-loans/' + encodeURIComponent(loanId) + '/contract')
       .then(function(res){ return res.json().then(function(j){ if (!res.ok) throw new Error(j.error || 'load'); return j; }); })
       .then(function(j){
-        if (j.url) { window.open(j.url, '_blank', 'noopener'); return; }
-        closePop();
-        var w = document.createElement('div'); w.id = 'pop'; w.className = 'pop'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
-        w.innerHTML = '<div class="box"><h2>Contract ' + esc(j.ref) + '</h2><p class="meta">Not signed yet. This is the text the client sees.</p><pre class="ctext">' + esc(j.body) + '</pre><div class="acts"><button class="btn" id="px">Close</button></div></div>';
-        document.body.append(w);
-        $('#px').onclick = closePop;
-        w.addEventListener('click', function(e){ if (e.target === w) closePop(); });
+        var w = shell('<div class="cbar"><h2>Contract ' + esc(j.ref) + '</h2>'
+          + (j.url ? '<a class="btn" id="cdl" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" href="' + esc(j.url + (j.url.indexOf('?') < 0 ? '?' : '&') + 'download=' + encodeURIComponent('Contract ' + j.ref + '.pdf')) + '">Download PDF</a>' : '')
+          + '<button class="btn" id="px">' + (from ? 'Back' : 'Close') + '</button></div><div class="cscroll" tabindex="0">' + paper(j) + '</div>');
+        w.querySelector('.box').classList.add('cbox'); w.setAttribute('aria-label', 'Contract ' + j.ref);
+        if (from) $('#px').onclick = function(){ openCard(from.id); };
+        w.querySelector('.cscroll').focus();
       })
       .catch(function(){ toast('Could not open the contract. Try again.'); });
   }
@@ -631,6 +701,7 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
     var lim = e.target.closest('[data-lim]'); if (lim) { editLimit(lim.dataset.lim); return; }
     var lf = e.target.closest('[data-lift]'); if (lf && !lf.disabled) { liftHold(lf.dataset.lift, lf); return; }
     var pd = e.target.closest('[data-paid]'); if (pd && !pd.disabled) { paidOut(pd.dataset.paid); return; }
+    var cx = e.target.closest('[data-cxl]'); if (cx) { cancelPayout(cx.dataset.cxl); return; }
     var ct = e.target.closest('[data-ct]'); if (ct) { viewContract(ct.dataset.ct); return; }
     var ok = e.target.closest('[data-ok]'); if (ok && !ok.disabled) { ask(ok.dataset.ok, 'approved'); return; }
     var no = e.target.closest('[data-no]'); if (no) { ask(no.dataset.no, 'declined'); return; }

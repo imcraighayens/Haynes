@@ -5,6 +5,16 @@ Screens are in `screens/<date>/`.
 
 ---
 
+## 2026-12-29
+
+### Quik1 payouts: cancel, contract opens inside Ledger, branded contract
+- **Status:** Preview. Branch `cancel-payout-branded-contract`.
+- **Asked for:** "add ability to cancel this mandate and also the contract to have a view option in the application not external also add some branding to the contract" (29 Dec).
+- **Cancel payout** (admins, only before pay-out): needs a reason and an FNB check. The loan is archived, the contract and signed PDF are kept, the client is told, no 24-hour hold. NuPay is never changed; the pop-up says whether the mandate also collects another loan.
+- **Passed repayment date:** the card now says do not pay out, and Mark paid out is off. The server already refused it, but the card told staff to pay at FNB first.
+- **View contract** opens inside Ledger with the Ecoloans letterhead and signing record. Download PDF stays.
+- **New signed PDFs** carry the letterhead. The wording and its fingerprint are unchanged; PDFs already signed are not replaced.
+
 ## 2026-12-17
 
 ### Quik1 phone alerts (push notifications)
