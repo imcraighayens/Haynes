@@ -1246,7 +1246,7 @@ export async function setLoginPin(req, res, body, activation = null) {
 // sent and the client does nothing. The phone itself links the first time the client signs
 // in on it with their ID number and that PIN, inside the usual 24-hour window.
 
-const NEED_ADMIN = 'Only a Ledger admin can do this for a client who already has Quik1.';
+const NEED_ADMIN = 'Only a Ledger admin can activate Quik1 for a client.';
 
 // True while the PIN is one staff chose at activation. False before the migration.
 export async function ownPinRequired(borrowerId) {
@@ -1337,6 +1337,7 @@ async function logStaffAccess(req, client, type, comment) {
 }
 
 export async function activateClient(req, res, body, isAdmin) {
+  if (!isAdmin) throw new HttpError(403, NEED_ADMIN);
   if (!borrowerPinLive(req)) throw new HttpError(503, 'Sign-in is not available');
   const client = await liveClient(body && typeof body.clientId === 'string' ? body.clientId : '');
   const phone = typedNumber(body);
@@ -1346,8 +1347,6 @@ export async function activateClient(req, res, body, isAdmin) {
   if (row && String(row.pin_hash || '').startsWith('scrypt$')) {
     throw new HttpError(409, 'This client is already on Quik1.', { code: 'already_active' });
   }
-  // No PIN but a row: access was revoked, or an invite replaced it. Switching that back on is an admin's call.
-  if (row && !isAdmin) throw new HttpError(403, NEED_ADMIN);
   await checkNumber(client.id, phone, body.replace === true);
   if (!(await clientsWithId(client.id)).has(client.id)) {
     throw new HttpError(400, "Add the client's 13-digit ID number to their file first. They sign in with it.", { code: 'no_id' });

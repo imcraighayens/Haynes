@@ -325,7 +325,7 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
       return '<div class="row"><div><div class="who">' + esc(c.name) + '</div><div class="meta">' + esc(c.ref) + '</div></div><div></div>'
         + '<div class="chips"><span class="chip ' + st[0] + '">' + st[1] + '</span></div>'
         + '<div class="acts">' + phoneInfo(c, on)
-        + (!on && (canPin || c.quik1 !== 'locked') ? '<button class="btn go" data-act="' + id + '"' + (c.hasId ? '' : ' disabled') + '>Activate</button>' : '')
+        + (!on && canPin ? '<button class="btn go" data-act="' + id + '"' + (c.hasId ? '' : ' disabled') + '>Activate</button>' : '')
         + '<button class="btn" data-inv="' + id + '">' + (on || inv || c.quik1 === 'locked' ? 'New invite link' : 'Send invite') + '</button>'
         + (on || inv ? '<button class="btn no" data-rev="' + id + '">Revoke access</button>' : '')
         + (on ? '<button class="btn" data-dev="' + id + '">Reset phones</button>' : '')

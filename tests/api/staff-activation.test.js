@@ -105,7 +105,7 @@ test('an active client is not activated again, and an admin can change only the 
   assert.equal(row('clients', c => c.id === 'c_new').phone, '0719998888');
 });
 
-test('agents: may activate a new client, may not switch off, replace or bring back', async () => {
+test('only admins activate, switch off, replace or bring back', async () => {
   await staff(['quik1-activate'], { clientId: 'c_new', ...ok });
   await assert.rejects(assertMayDeactivate('c_new', false), { status: 403 });
   await assertMayDeactivate('c_new', true);
@@ -114,7 +114,7 @@ test('agents: may activate a new client, may not switch off, replace or bring ba
   assert.equal(row('q1_borrowers', x => x.client_id === 'c_new').phone_activated_at, null);
   const req = { headers: { host: 'localhost', authorization: 'Bearer ' + KEY } };
   await assert.rejects(activateClient(req, null, { clientId: 'c_new', ...ok }, false), { status: 403 });
-  await activateClient(req, null, { clientId: 'c_file', ...ok, phone: '0835551111', phoneConfirm: '0835551111' }, false);
+  await assert.rejects(activateClient(req, null, { clientId: 'c_file', ...ok, phone: '0835551111', phoneConfirm: '0835551111' }, false), { status: 403 });
   assert.equal((await activateClient(req, null, { clientId: 'c_new', ...ok }, true)).ok, true);
 });
 

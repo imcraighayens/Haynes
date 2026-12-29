@@ -8,10 +8,10 @@ Screens are in `screens/<date>/`.
 ## 2026-12-29
 
 ### Quik1 staff activation: number and first PIN set in the Ledger
-- **Status:** Preview. Branch `quik1-staff-activation`. Not live. The migration is **not applied**.
+- **Status:** Live 29 Dec 2026, on Craig's "push n go live". Migration applied first. Rollback: `dpl_HWrkk88cLsGjwTzMBePiySx7Dnjv`.
 - **Asked for:** "want to activate a phone number for quik1 and without a client activating it"; PRD signed off with "go" (29 Dec).
 - **Access folder:** shows the number (masked), linked phone and who set the PIN. **Activate** takes the number twice and a first PIN twice. No SMS, no invite link. The phone links the first time the client signs in with ID number + PIN, inside the existing 24-hour window.
-- **Rules:** ID number must be on file; one client per number; replacing a different number on file needs a second tap; any staff can activate a new client, only admins can change or switch off an active number or bring back revoked access.
+- **Rules:** ID number must be on file; one client per number; replacing a different number on file needs a second tap; only admins can activate, change or switch off a number, or bring back revoked access.
 - **First withdrawal:** the client must choose their own PIN first (`own_pin`), then the same request is sent.
 - **Go live in this order:** 1. apply `20261229140000_quik1_staff_activation.sql`, 2. merge to master. Until step 1, Activate answers "isn't available yet" and everything else works as before.
 - **Known limits:** the number is not verified; PIN sets are capped at 5 per staff member per 15 minutes; an admin using Set PIN later does not ask the client to change it.
