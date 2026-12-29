@@ -132,8 +132,8 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
 @media (prefers-reduced-motion:reduce){.row.mini{transition:none}.row.mini:hover{transform:none}}
 @media (min-width:900px){html{zoom:.75}.wrap{max-width:1320px}}
 /* Contract viewer: Ecoloans letterhead on white paper, inside the app */
-.pop>.box.cbox{max-width:820px;padding:0;gap:0;overflow:hidden;display:flex;height:min(1080px,calc(100dvh - 24px))}
-@media (min-width:900px){.pop>.box.cbox{height:min(1080px,calc(133dvh - 48px));max-height:calc(133dvh - 48px)}}
+.pop>.box.cbox{max-width:820px;padding:0;gap:0;overflow:hidden;display:flex;height:100%;max-height:min(1080px,100%)}
+.cscroll:focus{outline:none}.why.stop{color:var(--bad);font-weight:600}
 .cbar{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);flex:none}
 .cbar h2{font-size:17px;margin-right:auto;min-width:0}
 .cscroll{flex:1;min-height:0;overflow:auto;padding:18px;background:rgba(0,0,0,.28);overscroll-behavior:contain}
@@ -528,7 +528,7 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
     return '<div class="acts">' + (waiting ? '<button class="btn go" data-paid="' + esc(L.id) + '"' + (signed && !L.stale ? '' : ' disabled') + '>Mark paid out</button>' : '')
       + (C ? '<button class="btn" data-ct="' + esc(L.id) + '">View contract</button>' : '')
       + (waiting && canLift ? '<button class="btn no" data-cxl="' + esc(L.id) + '">Cancel payout</button>' : '') + '</div>'
-      + (why ? '<p class="why">' + why + '</p>' : '');
+      + (why ? '<p class="why' + (waiting && L.stale ? ' stop' : '') + '">' + why + '</p>' : '');
   }
   function paidOut(loanId){
     var r = rows.find(function(x){ return x.loan && x.loan.id === loanId; }); if (!r) return;
