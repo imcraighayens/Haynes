@@ -7,6 +7,11 @@ Screens are in `screens/<date>/`.
 
 ## 2026-12-29
 
+### Ledger: offer Quik1 activation on a new client (patch220)
+- **Status:** Live 29 Dec 2026, on Craig's "push n go live". Ledger `dpl_8CF4K4ucMs1HLzy94T3oiRNvEDzX`; rollback `dpl_C7bv8fZ8N4Z5PrAAbVf3PpgJSwng`.
+- After a new client is saved (seven-step form, new loan, older form), admins get "Activate Quik1?". Not now leaves the client saved. Missing ID or cellphone number: says so and opens the client file.
+- Source: `ledger-src/patch220.txt`, `ledger-src/q1new.mjs` (last build step).
+
 ### Quik1 staff activation: number and first PIN set in the Ledger
 - **Status:** Live 29 Dec 2026, on Craig's "push n go live". Migration applied first. Rollback: `dpl_HWrkk88cLsGjwTzMBePiySx7Dnjv`.
 - **Asked for:** "want to activate a phone number for quik1 and without a client activating it"; PRD signed off with "go" (29 Dec).

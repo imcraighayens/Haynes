@@ -1,0 +1,71 @@
+@@FIND
+async function saveClient(stay){
+@@REPLACE
+/* patch220: offer Quik1 activation once a new client is saved (admins only). The account rules live in the API (/api/ledger/quik1-activate);
+   this only collects the number again and a first PIN. Not now leaves the client saved as usual; Quik1 > Access can do it later. */
+let q1New=null;
+const q1Mask=(p)=>{const d=digits(p); return /^0[6-8]\d{8}$/.test(d)?d.slice(0,3)+' *** '+d.slice(-4):'';};
+async function q1Offer(o){
+  q1New=null; if(!amAdmin()) return;
+  let c=o; if(typeof o==='string'){ c=S.clients.find((x)=>String(x.id)===o); if(!c) return; c={id:c.id,name:c.name,phone:c.phone,hasId:DEMO&&!!c.id_number};
+    if(!DEMO){const r=await sb.from('clients').select('id_number').eq('id',c.id).maybeSingle(); if(r.error) return; c.hasId=digits((r.data||{}).id_number).length===13;} }
+  const num=q1Mask(c.phone), miss=[c.hasId?'':'ID number',num?'':'cellphone number'].filter(Boolean);
+  const old=document.getElementById('q1o'); if(old) old.remove();
+  const w=document.createElement('div'); w.className='nlq'; w.id='q1o'; w.style.zIndex=420; w.setAttribute('role','dialog'); w.setAttribute('aria-modal','true'); w.setAttribute('aria-labelledby','q1o_h');
+  w.innerHTML=`<form class="nlb" novalidate autocomplete="off"><div class="nlh"><div><h2 id="q1o_h">Activate Quik1?</h2><p>${esc(c.name)} is saved.</p></div><button type="button" class="nlx" data-x aria-label="Close">×</button></div>`
+    +(miss.length?`<p>Add the client's ${miss.join(' and ')} to their file first. Then activate from Quik1, Access.</p><div class="nlg"><button type="button" class="btn primary" data-edit>Add it now</button><button type="button" class="nlm" data-x>Not now</button></div>`
+    :`<p style="margin-bottom:14px">No code goes to the client. Tell them the PIN yourself; they sign in with their ID number.</p>
+      <label>Cellphone on file is ${num}. Type it again<input id="q1o_n" type="tel" inputmode="tel" autocomplete="off" maxlength="16"></label>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px"><label>First PIN (4 digits)<input id="q1o_p" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4"></label><label>PIN again<input id="q1o_q" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4"></label></div>
+      <p class="nle" id="q1o_e" role="alert"></p><div class="nlg"><button type="submit" class="btn primary" id="q1o_go">Activate</button><button type="button" class="nlm" data-x>Not now</button></div>`)+'</form>';
+  document.body.append(w); let busy=false;
+  const at=(k)=>w.querySelector('#q1o_'+k), close=()=>{window.removeEventListener('keydown',key,true); w.remove();};
+  const key=(e)=>{ if(e.key==='Escape'){e.preventDefault(); e.stopImmediatePropagation(); if(!busy) close(); return;}
+    if(e.key==='Tab'){const f=[...w.querySelectorAll('button,input')].filter((n)=>!n.disabled), i=f.indexOf(document.activeElement); if(i<0||(e.shiftKey?i===0:i===f.length-1)){e.preventDefault(); f[e.shiftKey?f.length-1:0].focus();}} };
+  window.addEventListener('keydown',key,true);
+  w.addEventListener('click',async (e)=>{ if(busy) return; if(e.target.closest('[data-x]')) return close();
+    if(e.target.closest('[data-edit]')){ close(); const n=document.querySelector('#nl-back [data-a="close"]'); if(n) n.click();
+      if(!DEMO&&!S.clients.some((x)=>x.id===c.id)){try{await load();}catch(x){}} if(!S.clients.some((x)=>x.id===c.id)) return toast('Open the client from Clients to add it.');
+      formId=c.id; q1New=c.id; view='clientform'; render(); window.scrollTo(0,0);} });
+  (at('n')||w.querySelector('[data-edit]')).focus({preventScroll:true});
+  w.querySelector('form').addEventListener('submit',async (e)=>{ e.preventDefault(); e.stopPropagation(); if(busy||!at('n')) return; const b=at('go'), E=at('e'), bad=(m)=>{busy=false; E.textContent=m; b.disabled=false; b.textContent='Activate';}; E.textContent='';
+    if(digits(at('n').value)!==digits(c.phone)) return bad('That is not the number on the client file. Check it, or change it on the file.');
+    if(!/^\d{4}$/.test(at('p').value)) return bad('Choose a 4-digit PIN.'); if(at('p').value!==at('q').value) return bad('The two PINs do not match.');
+    busy=true; b.disabled=true; b.textContent='Activating…';
+    try{
+      if(!DEMO){
+        const r=await fetch('/api/ledger/quik1-activate',{method:'POST',headers:{'content-type':'application/json',accept:'application/json',authorization:'Bearer '+await biToken()},body:JSON.stringify({clientId:c.id,phone:at('n').value,phoneConfirm:c.phone,pin:at('p').value,pinConfirm:at('q').value})});
+        const j=await r.json().catch(()=>({})); if(!r.ok) return bad(j.error||'That did not work. Try again.');
+      }
+      busy=false; const x=w.querySelector('form'); x.innerHTML=`<div class="nlh"><div><h2 id="q1o_h">Quik1 is active</h2><p>${esc(c.name)} · ${num}</p></div></div><p>Give the client their PIN. They sign in at quik1.app with their ID number and that PIN within 24 hours, and choose their own PIN before the first withdrawal.</p><div class="nlg"><button type="button" class="btn primary" data-x>Done</button></div>`; x.querySelector('[data-x]').focus();
+    }catch(x){bad('Could not reach Quik1. The client is saved. Try again.');}
+  });
+}
+window.ledgerQ1Offer=q1Offer;
+async function saveClient(stay){
+@@END
+@@FIND
+E.textContent='Nothing was changed.'; return;}
+@@REPLACE
+if(q1New===c.id){cid=c.id; view='client'; formId=null; render(); q1Offer(String(c.id)); return;} E.textContent='Nothing was changed.'; return;}
+@@END
+@@FIND
+cid=c.id; view='client'; formId=null; render(); toast('Client details saved');
+@@REPLACE
+cid=c.id; view='client'; formId=null; render(); toast('Client details saved'); if(q1New===c.id) q1Offer(String(c.id));
+@@END
+@@FIND
+if(stay){formId=id; WZ.key=
+@@REPLACE
+if(stay){q1New=id; formId=id; WZ.key=
+@@END
+@@FIND
+toast('Client added. Upload their documents below.'); setTimeout(
+@@REPLACE
+toast('Client added. Upload their documents below.'); q1Offer(id); setTimeout(
+@@END
+@@FIND
+else toast('Loan '+ref+' saved');
+@@REPLACE
+else toast('Loan '+ref+' saved'); if(client) q1Offer(client.id);
+@@END
