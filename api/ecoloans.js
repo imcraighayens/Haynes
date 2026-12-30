@@ -150,6 +150,8 @@ async function postApplication(req, res, body) {
       submittedAt: toMs(body.submittedAt) || Date.now(),
       client: SOURCE,
       docs: docsOf(body.docs),
+      // Optional tick box on the form. Only a real true counts; anything else means "not agreed".
+      ...(body.docAiOk === true ? { doc_ai_ok: true, doc_ai_consent: { answer: 'yes', at: new Date().toISOString(), via: 'website', version: '2026-12-30' } } : {}),
       ...(province ? { province } : {}),
       ...(band ? { takeHome: band } : {}),
       raw: rawExtras(body, loanType)

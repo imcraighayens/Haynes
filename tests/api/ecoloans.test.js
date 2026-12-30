@@ -56,6 +56,13 @@ function inserted() { return calls.find(c => c.method === 'POST').body[0]; }
 
 describe('ecoloans', () => {
 
+test('document reading consent: only a real tick is stored', async () => {
+  const send = async extra => { stubDb(); const r = await call({ method: 'POST', path: ['applications'], headers: { origin: CORS_ORIGINS[0] }, body: { name: 'Thandi Sample', phone: '0820000000', amount: 1000, ...extra } }); assert.equal(r.statusCode, 201); return inserted().meta; };
+  const yes = await send({ docAiOk: true });
+  assert.equal(yes.doc_ai_ok, true); assert.equal(yes.doc_ai_consent.answer, 'yes'); assert.equal(yes.doc_ai_consent.via, 'website');
+  for (const v of [undefined, false, 'true', 1]) { const m = await send({ docAiOk: v }); assert.equal('doc_ai_ok' in m, false); assert.equal('doc_ai_consent' in m, false); }
+});
+
 beforeEach(() => {
   ecoloansLimiter.reset();
   publicLimiter.reset();
