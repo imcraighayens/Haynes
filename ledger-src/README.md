@@ -33,4 +33,7 @@ Ledger source is moved in. Every change is also written up in
   access page for the page's own pop-up.
 - `q1log.js`: the read-only Activity card (who did what and when) for the chosen
   client on the Quik1 access page.
+- `aff.mjs` (31 Dec 2026): last build step. "Affordability" card for the signed form, the document checker skips
+  that form, and scroll bars hidden on every page. The live build command ends `&& node aff.mjs out`; the
+  `vercel.json` here is older than the live one.
 - `vercel.json`: the build command, ending with `node brand.mjs out`.
