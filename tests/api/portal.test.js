@@ -1,0 +1,187 @@
+// EcoLoans website client portal: ID + PIN + one-time code, then only the client's own loans,
+// documents and contracts. Test data only.
+import { test, describe, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { PDFDocument } from 'pdf-lib';
+import { createFakePostgrest, install } from '../../tools/fake-postgrest.js';
+import { authLimiter } from '../../api/_lib/ratelimit.js';
+import { hashPin } from '../../api/_lib/pin.js';
+
+process.env.SUPABASE_URL = 'http://fake-postgrest.local';
+process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-test';
+process.env.QUIK1_SESSION_SECRET = 'portal-session-secret-for-tests-only-x';
+process.env.QUIK1_BORROWER_PIN = '1';
+process.env.PORTAL_TEST_CLIENTS = 'c_a';
+const ID_A = '8001015009087';
+const ID_B = '9202204720083';
+const PIN = '4826';
+const doc = await PDFDocument.create(); doc.addPage([595, 842]);
+const PDF = Buffer.from(await doc.save());
+const stored = bytes => ({ size: bytes.length, type: 'application/pdf', base64: bytes.toString('base64') });
+const pinHash = await hashPin(PIN);
+const loan = (id, ref, client_id, extra = {}) => ({ id, ref, client_id, application_id: null, principal: 1000, status: 'issued', schedule: ['2099-01-22'], instalment_amount: 1380.16, collection_fee: 30.16, instalments_paid: 0, paid_dates: [], issued_on: '2026-12-31', deleted_at: null, ...extra });
+const seed = {
+  clients: [
+    { id: 'c_a', ref: 'EC-1', name: 'Test Client', id_number: ID_A, phone: '0820000001', email: 'one@test.invalid', account_no: '620000012345', bank: 'Test Bank', deleted_at: null },
+    { id: 'c_b', ref: 'EC-2', name: 'Other Client', id_number: ID_B, phone: '0820000002', deleted_at: null }
+  ],
+  loans: [loan('l_a', 'ECL-901', 'c_a'), loan('l_b', 'ECL-902', 'c_b')],
+  applications: [], q1_messages: [], q1_payout_changes: [], q1_invites: [], q1_devices: [], q1_sessions: [], q1_otp_challenges: [], q1_auth_attempts: [], q1_contracts: [], q1_settings: [], audit_log: [],
+  q1_borrowers: ['a', 'b'].map(x => ({ id: 'qb_' + x.repeat(32), client_id: 'c_' + x, pin_hash: pinHash, failed_attempts: 0, locked_at: null, own_pin_required: false })),
+  _storage: {
+    'ledger-docs/loans/l_a/agreement__1798723547258__Contract-ECL-901-unsigned.pdf': stored(PDF),
+    'ledger-docs/loans/l_b/agreement__1798723547258__Contract-ECL-902-unsigned.pdf': stored(PDF),
+    'ledger-docs/clients/c_a/payslip__1798723547258__slip.pdf': stored(PDF),
+    'ledger-docs/clients/c_a/assessment__1798723547258__internal.pdf': stored(PDF)
+  }
+};
+const fake = createFakePostgrest(seed);
+const portal = (await import('../../api/portal.js')).default;
+let jar, ip = 0, uninstall;
+
+async function call(path, body, { host = 'preview.example', origin, method } = {}) {
+  const res = { statusCode: 0, headers: {}, body: '', setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end(s) { this.body = s || ''; this.headersSent = true; } };
+  const headers = { host, 'x-forwarded-proto': 'https', 'x-forwarded-for': '10.0.0.' + (ip % 250), cookie: Object.entries(jar).map(([k, v]) => k + '=' + v).join('; ') };
+  if (body !== undefined) headers.origin = origin || 'https://' + host;
+  await portal({ method: method || (body === undefined ? 'GET' : 'POST'), url: '/api/portal/' + path, query: { path }, headers, body, socket: {} }, res);
+  for (const c of [].concat(res.headers['set-cookie'] || [])) { const m = /^([^=]+)=([^;]*)/.exec(c); if (m[2]) jar[m[1]] = m[2]; else delete jar[m[1]]; }
+  return { status: res.statusCode, json: res.body ? JSON.parse(res.body) : {}, headers: res.headers };
+}
+const start = (idNumber = ID_A, pin = PIN) => call('signin', { idNumber, pin });
+async function signIn() { const r = await start(); assert.equal(r.status, 200, JSON.stringify(r.json)); const c = await call('signin/code', { code: r.json.testCode }); assert.equal(c.status, 200, JSON.stringify(c.json)); return c; }
+const docOf = async loanId => (await call('me')).json.contracts[loanId].file.id;
+const read = async () => (await call('documents/' + await docOf('l_a'))).json.sha256;
+
+describe('website client portal', { concurrency: false }, () => {
+  beforeEach(() => { fake.reset(); jar = {}; ip += 1; authLimiter.reset && authLimiter.reset(); uninstall = install(fake, process.env.SUPABASE_URL); });
+  afterEach(() => { uninstall(); delete process.env.VERCEL_ENV; });
+
+  test('closed on production and on every live address', async () => {
+    for (const host of ['quik1.app', 'quik1ledger.com', 'ledger.ecoloan.co.za']) assert.equal((await call('status', undefined, { host })).status, 404, host);
+    process.env.VERCEL_ENV = 'production';
+    assert.equal((await start()).status, 404);
+  });
+
+  test('ID, PIN and a code that works once; the code is never stored', async () => {
+    const r = await start();
+    assert.equal(r.status, 200); assert.match(r.json.testCode, /^\d{6}$/);
+    assert.equal(JSON.stringify(fake.db).includes(r.json.testCode), false);
+    assert.equal((await call('me')).status, 401, 'no session before the code');
+    const before = { ...jar };
+    const ok = await call('signin/code', { code: r.json.testCode });
+    assert.equal(ok.status, 200);
+    for (const c of ok.headers['set-cookie']) assert.match(c, /HttpOnly; Secure; SameSite=Strict/);
+    assert.equal((await call('me')).status, 200);
+    jar = before;
+    assert.equal((await call('signin/code', { code: r.json.testCode })).status, 401);
+  });
+
+  test('a new code cancels the old one, and an expired code is refused', async () => {
+    const a = await start(); const old = { ...jar };
+    const b = await call('signin/resend', {});
+    assert.equal(b.status, 200);
+    const now = { ...jar }; jar = old;
+    assert.equal((await call('signin/code', { code: a.json.testCode })).status, 401);
+    jar = now;
+    fake.db.q1_otp_challenges.at(-1).expires_at = new Date(Date.now() - 1000).toISOString();
+    assert.equal((await call('signin/code', { code: b.json.testCode })).status, 401);
+  });
+
+  test('three wrong codes burn the code, resend included, and staff are told', async () => {
+    const r = await start(); const wrong = r.json.testCode === '111111' ? '222222' : '111111';
+    for (let i = 0; i < 3; i++) assert.equal((await call('signin/code', { code: wrong })).status, 401);
+    assert.equal((await call('signin/code', { code: r.json.testCode })).status, 401);
+    assert.equal((await call('signin/resend', {})).status, 401);
+    assert.equal(fake.db.audit_log.filter(a => a.type === 'QUIK1 WRONG PIN').length, 1);
+  });
+
+  test('three wrong PINs pause sign-in; unknown, wrong and not-allowed look the same', async () => {
+    const real = await start(ID_B, PIN);
+    assert.equal(real.status, 401, 'a real client cannot use the test address');
+    const wrong = await start(ID_A, '1357');
+    assert.deepEqual(real.json, wrong.json);
+    await start(ID_A, '1357'); await start(ID_A, '1357');
+    assert.equal((await start()).status, 429);
+    assert.equal(fake.db.audit_log.filter(a => a.customer === 'Test Client').length, 1);
+  });
+
+  test('another site cannot post, and a copied session cookie cannot be altered', async () => {
+    assert.equal((await call('signin', { idNumber: ID_A, pin: PIN }, { origin: 'https://evil.example' })).status, 403);
+    await signIn(); jar.eco_portal = jar.eco_portal.slice(0, -1) + (jar.eco_portal.endsWith('0') ? '1' : '0');
+    assert.equal((await call('me')).status, 401);
+  });
+
+  test('sign-out and 15 idle minutes both end the session; the Quik1 phone stays signed in', async () => {
+    fake.db.q1_sessions.push({ id: 'qs_phone', borrower_id: 'qb_' + 'a'.repeat(32), client_id: 'c_a', expires_at: '2099-01-01T00:00:00Z', revoked_at: null });
+    await signIn();
+    const kept = { ...jar }; await call('signout', {}); jar = kept;
+    assert.equal((await call('me')).status, 401);
+    await signIn();
+    fake.db.q1_sessions.at(-1).expires_at = new Date(Date.now() - 1).toISOString();
+    assert.equal((await call('me')).status, 401);
+    assert.equal(fake.db.q1_sessions.find(s => s.id === 'qs_phone').revoked_at, null);
+  });
+
+  test('shows only the client’s own loans and files, masked, without internal papers', async () => {
+    await signIn();
+    const { json } = await call('me'); const text = JSON.stringify(json);
+    assert.deepEqual(json.account.loans.map(l => l.ref), ['ECL-901']);
+    assert.deepEqual(json.documents.map(d => d.title), ['Payslip']);
+    for (const secret of [ID_A, '0820000001', '620000012345', 'one@test.invalid', 'internal.pdf', 'l_b', 'ledger-docs']) assert.equal(text.includes(secret), false, secret);
+    assert.equal(json.profile.idMasked, '•••• 9087');
+    const other = createHash('sha256').update('ledger-docs|loans/l_b/agreement__1798723547258__Contract-ECL-902-unsigned.pdf').digest('hex').slice(0, 32);
+    assert.equal((await call('documents/' + other)).status, 404);
+    assert.equal((await call('contracts/l_b', { agree: true, pin: PIN, sha256: 'x' })).status, 404);
+  });
+
+  test('signing needs the tick, the PIN and the exact PDF, then files a signed copy once', async () => {
+    await signIn(); const sha256 = await read();
+    assert.equal((await call('contracts/l_a', { pin: PIN, sha256 })).status, 400);
+    assert.equal((await call('contracts/l_a', { agree: true, pin: '1357', sha256 })).status, 403);
+    assert.equal((await call('contracts/l_a', { agree: true, pin: PIN, sha256: 'f'.repeat(64) })).status, 409);
+    assert.equal(fake.db.q1_contracts.length, 0);
+    const ok = await call('contracts/l_a', { agree: true, pin: PIN, sha256 });
+    assert.equal(ok.status, 200, JSON.stringify(ok.json));
+    const row = fake.db.q1_contracts[0];
+    assert.equal(row.loan_id, 'l_a'); assert.equal(row.terms.charge, 350); assert.equal(row.terms.pdfSha256, sha256);
+    assert.match(row.signed_path, /^clients\/c_a\/contract__\d+__ECL-901-signed\.pdf$/);
+    const kept = fake.db._storage['ledger-docs/' + row.signed_path];
+    assert.equal((await PDFDocument.load(Buffer.from(kept.base64, 'base64'))).getPageCount(), 2);
+    assert.deepEqual(fake.db._storage['ledger-docs/loans/l_a/agreement__1798723547258__Contract-ECL-901-unsigned.pdf'], stored(PDF), 'original untouched');
+    assert.equal((await call('me')).json.contracts.l_a.state, 'signed');
+    assert.equal((await call('contracts/l_a', { agree: true, pin: PIN, sha256 })).status, 409);
+    assert.equal(fake.db.audit_log.filter(a => a.type === 'QUIK1 CONTRACT SIGNED').length, 1);
+  });
+
+  test('three wrong PINs while signing sign the client out', async () => {
+    await signIn(); const sha256 = await read();
+    for (const s of [403, 403, 401]) assert.equal((await call('contracts/l_a', { agree: true, pin: '1357', sha256 })).status, s);
+    assert.equal((await call('me')).status, 401);
+  });
+
+  test('a document goes to the client file and shows on its loan; other file types are refused', async () => {
+    await signIn();
+    assert.equal((await call('documents', { kind: 'payslip', data: Buffer.from('<html>').toString('base64') })).status, 400);
+    assert.equal((await call('documents', { kind: 'assessment', data: PDF.toString('base64') })).status, 400);
+    assert.equal((await call('documents', { kind: 'payslip', loanId: 'l_b', data: PDF.toString('base64') })).status, 404);
+    assert.equal((await call('documents', { kind: 'payslip', loanId: 'l_a', data: PDF.toString('base64') })).status, 201);
+    const mine = (await call('me')).json.documents.filter(d => d.by === 'you');
+    assert.equal(mine.length, 1); assert.equal(mine[0].loanId, 'l_a');
+  });
+
+  test('a PIN from staff must be changed before anything else opens', async () => {
+    fake.db.q1_borrowers[0].own_pin_required = true;
+    assert.equal((await signIn()).json.mustChoosePin, true);
+    assert.equal((await call('me')).json.code, 'choose_pin');
+    assert.equal((await call('pin', { currentPin: PIN, pin: '7391', pinConfirm: '7391' })).status, 200);
+    assert.equal((await call('me')).status, 200);
+  });
+
+  test('available opens again when Ledger marks the loan paid', async () => {
+    await signIn();
+    assert.equal((await call('me')).json.account.available, 0);
+    fake.db.loans[0].status = 'paid';
+    assert.equal((await call('me')).json.account.available, 1000);
+  });
+});

@@ -136,13 +136,24 @@ export function createFakePostgrest(seed = {}) {
         if (!db._storage[signedPath]) return respond(404, { code: '404', message: 'not found' });
         return respond(200, { signedURL: '/object/sign/' + signedPath + '?token=test' });
       }
+      if (u.pathname.includes('/object/list/')) {
+        const bucketName = decodeURIComponent(u.pathname.split('/object/list/')[1] || '');
+        const want = bucketName + '/' + String(JSON.parse(init.body || '{}').prefix || '').replace(/\/?$/, '/');
+        return respond(200, Object.keys(db._storage).filter(k => k.startsWith(want) && !k.slice(want.length).includes('/'))
+          .map(k => ({ name: k.slice(want.length), id: k, metadata: { size: db._storage[k].size } })));
+      }
       const raw = u.pathname.replace(/^\/storage\/v1\/object\//, '');
       const parts = raw.split('/').map(seg => { try { return decodeURIComponent(seg); } catch { return seg; } });
       const bucket = parts.shift();
       const key = parts.join('/');
+      if (method === 'GET') {
+        const kept = db._storage[bucket + '/' + key];
+        return kept && kept.base64 ? new Response(Buffer.from(kept.base64, 'base64')) : respond(404, { code: '404', message: 'not found' });
+      }
       if (method !== 'POST') return respond(405, { code: '405', message: 'method' });
       const size = init.body == null ? 0 : (typeof init.body === 'string' ? init.body.length : (init.body.byteLength || init.body.length || 0));
       db._storage[bucket + '/' + key] = { size, type: headers['content-type'] || '' };
+      if (init.body instanceof Uint8Array) db._storage[bucket + '/' + key].base64 = Buffer.from(init.body).toString('base64');
       log.push({ method: 'POST', table: 'storage', rows: [{ path: key, size }], filters: [], prefer });
       return respond(200, { Key: key });
     }

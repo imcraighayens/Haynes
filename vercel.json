@@ -1175,6 +1175,10 @@
       "destination": "/api/ecoloans?path=:path*"
     },
     {
+      "source": "/api/portal/:path*",
+      "destination": "/api/portal?path=:path*"
+    },
+    {
       "source": "/manifest.webmanifest",
       "has": [
         {
