@@ -168,7 +168,7 @@ async function postApplication(req, res, body) {
 // list, replace or delete. Files go to the private q1-documents bucket under
 // applications/<id>/ and are listed on meta.docs as { name, kind, path, at } so the
 // Ledger can show them on the application. Staff open them with short-lived signed links.
-export const DOC_KINDS = Object.freeze(['id', 'address', 'payslip', 'statements', 'cipc']);
+export const DOC_KINDS = Object.freeze(['id', 'address', 'payslip', 'statements', 'cipc', 'affordability']);
 const DOC_KIND_MAX = 3;          // files per kind (e.g. three payslips)
 const DOC_TOTAL_MAX = 12;        // files per application
 const PASS_TTL_MS = 24 * HOUR_MS;
