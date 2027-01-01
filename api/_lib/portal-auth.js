@@ -18,6 +18,7 @@ import { requireBorrower } from './borrower-book.js';
 import { hashPin, isPin, verifyPin, enterPinMessage } from './pin.js';
 import { hmacKey, idHmac, normaliseSaId, maskCell } from './sa-id.js';
 import { CLIENT_EVENT, logClientEvent } from './activity.js';
+import { switchOf } from './portal-switch.js';
 
 export const PORTAL_COOKIE = 'eco_portal';
 export const PENDING_COOKIE = 'eco_portal_code';
@@ -39,6 +40,12 @@ const DEFAULT_TEST_CLIENTS = 'c1796247504249';
 
 export function testClients() {
   return String(process.env.PORTAL_TEST_CLIENTS || DEFAULT_TEST_CLIENTS).split(',').map(s => s.trim()).filter(Boolean);
+}
+
+// Staff turn the portal on per client in Ledger. The test clients may also try it before that.
+async function allowed(clientId) {
+  const row = await switchOf(clientId);
+  return row ? row.enabled === true : testClients().includes(clientId);
 }
 
 export function assertPortalOpen(req) {
@@ -112,6 +119,11 @@ async function countTry(subject, kind, borrowerId, req) {
   return tries(subject, WINDOW_MS, kind);
 }
 
+async function pinSetAt(clientId) {
+  const row = await selectOne('q1_temp_pin_sets', { select: 'created_at', client_id: eq(clientId), order: 'created_at.desc' });
+  return row && row.created_at ? new Date(row.created_at).getTime() : 0;
+}
+
 async function clientFor(borrower) {
   const c = await selectOne('clients', { select: 'id,ref,name,phone,deleted_at', id: eq(borrower.client_id) });
   return c && !c.deleted_at ? c : null;
@@ -146,13 +158,17 @@ export async function startSignIn(req, res, body) {
   if (!digits) throw new HttpError(400, 'Enter your 13-digit ID number');
   if (!isPin(pin)) throw new HttpError(400, enterPinMessage());
   const subject = mac('id', digits);
-  if (await tries(subject, WINDOW_MS, 'id_phone') >= TRIES || await tries(subject, DAY_MS, 'id_phone') >= DAY_TRIES) tooMany(res);
-  if (await countTry(mac('start', digits), 'id_phone', null, req) > WINDOW_SIGNINS) tooMany(res);
   const borrower = await findBorrower(digits);
+  // A new PIN from staff clears the pause, so the client can use it straight away.
+  const fresh = borrower ? await pinSetAt(borrower.client_id) : 0;
+  const span = ms => Math.max(1000, Math.min(ms, Date.now() - fresh));
+  if (await tries(subject, span(WINDOW_MS), 'id_phone') >= TRIES || await tries(subject, DAY_MS, 'id_phone') >= DAY_TRIES) tooMany(res);
+  if (await countTry(mac('start', digits), 'id_phone', null, req) > WINDOW_SIGNINS) tooMany(res);
   const ok = await pinMatches(pin, borrower && borrower.pin_hash);
   const client = borrower && ok && !locked(borrower, Date.now()) ? await clientFor(borrower) : null;
-  if (!client || !testClients().includes(client.id)) {
-    const n = await countTry(subject, 'id_phone', borrower && borrower.id, req);
+  if (!client || !testClients().includes(client.id) || !(await allowed(client.id))) {
+    await logAuthAttempt(borrower ? borrower.id : null, 'id_phone', req, subject);
+    const n = await tries(subject, span(WINDOW_MS), 'id_phone');
     if (n === TRIES && borrower) {
       await logClientEvent({ type: CLIENT_EVENT.wrongPin, borrowerId: borrower.id, comment: TRIES + ' failed sign-ins on the EcoLoans website. Paused for 15 minutes.' });
     }
@@ -197,7 +213,7 @@ export async function finishSignIn(req, res, body) {
   const used = await patchWhere('q1_otp_challenges', { id: eq(row.id), consumed_at: 'is.null' }, { consumed_at: new Date().toISOString() });
   if (!used.length) throw new HttpError(401, CODE_REFUSED);
   const borrower = await loadBorrower(row.borrower_id);
-  if (!borrower || locked(borrower, Date.now()) || !(await clientFor(borrower))) throw new HttpError(401, 'Sign in again');
+  if (!borrower || locked(borrower, Date.now()) || !(await clientFor(borrower)) || !(await allowed(borrower.client_id))) throw new HttpError(401, 'Sign in again');
   const cookie = await openPortalSession(req, borrower);
   return { body: { ok: true, mustChoosePin: await ownPinRequired(borrower.id) }, cookies: [cookie, setCookie(req, PENDING_COOKIE, '', 0)] };
 }
@@ -205,7 +221,7 @@ export async function finishSignIn(req, res, body) {
 // One website session at a time. The Quik1 phone session is left alone.
 async function openPortalSession(req, borrower) {
   const now = Date.now();
-  await patchWhere('q1_sessions', { borrower_id: eq(borrower.id), id: 'ilike.ps_*', revoked_at: 'is.null' }, { revoked_at: new Date(now).toISOString() });
+  await patchWhere('q1_sessions', { borrower_id: eq(borrower.id), id: 'ilike.ps_%', revoked_at: 'is.null' }, { revoked_at: new Date(now).toISOString() });
   const id = 'ps_' + randomBytes(16).toString('hex');
   await insert('q1_sessions', [{ id, borrower_id: borrower.id, client_id: borrower.client_id, expires_at: new Date(now + IDLE_MS).toISOString() }], { returning: false });
   return setCookie(req, PORTAL_COOKIE, id + '.' + mac('session', id), MAX_SESSION_MS / 1000);

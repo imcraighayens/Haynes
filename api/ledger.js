@@ -9,6 +9,7 @@ import { signInStaff, isAllowlistedEmployee, roleOf } from './_lib/staff.js';
 import { select, selectOne, upsert, insert, update, eq } from './_lib/supabase.js';
 import { COLUMNS, pick, requireId } from './_lib/validate.js';
 import { aiStatus, completeAi, twilioStatus, sendTwilio } from './_lib/providers.js';
+import { listPortalClients, portalHistory, changePortalAccess } from './_lib/portal-access.js';
 import { createInvite, revokeInvite, listInvites, listAccessClients, revokeAccess, resetBorrowerDevices, setLoginPin, activateClient, changeActiveNumber, assertMayDeactivate } from './_lib/borrower.js';
 import { WITHDRAWALS_PAGE } from './_lib/withdrawals-page.js';
 import { staffRules, setRules } from './_lib/withdrawal-rules.js';
@@ -618,6 +619,16 @@ export default wrap('ledger', async (req, res) => {
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
     return json(res, 200, await revokeInvite(rest[0]), req);
   }
+  if (head === 'portal-clients' && rest.length <= 1) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
+    if (rest[0]) return json(res, 200, await portalHistory(rest[0]), req);
+    return json(res, 200, { ...(await listPortalClients()), canEdit: await staffIsAdmin(req) }, req);
+  }
+  if (head === 'portal-access' && rest.length === 0) {
+    if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
+    const body = await readBody(req, 4096);
+    return json(res, 200, await changePortalAccess(req, res, body, await staffIsAdmin(req)), req);
+  }
   if (head === 'quik1-clients' && rest.length === 0) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
     return json(res, 200, { ...(await listAccessClients()), canSetPin: await staffIsAdmin(req) }, req);
@@ -647,7 +658,7 @@ export default wrap('ledger', async (req, res) => {
   if (head === 'quik1-activity' && rest.length === 0) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
     // The Quik1 logbook: client app events and staff Quik1 actions, newest first.
-    const rows = await sbSelect('audit_log', { select: 'id,at,type,ref,customer,amount,by,comment', or: '(type.like.QUIK1*,type.like.borrower_*)', order: 'at.desc', limit: 300 });
+    const rows = await sbSelect('audit_log', { select: 'id,at,type,ref,customer,amount,by,comment', or: '(type.like.QUIK1*,type.like.PORTAL*,type.like.borrower_*)', order: 'at.desc', limit: 300 });
     return json(res, 200, { entries: rows || [] }, req);
   }
   if (head === 'quik1-withdrawals' && rest.length === 0) {

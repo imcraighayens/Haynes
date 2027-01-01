@@ -13,6 +13,7 @@ import { idHmac, phoneHmac, normaliseSaId, normaliseCell, maskCell, clientsWithI
 import { borrowerBook, requireBorrower } from './borrower-book.js';
 import { staffIdentity, bearerToken } from './auth.js';
 import { borrowerPinLive } from './quik1-flags.js';
+import { quik1Off, switchOf, setSwitch, openQuik1 } from './portal-switch.js';
 import { logClientEvent, CLIENT_EVENT, WRONG_PIN_ALERT_AT } from './activity.js';
 import { apiRole } from './hosts.js';
 import { clientIp, authLimiter, createLimiter } from './ratelimit.js';
@@ -325,6 +326,16 @@ async function lockUntilRedeem(clientId, nowIso) {
   await revokePasskeys(borrower.id, nowIso);
 }
 
+// The client still uses the website portal, so the shared PIN stays and only Quik1 closes.
+async function shutQuik1Only(clientId, nowIso) {
+  await setSwitch(clientId, { quik1_off: true }, 'ledger');
+  const borrower = await selectOne('q1_borrowers', { select: 'id,client_id', client_id: eq(clientId) });
+  if (!borrower) return;
+  await patchWhere('q1_sessions', { borrower_id: eq(borrower.id), id: 'ilike.qs_%', revoked_at: 'is.null' }, { revoked_at: nowIso });
+  await revokeDevices(borrower.id, nowIso);
+  await revokePasskeys(borrower.id, nowIso);
+}
+
 async function revokePasskeys(borrowerId, nowIso) {
   try {
     await patchWhere('q1_webauthn_credentials', {
@@ -342,6 +353,7 @@ export async function createInvite(req, clientId, now = Date.now()) {
   try {
     await revokeOpenInvites(client.id, nowIso);
     await lockUntilRedeem(client.id, nowIso);
+    await openQuik1(client.id, staffActor(req));
     const code = randomBytes(32).toString('hex');
     const id = 'qi_' + randomBytes(8).toString('hex');
     const who = staffIdentity(req);
@@ -432,6 +444,16 @@ export async function listInvites(clientId) {
 // Staff list for the Ledger's Quik1 page: each live client with a one-word Quik1 status.
 // The phone is masked and the ID number is only a yes or no. No full number, account
 // number, PIN hash, or invite code.
+// Clients whose PIN is for the website portal only. They are not on Quik1.
+async function portalOnlyClients() {
+  try {
+    return new Set((await select('portal_access', { select: 'client_id,quik1_off' }) || []).filter(r => r.quik1_off).map(r => r.client_id));
+  } catch (err) {
+    if (missingTable(err)) return new Set();
+    throw err;
+  }
+}
+
 export async function listAccessClients(now = Date.now()) {
   const [clients, withId] = await Promise.all([
     select('clients', { select: 'id,ref,name,phone,deleted_at', order: 'name.asc' }),
@@ -449,12 +471,14 @@ export async function listAccessClients(now = Date.now()) {
   } catch (err) {
     if (!missingTable(err)) throw err;
   }
+  const shut = await portalOnlyClients();
   const linked = new Set((devices || []).map(d => d && d.borrower_id));
   const pinOf = {};
   const accountOf = {};
   for (const b of borrowers || []) {
     if (!b || !b.client_id) continue;
     accountOf[b.client_id] = b;
+    if (shut.has(b.client_id)) continue;
     const locked = !!b.locked_at || b.pin_hash === LOCKED_PLACEHOLDER;
     pinOf[b.client_id] = locked ? 'locked' : (String(b.pin_hash || '').startsWith('scrypt$') ? 'active' : 'none');
   }
@@ -511,7 +535,9 @@ export async function revokeAccess(clientId) {
   const nowIso = new Date().toISOString();
   try {
     await revokeOpenInvites(client.id, nowIso);
-    await lockUntilRedeem(client.id, nowIso);
+    const portal = await switchOf(client.id);
+    if (portal && portal.enabled) await shutQuik1Only(client.id, nowIso);
+    else await lockUntilRedeem(client.id, nowIso);
     await clearActivation(client.id);
   } catch (err) {
     if (missingTable(err)) throw notSetUp();
@@ -655,6 +681,8 @@ async function noteFailure(borrower, kind, req) {
 
 async function openSession(borrower, now = Date.now()) {
   requireSessionSecret();
+  // A PIN made for the website portal only does not open Quik1, whichever way they sign in.
+  if (await quik1Off(borrower.client_id)) rejectPin();
   const nowIso = new Date(now).toISOString();
   await update('q1_borrowers', { id: borrower.id }, {
     failed_attempts: 0,
@@ -1344,7 +1372,8 @@ export async function activateClient(req, res, body, isAdmin) {
   chosenPair(body);
   if (!hmacKey()) throw new HttpError(503, 'Sign-in is not available');
   const row = await activationOf(client.id);
-  if (row && String(row.pin_hash || '').startsWith('scrypt$')) {
+  const portalOnly = await quik1Off(client.id);
+  if (!portalOnly && row && String(row.pin_hash || '').startsWith('scrypt$')) {
     throw new HttpError(409, 'This client is already on Quik1.', { code: 'already_active' });
   }
   await checkNumber(client.id, phone, body.replace === true);
@@ -1358,6 +1387,7 @@ export async function activateClient(req, res, body, isAdmin) {
   const out = await setLoginPin(req, res, body, {
     phone_activated_at: nowIso, phone_activated_by: staffActor(req), own_pin_required: true
   });
+  if (portalOnly) await openQuik1(client.id, staffActor(req));
   await revokeOpenInvites(client.id, nowIso);
   await logStaffAccess(req, client, 'QUIK1 ACTIVATED',
     'Activated by staff for ' + maskCell(phone) + '. No code was sent, so the number is not verified. The client chooses their own PIN before the first withdrawal.');
@@ -1469,6 +1499,7 @@ export async function signInWithPin(req, borrower, pin, opts) {
     if (e instanceof HttpError && e.status === 404) rejectPin();
     throw e;
   }
+  if (await quik1Off(borrower.client_id)) rejectPin();
   const rotated = await deviceRecognised(req, borrower.id);
   if (rotated) {
     const nowIso = new Date().toISOString();

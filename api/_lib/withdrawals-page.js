@@ -132,6 +132,10 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
 .full{display:grid;grid-template-columns:1fr auto;gap:10px 16px}.full .who{font-size:20px}
 @media (prefers-reduced-motion:reduce){.row.mini{transition:none}.row.mini:hover{transform:none}}
 @media (min-width:900px){html{zoom:.75}.wrap{max-width:1320px}}
+/* Inside Ledger, text in a card or chip keeps the card colour in light mode too */
+.row .acts .q1pg,.qf-box .q1pg,.chip.q1pg{color:var(--fg)!important}.row .acts .q1pg.q1mu,.qf-box .q1pg.q1mu{color:var(--muted)!important}
+/* Seven tabs: on a phone the last one fills its row */
+@media (max-width:1000px){.menu[data-qt] button:last-child{grid-column:1/-1}}
 /* Contract viewer: Ecoloans letterhead on white paper, inside the app */
 .pop>.box.cbox{max-width:820px;padding:0;gap:0;overflow:hidden;display:flex;height:100%;max-height:min(1080px,100%)}
 .cscroll:focus{outline:none}.why.stop{color:var(--bad);font-weight:600}
@@ -159,6 +163,7 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
   <nav class="menu" aria-label="Quik1">
     <button data-s="overview">Overview</button>
     <button data-s="access">Access</button>
+    <button data-s="portal"><svg class="qt" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="3.5" fill="currentColor" opacity=".42"/><path d="M8 21H16M10 10.500L12 12.500L15 8.500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Portal <span class="n" id="n-pt" hidden></span></button>
     <button data-s="withdrawals">Withdrawals <span class="n" id="n-wd" hidden></span></button>
     <button data-s="payout">To pay out <span class="n" id="n-po" hidden></span></button>
     <button data-s="limits">Limits &amp; rules</button>
@@ -181,7 +186,7 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
   (function(h){ h = String(h || '').slice(1);
     if (h === 'limits' || h === 'rules') section = 'limits';
     else if (h === 'approved' || h === 'declined' || h === 'all' || h === 'waiting') { section = 'withdrawals'; filter = h; }
-    else if (['overview','access','withdrawals','payout','activity'].indexOf(h) >= 0) section = h; })(location.hash);
+    else if (['overview','access','portal','withdrawals','payout','activity'].indexOf(h) >= 0) section = h; })(location.hash);
   var $ = function(s){ return document.querySelector(s); };
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function money(n){ var v = Number(n || 0); return 'R' + v.toLocaleString('en-ZA', {minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2}); }
@@ -402,6 +407,65 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
       post('quik1-temp-pin', {clientId: id, pin: $('#ppin').value, pinConfirm: $('#ppin2').value}).then(function(){ closePop(); toast('PIN set for ' + c.name + '.'); loadAccess(); })
         .catch(function(e2){ $('#perr').textContent = e2.message; b.disabled = false; }); });
   }
+  // ---- Portal: who may use the client dashboard on the EcoLoans website ----
+  var portal = [], portalLoaded = false, canPortal = false;
+  var PSTATE = {on:['ok','On'], waiting:['warn','Waiting to sign in'], locked:['bad','Locked'], off:['','Off']};
+  function loadPortal(){
+    return api('portal-clients').then(function(r){ if (!r.ok) throw new Error('load'); return r.json(); })
+      .then(function(j){ portal = (j && j.clients) || []; canPortal = !!(j && j.canEdit); portalLoaded = true; if (section === 'portal') render(); else chrome(); })
+      .catch(function(e){ if (section === 'portal' && !portalLoaded) $('#list').innerHTML = e && e.signin ? '<div class="msg">Sign in to the Ledger first. <a href="/">Open the Ledger</a></div>' : '<div class="msg">Portal access did not load. Try again.</div>'; });
+  }
+  function pclient(id){ return portal.find(function(x){ return x.id === id; }) || {id:id, name:'this client', ref:''}; }
+  function line(k, v, small){ return '<div><dt>' + k + '</dt><dd>' + v + (small ? '<small>' + small + '</small>' : '') + '</dd></div>'; }
+  function renderPortal(){
+    if (!portalLoaded) { $('#list').innerHTML = '<div class="empty">Loading…</div>'; return; }
+    var q = query.toLowerCase(), order = {locked:1, waiting:2, on:3, off:4};
+    var list = portal.filter(function(c){ return !q || (c.name + ' ' + c.ref).toLowerCase().indexOf(q) >= 0; })
+      .sort(function(a, b){ return (b.helpAskedAt ? 1 : 0) - (a.helpAskedAt ? 1 : 0) || order[a.state] - order[b.state] || a.name.localeCompare(b.name); });
+    if (!list.length) { $('#list').innerHTML = '<div class="empty">No clients match.</div>'; return; }
+    $('#list').innerHTML = list.map(function(c){
+      var st = PSTATE[c.state], id = esc(c.id), on = c.state !== 'off', miss = [!c.hasId && 'ID number', !c.phone && 'cellphone number'].filter(Boolean).join(' and ');
+      // The hidden marker is what the Ledger looks for to draw these rows as folders.
+      return '<div class="row"><i hidden data-rev></i><div><div class="who">' + esc(c.name) + '</div><div class="meta">' + esc(c.ref) + '</div></div><div></div>'
+        + '<div class="chips">' + (c.helpAskedAt ? '<span class="chip warn">Needs PIN help</span>' : '') + '<span class="chip ' + st[0] + '">' + st[1] + '</span>' + (c.signedIn ? '<span class="chip ok">Signed in now</span>' : '') + '</div>'
+        + '<div class="acts"><dl class="pinfo">'
+        + (c.helpAskedAt ? line('PIN help', 'Asked ' + esc(when(c.helpAskedAt)), 'Call the number on file to check it is the client before you set a new PIN.') : '')
+        + line('Number', c.phone ? esc(c.phone) : 'None on file') + line('ID number', c.hasId ? 'On file' : 'Missing')
+        + (on ? line('Last in', c.lastSignIn ? esc(when(c.lastSignIn)) : 'Not yet', c.lastSignIn ? '' : 'Waiting for the first sign-in.') : '')
+        + line('Quik1', c.onQuik1 ? 'On, same PIN' : 'Off')
+        + (on && c.mustChoosePin ? line('PIN', 'Set by staff', 'The client chooses their own at the first sign-in.') : '')
+        + (c.changedAt ? line('Changed', esc(when(c.changedAt)), c.changedBy ? 'by ' + esc(c.changedBy) : '') : '')
+        + (!on && miss ? line('To do', 'Add the ' + miss + ' to the client file first.') : '') + '</dl>'
+        + (canPortal && !on ? '<button class="btn go" data-pton="' + id + '"' + (miss ? ' disabled' : '') + '>Turn on</button>' : '')
+        + (canPortal && on ? '<button class="btn" data-ptpin="' + id + '">New PIN</button>' : '')
+        + (c.signedIn ? '<button class="btn" data-ptout="' + id + '">Sign out</button>' : '')
+        + '<button class="btn" data-pthis="' + id + '">History</button>'
+        + (canPortal && on ? '<button class="btn no" data-ptoff="' + id + '">Turn off</button>' : '') + '</div></div>';
+    }).join('');
+  }
+  // One pop-up for every portal change. It asks for a PIN only when a first PIN is needed.
+  function portalAct(id, o){
+    var c = pclient(id);
+    shell('<form class="box" style="padding:0;border:0;box-shadow:none;background:none" novalidate><h2>' + o.title + '</h2><p><b>' + esc(c.name) + '</b> · ' + esc(c.ref) + '</p><p class="meta">' + o.text + '</p>'
+      + (o.pin ? '<div class="grid2"><label class="field">First PIN (4 digits)<input id="ppin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4"></label><label class="field">PIN again<input id="ppin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4"></label></div>' : '')
+      + '<div class="err" id="perr" role="alert"></div><div class="acts"><button type="submit" class="btn ' + (o.stop ? 'no' : 'go') + '" id="pgo">' + o.label + '</button><button type="button" class="btn" id="px">Cancel</button></div></form>');
+    if (o.pin) $('#ppin').focus();
+    document.querySelector('#pop form').addEventListener('submit', function(e){ e.preventDefault(); var b = $('#pgo'); b.disabled = true; b.textContent = 'Working…'; $('#perr').textContent = '';
+      var body = {clientId: id, action: o.action}; if (o.pin) { body.pin = $('#ppin').value; body.pinConfirm = $('#ppin2').value; }
+      post('portal-access', body).then(function(){ closePop(); toast(o.done + ' ' + c.name + '.'); loadPortal(); })
+        .catch(function(x){ $('#perr').textContent = x.message; b.disabled = false; b.textContent = o.label; }); });
+  }
+  function portalOn(id){ var c = pclient(id);
+    portalAct(id, {action:'on', label:'Turn on', done:'Portal is on for', title:'Turn on the portal', pin:!c.hasPin, text: c.hasPin
+      ? 'They sign in on the EcoLoans website with their ID number and their current Quik1 PIN, then a code sent to ' + esc(c.phone) + '.'
+      : 'Tell the client this first PIN yourself. They choose their own at the first sign-in. Quik1 stays off.'}); }
+  function portalPin(id){ var c = pclient(id);
+    portalAct(id, {action:'pin', pin:true, label:'Set new PIN', done:'New PIN set for', title:'Set a new first PIN', text:'Only after you have checked it is the client, in person or by calling the number on file. ' + (c.onQuik1 ? 'It changes their Quik1 PIN too and signs them out of both.' : 'It signs them out of the website.')}); }
+  function portalHist(id){ var c = pclient(id);
+    shell('<h2>Portal history</h2><p><b>' + esc(c.name) + '</b> · ' + esc(c.ref) + '</p><div id="phist" style="max-height:50vh;overflow:auto"><p class="meta">Loading…</p></div><div class="acts"><button class="btn" id="px">Close</button></div>');
+    api('portal-clients/' + encodeURIComponent(id)).then(function(r){ if (!r.ok) throw new Error('load'); return r.json(); })
+      .then(function(j){ var h = $('#phist'); if (!h) return; h.innerHTML = j.history.length ? '<div class="evs">' + j.history.map(function(x){ return '<div class="ev"><div class="t">' + esc(x.what) + '</div><div class="w">' + esc(when(x.at)) + '</div><div class="c">' + esc(x.by) + '</div></div>'; }).join('') + '</div>' : '<p class="meta">Nothing yet.</p>'; })
+      .catch(function(){ var h = $('#phist'); if (h) h.innerHTML = '<p class="meta">History did not load. Try again.</p>'; }); }
   // ---- Activity ----
   var EVT = {'QUIK1 DEVICE RESET':'Phones reset'};
   function label(t){ t = String(t || ''); return EVT[t] || t.replace(/^QUIK1\\s*/, '').replace(/^borrower_/, '').replace(/_/g, ' ').toLowerCase().replace(/^./, function(x){ return x.toUpperCase(); }); }
@@ -413,7 +477,7 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
   function evHtml(list){
     return '<div class="evs">' + list.map(function(e){
       return '<div class="ev"><div class="t">' + esc(label(e.type)) + (e.ref && e.ref !== '—' ? ' · ' + esc(e.ref) : '') + (Number(e.amount) ? ' · ' + money(e.amount) : '') + '</div><div class="w">' + esc(when(e.at)) + '</div>'
-        + '<div class="c">' + esc(e.comment || '') + (e.by ? ' — ' + esc(e.by) : '') + '</div></div>';
+        + '<div class="c">' + esc(String(e.comment || '').replace(/\\s*\\[client [^\\]]*\\]/g, '')) + (e.by ? ' — ' + esc(e.by) : '') + '</div></div>';
     }).join('') + '</div>';
   }
   function renderActivity(){
@@ -447,17 +511,19 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
     $('#list').style.display = 'block'; $('#list').innerHTML = html;
   }
   var TITLES = {overview:['Quik1','Everything for the Quik1 app in one place.'], access:['Access','Who can sign in to Quik1: activate a number, invites, phones and PINs.'],
+    portal:['Portal','Who can sign in to the client dashboard on the EcoLoans website.'],
     withdrawals:['Withdrawals','Requests from the Quik1 app. Approve only once a NuPay mandate covers the amount.'], payout:['To pay out','Approved withdrawals. Pay at FNB only after the client signs.'],
     limits:['Limits & rules','What each client may draw, and the withdrawal rules that apply.'], activity:['Activity','Every Quik1 event, newest first.']};
   function chrome(){
     document.querySelectorAll('.menu button').forEach(function(b){ if (b.dataset.s === section) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     var t = TITLES[section]; $('#ttl').textContent = t[0]; $('#sub').textContent = t[1];
     $('#wdtabs').hidden = section !== 'withdrawals';
-    var searchable = section === 'access' || section === 'limits' || section === 'activity';
+    var searchable = section === 'access' || section === 'portal' || section === 'limits' || section === 'activity';
     var tools = $('#tools');
     if (searchable && !$('#q')) { tools.innerHTML = '<input id="q" class="search" type="search" placeholder="Search by name or ref" autocomplete="off">'; $('#q').value = query; $('#q').addEventListener('input', function(){ query = this.value; render(); }); }
     if (!searchable) tools.innerHTML = '';
     var k = counts(), nw = $('#n-wd'), np = $('#n-po');
+    var npt = $('#n-pt'), hp = portal.filter(function(c){ return c.helpAskedAt; }).length; npt.hidden = !hp; npt.textContent = hp;
     nw.hidden = !k.waiting; nw.textContent = k.waiting; np.hidden = !k.ready; np.textContent = k.ready;
     $('#list').style.display = '';
   }
@@ -466,6 +532,7 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
     if ((section === 'limits') && !limitsLoaded) loadLimits();
     if (section === 'limits' && !rulesLoaded) loadRules();
     if ((section === 'access' || section === 'overview') && !accessLoaded) loadAccess();
+    if (!portalLoaded) loadPortal();
     if ((section === 'activity' || section === 'overview') && !eventsLoaded) loadEvents();
   }
   function loadLimits(){
@@ -500,6 +567,7 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
     chrome();
     if (section === 'overview') return renderOverview();
     if (section === 'access') return renderAccess();
+    if (section === 'portal') return renderPortal();
     if (section === 'limits') return renderLimits();
     if (section === 'activity') return renderActivity();
     document.querySelectorAll('.tabs button').forEach(function(b){
@@ -728,6 +796,11 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
     var t = e.target.closest('[data-f]'); if (t) { filter = t.dataset.f; render(); return; }
     var ru = e.target.closest('[data-rule]'); if (ru) { if (!limitsLoaded) return; editRules(ru.dataset.rule); return; }
     var iv = e.target.closest('[data-inv]'); if (iv) { invite(iv.dataset.inv); return; }
+    var pt = e.target.closest('[data-pton]'); if (pt && !pt.disabled) { portalOn(pt.dataset.pton); return; }
+    pt = e.target.closest('[data-ptpin]'); if (pt) { portalPin(pt.dataset.ptpin); return; }
+    pt = e.target.closest('[data-pthis]'); if (pt) { portalHist(pt.dataset.pthis); return; }
+    pt = e.target.closest('[data-ptout]'); if (pt) { portalAct(pt.dataset.ptout, {action:'signout', label:'Sign out', done:'Signed out', title:'Sign out of the website', text:'Ends their website session now. They can sign in again with their PIN and a new code.'}); return; }
+    pt = e.target.closest('[data-ptoff]'); if (pt) { portalAct(pt.dataset.ptoff, {action:'off', stop:true, label:'Turn off', done:'Portal is off for', title:'Turn off the portal', text:'They are signed out now and cannot sign in on the website until you turn it on again. Quik1 is not changed.'}); return; }
     var rv = e.target.closest('[data-rev]'); if (rv) { confirmAct(rv.dataset.rev, 'Revoke Quik1 access', 'Open invite links stop working and the current PIN stops at once. The client needs a new invite to come back.', 'Revoke access', 'quik1-invites/revoke-access', function(j, c){ return 'Access revoked for ' + c.name + '.'; }); return; }
     var dv = e.target.closest('[data-dev]'); if (dv) { confirmAct(dv.dataset.dev, 'Reset phones', 'Signs the client out on every phone and removes Face ID. The PIN stays the same; the next phone must be confirmed.', 'Reset phones', 'quik1-devices/reset', function(j, c){ return 'Phones reset for ' + c.name + '.'; }); return; }
     var av = e.target.closest('[data-act]'); if (av && !av.disabled) { numberForm(av.dataset.act, true); return; }

@@ -27,7 +27,7 @@ const seed = {
     { id: 'c_b', ref: 'EC-2', name: 'Other Client', id_number: ID_B, phone: '0820000002', deleted_at: null }
   ],
   loans: [loan('l_a', 'ECL-901', 'c_a'), loan('l_b', 'ECL-902', 'c_b')],
-  applications: [], q1_messages: [], q1_payout_changes: [], q1_invites: [], q1_devices: [], q1_sessions: [], q1_otp_challenges: [], q1_auth_attempts: [], q1_contracts: [], q1_settings: [], audit_log: [],
+  applications: [], q1_messages: [], q1_payout_changes: [], q1_invites: [], q1_devices: [], q1_sessions: [], q1_otp_challenges: [], q1_auth_attempts: [], q1_contracts: [], q1_settings: [], audit_log: [], portal_access: [], q1_temp_pin_sets: [],
   q1_borrowers: ['a', 'b'].map(x => ({ id: 'qb_' + x.repeat(32), client_id: 'c_' + x, pin_hash: pinHash, failed_attempts: 0, locked_at: null, own_pin_required: false })),
   _storage: {
     'ledger-docs/loans/l_a/agreement__1798723547258__Contract-ECL-901-unsigned.pdf': stored(PDF),
