@@ -20,7 +20,7 @@ const KINDS = { payslip: 'Payslip', bank: 'Bank statement', id: 'South African I
 const UPLOAD_KINDS = ['payslip', 'bank', 'id', 'address'];
 const APPLICATION_KINDS = { id: 'South African ID', address: 'Proof of address', payslip: 'Payslip', statements: 'Bank statement', cipc: 'Company registration', affordability: 'Affordability form' };
 
-const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 
 async function storage(path, init = {}, timeout = 20000) {
   const base = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
@@ -43,8 +43,8 @@ async function list(prefix) {
   return (await res.json()).filter(f => f && f.name && f.id);
 }
 
-const download = async path => Buffer.from(await (await storage(LEDGER_BUCKET + '/' + enc(path), { method: 'GET' })).arrayBuffer());
-const upload = (path, bytes, type) => storage(LEDGER_BUCKET + '/' + enc(path), { method: 'POST', headers: { 'Content-Type': type }, body: bytes });
+export const download = async path => Buffer.from(await (await storage(LEDGER_BUCKET + '/' + enc(path), { method: 'GET' })).arrayBuffer());
+export const upload = (path, bytes, type) => storage(LEDGER_BUCKET + '/' + enc(path), { method: 'POST', headers: { 'Content-Type': type }, body: bytes });
 
 function file(bucket, path, fields) {
   return { id: sha256(bucket + '|' + path).slice(0, 32), bucket, path, ...fields };
@@ -164,7 +164,7 @@ export async function addDocument(client, body) {
 
 const plain = s => String(s || '').replace(/[^\x20-\x7e\xa0-\xff]/g, '?');
 
-async function signedCopy(original, lines) {
+export async function signedCopy(original, lines) {
   let pdf;
   try { pdf = await PDFDocument.load(original); } catch { throw new HttpError(422, 'This contract can’t be signed here. Please contact EcoLoans.'); }
   const font = await pdf.embedFont(StandardFonts.Helvetica);

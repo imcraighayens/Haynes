@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en-ZA"><head><meta charset="utf-8">
-<title>Your affordability form | Ecoloans</title>
+<title>Ecoloans: your private link</title>
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -34,6 +34,7 @@ details{margin:6px 0;border:1px solid var(--line);border-radius:12px}summary{pad
 .done{text-align:center}.tick{width:64px;height:64px;margin:0 auto 14px;border-radius:50%;background:#e3f6ec;display:grid;place-items:center}.tick svg{width:32px;stroke:var(--ok);fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 footer{width:min(860px,100%);margin:0 auto;padding:0 20px max(16px,env(safe-area-inset-bottom));font-size:13px;color:var(--ink2)}
 .demo{position:fixed;left:0;right:0;bottom:0;padding:7px;text-align:center;background:#fff3c9;color:#5b4300;font-size:13.5px;z-index:5}body.isdemo{padding-bottom:34px}
+.ctr{margin-top:16px;max-height:min(48vh,520px);overflow:auto;padding:4px 18px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fbfcff;font-size:15px;line-height:1.55;overscroll-behavior:contain}.ctr:focus-visible{outline:3px solid rgba(0,0,254,.35)}.ctr h2{margin:18px 0 4px;font-size:15.5px;color:var(--blue)}.ctr h2.t{font-size:19px;color:var(--ink);margin-top:12px}.ctr p{margin:6px 0}.ctr p.s{font-weight:600}.crow{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid var(--line)}.crow b{font-weight:500;text-align:right}.crow.s b{font-weight:700}.sm{font-size:14px;margin-top:12px}
 @media(min-width:900px){.f.three{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:640px){header{padding:14px 16px 8px}header svg{height:26px}main{padding:2px 12px 12px}.card{padding:20px 16px;border-radius:18px}h1{font-size:22px}.f.two,.docs{grid-template-columns:1fr}.f.three{grid-template-columns:1fr 1fr;gap:9px 10px}.docs{gap:8px;margin-top:14px}.doc{min-height:62px;padding:9px 12px}.btn{padding:0 20px}.go .btn:last-child{flex:1}.r .in{height:42px}.f.three label.l{font-size:13px;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tot{position:sticky;bottom:6px;padding:10px 12px}.tot b{font-size:16px}footer{padding-left:16px;padding-right:16px}}
 @media(prefers-reduced-motion:no-preference){.card{animation:up .28s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{opacity:0;transform:translateY(8px)}}}
@@ -42,8 +43,8 @@ footer{width:min(860px,100%);margin:0 auto;padding:0 20px max(16px,env(safe-area
 <main id="app"></main>
 <footer>Ecoloans (Pty) Ltd · Registered credit provider NCRCP18811 · 079 101 0243</footer>
 <script type="module">
-import { INCOME, EXPENSES, BANKS, DECLARATIONS, TERMS, LOGO } from './terms.js';
-const demo = new URLSearchParams(location.search).has('demo');
+import { INCOME, EXPENSES, BANKS, DECLARATIONS, TERMS, LOGO, SIGN_LINES } from './terms.js';
+const demo = new URLSearchParams(location.search).get('demo'), contractLink = new URLSearchParams(location.search).has('sign') || demo === 'contract';
 const $ = (s, r = document) => r.querySelector(s), app = $('#app');
 $('#lg').setAttribute('d', LOGO);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -70,6 +71,7 @@ async function api(path, body) {
 }
 async function pretend(path) {
   await new Promise(r => setTimeout(r, 350));
+  if (demo === 'contract') { const m = await import('./demo-contract.js'); return path === 'open' ? m.DEMO : { ok: true, ref: m.DEMO.ref }; }
   if (path === 'open') return { pass: 'demo', ref: 'EW-DEMO', name: 'Sample Applicant', phone: '0790000000', employer: 'Sample Mine', bank: 'Absa', amount: 1500, term: 1, hasId: false, figures: { gross: 14200, net: 11560, other: 0, rent: 2100, food: 1300, transport: 650, loans: 1900, water: 450 }, docs: { id: 1, address: 1, payslip: 1, statements: 0 } };
   if (path === 'document') return { doc: {} };
   return { ok: true, ref: 'EW-DEMO' };
@@ -78,19 +80,63 @@ async function pretend(path) {
 function show(html, slim) { app.innerHTML = `<section class="card${slim ? ' slim' : ''}">${html}</section>`; scrollTo(0, 0); const h = $('h1', app); if (h) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); } }
 const bar = n => `<div class="bar" role="img" aria-label="Step ${n} of 4">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
 const fail = (m, el) => { const e = $('.err', app); if (e) { e.textContent = m; } if (el) { el.classList.add('bad'); el.focus(); } return false; };
-function ended(err) { show(`<h1>${err.code === 'used' ? 'Your form is in' : 'This link has ended'}</h1><p class="sub">${esc(err.message)}</p>`, true); }
+function ended(err) { show(`<h1>${err.code === 'used' ? (contractLink ? 'Your contract is signed' : 'Your form is in') : 'This link has ended'}</h1><p class="sub">${esc(err.message)}</p>`, true); }
 
 function gate() {
   if (!code && !demo) return ended(new Error('Please open the full link from your WhatsApp message. ' + HELP));
-  show(`<h1>Check and correct your affordability form</h1><p class="sub">First, confirm it’s you. Type the cell number you used when you applied.</p>
-    <form><div class="f"><div><label class="l" for="ph">Cell number</label><input class="in" id="ph" type="tel" inputmode="tel" autocomplete="tel" maxlength="16"></div></div><p class="err" role="alert"></p><div class="go"><button class="btn w">Continue</button></div></form>`, true);
-  if (demo) $('#ph').value = '079 000 0000';
+  const cl = contractLink;
+  show(`<h1>${cl ? 'Read and sign your loan contract' : 'Your affordability form'}</h1><p class="sub">First, confirm it’s you. Use the cell number Ecoloans has for you${cl ? ', and your ID number' : ''}.</p>
+    <form><div class="f"><div><label class="l" for="ph">Cell number</label><input class="in" id="ph" type="tel" inputmode="tel" autocomplete="tel" maxlength="16"></div>
+    ${cl ? '<div><label class="l" for="idc">South African ID number</label><input class="in" id="idc" inputmode="numeric" autocomplete="off" maxlength="16"></div>' : ''}</div><p class="err" role="alert"></p><div class="go"><button class="btn w">Continue</button></div></form>`, true);
+  if (demo) { $('#ph').value = '079 000 0000'; if (cl) $('#idc').value = '8001015009087'; }
   $('form').onsubmit = async e => {
-    e.preventDefault(); const i = $('#ph'), b = $('button', e.target); i.classList.remove('bad');
+    e.preventDefault(); const i = $('#ph'), d = $('#idc'), b = $('button', e.target); i.classList.remove('bad');
     if (i.value.replace(/\D/g, '').length < 9) return fail('Type your full cell number.', i);
+    if (d && d.value.replace(/\D/g, '').length !== 13) return fail('Type your 13-digit ID number.', d);
     b.disabled = true; b.textContent = 'Checking…';
-    try { me = await api('open', { code, phone: i.value }); form.figures = { ...(me.figures || {}) }; form.employer = me.employer; form.bank = BANKS.find(x => x.toLowerCase() === String(me.bank).toLowerCase()) || ''; form.amount = me.amount; $('#ref').textContent = me.ref; go(1); }
-    catch (err) { if (err.code === 'closed' || err.code === 'used') return ended(err); b.disabled = false; b.textContent = 'Continue'; fail(err.message, i); }
+    try {
+      me = await api('open', { code, phone: i.value, ...(d ? { idNumber: d.value.replace(/\D/g, '') } : {}) });
+      $('#ref').textContent = me.ref || '';
+      if (me.contract) return readContract();
+      form.figures = { ...(me.figures || {}) }; form.employer = me.employer; form.bank = BANKS.find(x => x.toLowerCase() === String(me.bank).toLowerCase()) || ''; form.amount = me.amount; go(1);
+    } catch (err) { if (err.code === 'closed' || err.code === 'used') return ended(err); b.disabled = false; b.textContent = 'Continue'; fail(err.message, i); }
+  };
+}
+
+/* The contract: what it costs, then every word of it, then the signature. */
+const R2 = n => 'R' + Number(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const day = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const save64 = (b, name) => { const u = URL.createObjectURL(new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))], { type: 'application/pdf' })), a = document.createElement('a'); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+function readContract() {
+  step = 0; const B = me.blocks;
+  show(`<div class="bar" role="img" aria-label="Step 1 of 2"><i class="on"></i><i></i></div><h1>Your loan contract</h1>
+    <div class="tot"><div><small>You get</small><b>${R2(me.principal)}</b></div><div><small>You pay back</small><b>${R2(me.total)}</b></div><div><small>On</small><b>${esc(day(me.due))}</b></div></div>
+    <div class="ctr" tabindex="0" aria-label="The full contract">${B.map(b => b.row ? `<div class="crow${b.strong ? ' s' : ''}"><span>${esc(b.row[0])}</span><b>${esc(b.row[1])}</b></div>` : b.h ? `<h2>${esc(b.h)}</h2>` : b.title ? `<h2 class="t">${esc(b.title)}</h2>` : `<p${b.strong ? ' class="s"' : ''}>${esc(b.p)}</p>`).join('')}</div>
+    <p class="sub sm">If anything is unclear or wrong, don’t sign. WhatsApp us on 079 101 0243. It’s free.</p><p class="err" role="alert"></p>
+    <div class="go">${me.pdf ? '<button type="button" class="btn g" id="dl">Download</button>' : ''}<button type="button" class="btn" id="nx">I’ve read it</button></div>`);
+  if (me.pdf) $('#dl').onclick = () => save64(me.pdf, `Ecoloans contract ${me.ref}.pdf`);
+  const box = $('.ctr'); let end = false; const at = () => { if (box.scrollTop + box.clientHeight >= box.scrollHeight - 24) end = true; }; box.onscroll = at; at();
+  $('#nx').onclick = () => { if (!end) { box.focus(); return fail('Please scroll to the end of the contract first.'); } signContract(); };
+}
+function signContract() {
+  form.agreed.clear();
+  show(`<div class="bar" role="img" aria-label="Step 2 of 2"><i class="on"></i><i class="on"></i></div><h1>Sign your contract</h1><div class="sum"><span>You get <b>${R2(me.principal)}</b></span><span>You pay back <b>${R2(me.total)}</b></span><span>On <b>${esc(day(me.due))}</b></span></div>
+    <form style="margin-top:8px">${SIGN_LINES.slice(0, 2).map(([k, l]) => `<label class="ck"><input type="checkbox" data-d="${k}"><span>${esc(l)}</span></label>`).join('')}
+    <div style="margin-top:8px"><label class="l" for="sn">Type your full name: ${esc(me.name)}</label><input class="in" id="sn" autocomplete="name" maxlength="120"></div>
+    <label class="ck big"><input type="checkbox" data-d="sign"><span>${esc(SIGN_LINES[2][1]).replace('I agree.', '<b>I agree.</b>')}</span></label><p class="err" role="alert"></p><div class="go"><button type="button" class="btn g" id="bk2">Back</button><button class="btn">Sign contract</button></div></form>`);
+  const f = $('form'), tidy = s => s.toLowerCase().replace(/\s+/g, ' ').trim(); $('#bk2').onclick = readContract;
+  f.oninput = e => { if (e.target.id === 'sn') $('[data-d=sign]').checked = false; };
+  f.onsubmit = async e => {
+    e.preventDefault(); const sn = $('#sn').value, ticks = [...f.querySelectorAll('[data-d]')], miss = ticks.find(t => !t.checked);
+    if (tidy(sn) !== tidy(me.name)) return fail(`Type your full name exactly as it is on the contract: ${me.name}.`, $('#sn'));
+    if (miss) { fail('Tick every statement to sign.'); miss.focus(); return; }
+    const b = $('.btn:not(.g)', f); b.disabled = true; b.textContent = 'Signing…';
+    try {
+      const out = await api('sign', { pass: me.pass, sha256: me.sha256, signedName: sn, agreed: ticks.map(t => t.dataset.d) });
+      try { sessionStorage.removeItem('ecoFormLink'); } catch { /* nothing kept */ }
+      show(`<div class="done"><div class="tick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></div><h1>Signed. Thank you, ${esc(me.name.split(' ')[0])}</h1><p class="sub">We have your contract for loan ${esc(out.ref)}. We’ll tell you when the money is sent.</p>${out.pdf ? '<div class="go"><button class="btn g w" type="button" id="dl">Download my signed contract</button></div>' : ''}</div>`, true);
+      if (out.pdf) $('#dl').onclick = () => save64(out.pdf, `Ecoloans contract ${out.ref} signed.pdf`);
+    } catch (err) { if (err.code === 'closed' || err.code === 'used' || err.code === 'changed') return ended(err); b.disabled = false; b.textContent = 'Sign contract'; fail(err.message); }
   };
 }
 
@@ -110,11 +156,11 @@ function details() {
     <form><div class="f two">
       <div><label class="l" for="em">Employer</label><input class="in" id="em" maxlength="120" autocomplete="organization" value="${esc(form.employer)}"></div>
       <div><label class="l" for="bk">Bank your salary goes to</label><select class="in" id="bk"><option value="">Choose</option>${BANKS.map(b => `<option${b === form.bank ? ' selected' : ''}>${b}</option>`).join('')}</select></div>
-      <div><label class="l" for="am">How much do you need?</label><select class="in" id="am">${opts.map(o => `<option value="${o}"${o === form.amount ? ' selected' : ''}>${R(o)}</option>`).join('')}</select></div>
+      ${me.client ? '' : `<div><label class="l" for="am">How much do you need?</label><select class="in" id="am">${opts.map(o => `<option value="${o}"${o === form.amount ? ' selected' : ''}>${R(o)}</option>`).join('')}</select></div>`}
       ${me.hasId ? '' : `<div><label class="l" for="idn">South African ID number</label><input class="in" id="idn" inputmode="numeric" maxlength="16" autocomplete="off" value="${esc(form.idNumber || '')}"></div>`}
     </div>${nav('Next')}</form>`);
   $('form').onsubmit = e => {
-    e.preventDefault(); form.employer = $('#em').value.trim(); form.bank = $('#bk').value; form.amount = +$('#am').value; if (!me.hasId) form.idNumber = $('#idn').value.replace(/\D/g, '');
+    e.preventDefault(); form.employer = $('#em').value.trim(); form.bank = $('#bk').value; if (!me.client) form.amount = +$('#am').value; if (!me.hasId) form.idNumber = $('#idn').value.replace(/\D/g, '');
     if (form.employer.length < 2) return fail('Enter your employer.', $('#em'));
     if (!form.bank) return fail('Choose your bank.', $('#bk'));
     if (!me.hasId && !idOk(form.idNumber)) return fail('Check your ID number. It has 13 digits.', $('#idn'));
@@ -157,7 +203,7 @@ const b64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onlo
 let busy = 0;
 function documents() {
   show(`${bar(3)}<h1>Replace a document if it’s wrong</h1><p class="sub">Only if it’s unclear, old or has a password. A bank statement doesn’t count as proof of address.</p>
-    <form><div class="docs">${KINDS.map(([k, l]) => { const n = (form.files[k] || []).length, had = me.docs[k]; return `<div class="doc ${n ? 'new' : had ? '' : 'need'}"><div><b>${l}</b><small>${n ? `${n} new file${n > 1 ? 's' : ''} added` : had ? 'We have this' : 'We still need this'}</small></div><label>${n ? 'Add more' : had ? 'Replace' : 'Add'}<input type="file" data-k="${k}" accept="image/*,application/pdf" aria-label="${had ? 'Replace' : 'Add'} ${l}"${k === 'payslip' || k === 'statements' ? ' multiple' : ''}></label></div>`; }).join('')}</div>${nav('Next', true)}</form>`);
+    <form><div class="docs">${KINDS.map(([k, l]) => { const n = (form.files[k] || []).length, had = (me.docs || {})[k]; return `<div class="doc ${n ? 'new' : had || me.client ? '' : 'need'}"><div><b>${l}</b><small>${n ? `${n} new file${n > 1 ? 's' : ''} added` : had ? 'We have this' : me.client ? 'Add it if it’s new' : 'We still need this'}</small></div><label>${n ? 'Add more' : had ? 'Replace' : 'Add'}<input type="file" data-k="${k}" accept="image/*,application/pdf" aria-label="${had ? 'Replace' : 'Add'} ${l}"${k === 'payslip' || k === 'statements' ? ' multiple' : ''}></label></div>`; }).join('')}</div>${nav('Next', true)}</form>`);
   $('form').onchange = async e => {
     const k = e.target.dataset.k, files = [...(e.target.files || [])]; if (!k || !files.length || busy) return;
     const list = form.files[k] = form.files[k] || [], card = e.target.closest('.doc'), note = $('small', card), btn = $('.btn:not(.g)', app); busy = 1; btn.disabled = true; let problem = '';
@@ -174,20 +220,20 @@ function documents() {
 
 function sign() {
   const t = sums(), ck = ([k, l]) => `<label class="ck${k === 'esign' ? ' big' : ''}"><input type="checkbox" data-d="${k}"${form.agreed.has(k) ? ' checked' : ''}><span>${esc(l).replace('I agree.', '<b>I agree.</b>').replace('privacy notice', '<a href="https://www.ecoloan.co.za/#privacy" target="_blank" rel="noopener">privacy notice</a>')}</span></label>`;
-  show(`${bar(4)}<h1>Sign your form</h1><div class="sum"><span>Loan <b>${R(form.amount)}</b></span><span>Money in <b>${R(t.i)}</b></span><span>Money out <b>${R(t.o)}</b></span><span>Left over <b>${R(t.l)}</b></span></div>
+  show(`${bar(4)}<h1>Sign your form</h1><div class="sum">${me.client ? '' : `<span>Loan <b>${R(form.amount)}</b></span>`}<span>Money in <b>${R(t.i)}</b></span><span>Money out <b>${R(t.o)}</b></span><span>Left over <b>${R(t.l)}</b></span></div>
     <form style="margin-top:8px">${DECLARATIONS.slice(0, 3).map(ck).join('')}<details><summary>Read the Terms and conditions</summary><div>${TERMS.map(([h, x], i) => `<p><b>${i + 1}. ${esc(h)}</b><br>${esc(x)}</p>`).join('')}</div></details>${ck(DECLARATIONS[3])}
     <div style="margin-top:8px"><label class="l" for="sn">Type your full name: ${esc(me.name)}</label><input class="in" id="sn" autocomplete="name" value="${esc(form.signedName)}"></div>${ck(DECLARATIONS[4])}${nav('Sign and send', true)}</form>`);
   const f = $('form'), tidy = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
   f.oninput = e => { const k = e.target.dataset.d; if (k) { if (e.target.checked) form.agreed.add(k); else form.agreed.delete(k); } else { form.signedName = e.target.value; form.agreed.delete('esign'); $('[data-d=esign]').checked = false; } };
   f.onsubmit = async e => {
     e.preventDefault();
-    if (tidy(form.signedName) !== tidy(me.name)) return fail(`Type your name exactly as it is on your application: ${me.name}.`, $('#sn'));
+    if (tidy(form.signedName) !== tidy(me.name)) return fail(`Type your name exactly as we have it: ${me.name}.`, $('#sn'));
     const miss = DECLARATIONS.find(d => !form.agreed.has(d[0])); if (miss) { fail('Tick every statement to sign your form.'); $(`[data-d=${miss[0]}]`).focus(); return; }
     const b = $('.btn:not(.g)', f); b.disabled = true; b.textContent = 'Sending…';
     try {
       const out = await api('submit', { pass: me.pass, figures: form.figures, employer: form.employer, bank: form.bank, amount: form.amount, idNumber: form.idNumber, signedName: form.signedName, agreed: [...form.agreed], docs: Object.values(form.files).flat() });
       try { sessionStorage.removeItem('ecoFormLink'); } catch { /* nothing kept */ }
-      show(`<div class="done"><div class="tick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></div><h1>Thank you, ${esc(me.name.split(' ')[0])}</h1><p class="sub">Your new form is on application ${esc(out.ref)}. We’ll check it and come back to you.</p>${out.pdf ? '<div class="go"><button class="btn g w" type="button" id="dl">Download my signed form</button></div>' : ''}</div>`, true);
+      show(`<div class="done"><div class="tick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></div><h1>Thank you, ${esc(me.name.split(' ')[0])}</h1><p class="sub">${me.client ? 'Your new form is with Ecoloans.' : `Your new form is on application ${esc(out.ref)}.`} We’ll check it and come back to you.</p>${out.pdf ? '<div class="go"><button class="btn g w" type="button" id="dl">Download my signed form</button></div>' : ''}</div>`, true);
       if (out.pdf) $('#dl').onclick = () => { const u = URL.createObjectURL(new Blob([Uint8Array.from(atob(out.pdf), c => c.charCodeAt(0))], { type: 'application/pdf' })), a = document.createElement('a'); a.href = u; a.download = 'Ecoloans affordability form.pdf'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
     } catch (err) { if (err.code === 'closed' || err.code === 'used') return ended(err); b.disabled = false; b.textContent = 'Sign and send'; fail(err.message); }
   };

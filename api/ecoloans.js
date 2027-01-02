@@ -4,7 +4,7 @@
 //   POST /api/ecoloans/applications
 //   OPTIONS /api/ecoloans/applications
 //   POST /api/ecoloans/documents   (one file per call, needs the upload pass from the 201)
-//   POST /api/ecoloans/link/open|document|submit   (a client's own link, see _lib/form-link.js)
+//   POST /api/ecoloans/link/open|document|submit|sign   (a client's own link, see _lib/form-link.js)
 import { randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
 import { wrap, json, readBody, pathParts, requireEnv, HttpError, PUBLIC_BODY_CAP } from './_lib/http.js';
 import { createLimiter, clientIp } from './_lib/ratelimit.js';

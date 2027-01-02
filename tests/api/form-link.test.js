@@ -13,7 +13,7 @@ const LINK = '11111111-2222-3333-4444-555555555555', CODE = 'a'.repeat(32);
 const APP = { id: 'ew_aaaaaaaaaaaa', ref: 'EW-1', name: 'Thandi Sample', phone: '0820000000', employer: 'Mine', bank: 'Absa', amount: 1500, term: 1, hasId: false, docs: [{ kind: 'id', path: 'applications/ew_aaaaaaaaaaaa/id.jpg' }] };
 let rpcs, stored, alive, opened;
 beforeEach(() => {
-  rpcs = []; stored = []; alive = { ok: true, ...APP }; opened = { state: 'open', link: LINK, app: APP }; ecoloansLimiter.reset();
+  rpcs = []; stored = []; alive = { ok: true, kind: 'form', ...APP }; opened = { state: 'open', link: LINK, app: APP }; ecoloansLimiter.reset();
   globalThis.fetch = async (url, init = {}) => {
     const u = new URL(String(url)); let out = {};
     if (u.pathname.includes('/rpc/')) { const fn = u.pathname.split('/').pop(); rpcs.push([fn, JSON.parse(init.body)]); out = fn === 'app_link_open' ? opened : fn === 'app_link_alive' ? alive : { ok: true, ref: 'EW-1' }; }

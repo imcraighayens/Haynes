@@ -81,7 +81,8 @@ export async function signedFormPdf({ ref, name, phone, employer, bank, amount, 
   page();
   T(48, 116, 'Affordability assessment', 16, B);
   T(48, 131, 'Updated by the client from a link sent by Ecoloans. It replaces the earlier form.', 9.5, F, GREY);
-  [['Name', name], ['Cell', phone], ['Employer', employer], ['Bank', bank], ['Loan requested', money(amount)], ['Term', `${term} month${term === 1 ? '' : 's'}`]].forEach(([k, v], i) => {
+  // A client already in the book fills the form on its own, so there is no loan request to print.
+  [['Name', name], ['Cell', phone], ['Employer', employer], ['Bank', bank], ...(amount ? [['Loan requested', money(amount)], ['Term', `${term} month${term === 1 ? '' : 's'}`]] : [])].forEach(([k, v], i) => {
     const x = i % 2 ? 310 : 48, y = 153 + Math.floor(i / 2) * 15;
     T(x, y, k, 9.5, F, GREY); T(x + 84, y, String(v || '').slice(0, 32), 9.5, B);
   });
