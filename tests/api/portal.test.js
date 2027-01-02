@@ -55,8 +55,8 @@ const docOf = async loanId => (await call('me')).json.contracts[loanId].file.id;
 const read = async () => (await call('documents/' + await docOf('l_a'))).json.sha256;
 
 describe('website client portal', { concurrency: false }, () => {
-  beforeEach(() => { fake.reset(); jar = {}; ip += 1; authLimiter.reset && authLimiter.reset(); uninstall = install(fake, process.env.SUPABASE_URL); });
-  afterEach(() => { uninstall(); for (const k of ['VERCEL_ENV', 'PORTAL_LOGIN_CODE', 'PORTAL_OPEN']) delete process.env[k]; });
+  beforeEach(() => { process.env.PORTAL_REQUESTS = '1'; fake.reset(); jar = {}; ip += 1; authLimiter.reset && authLimiter.reset(); uninstall = install(fake, process.env.SUPABASE_URL); });
+  afterEach(() => { uninstall(); for (const k of ['VERCEL_ENV', 'PORTAL_LOGIN_CODE', 'PORTAL_OPEN', 'PORTAL_REQUESTS']) delete process.env[k]; });
 
   test('closed on production and on every live address', async () => {
     for (const host of ['quik1.app', 'quik1ledger.com', 'ledger.ecoloan.co.za']) assert.equal((await call('status', undefined, { host })).status, 404, host);
@@ -132,7 +132,8 @@ describe('website client portal', { concurrency: false }, () => {
   test('live: only on the client address, only when open, and only with access from Ledger', async () => {
     process.env.VERCEL_ENV = 'production'; const host = 'my.ecoloan.co.za';
     const at = (id, h = host) => call('signin', { idNumber: id, pin: PIN }, { host: h });
-    assert.equal((await at(ID_A)).status, 404, 'not open yet');
+    process.env.PORTAL_OPEN = '0';
+    assert.equal((await at(ID_A)).status, 404, 'switched off');
     process.env.PORTAL_OPEN = '1';
     for (const h of ['quik1.app', 'quik1ledger.com', 'ecoloans-six.vercel.app', 'ecoloans.co.za']) assert.equal((await at(ID_A, h)).status, 404, h);
     assert.equal((await at(ID_A)).status, 401, 'no access given, test client or not');
@@ -237,6 +238,15 @@ describe('website client portal', { concurrency: false }, () => {
     assert.equal((await ask()).json.code, 'pending');
     assert.equal((await call('me')).json.requests[0].status, 'new');
     assert.equal((await staffWithdrawals()).withdrawals[0].website, true);
+  });
+
+  test('money requests stay shut until the new pricing is in', async () => {
+    delete process.env.PORTAL_REQUESTS;
+    fake.db.loans[0].status = 'paid';
+    await signIn();
+    assert.equal((await call('me')).json.canRequest, false);
+    assert.equal((await call('requests', { amount: 500, purpose: 'Medical', pin: PIN })).json.code, 'requests_closed');
+    assert.equal(fake.db.applications.length, 0);
   });
 
   test('a declined request shows the reason and holds the next one', async () => {

@@ -54,8 +54,13 @@ async function allowed(req, clientId) {
 }
 
 // The live switch for the client website. PORTAL_OPEN exists for tests.
-const OPEN = false;
-export const signInOpen = () => OPEN || process.env.PORTAL_OPEN === '1';
+const OPEN = true;
+export const signInOpen = () => (process.env.PORTAL_OPEN ? process.env.PORTAL_OPEN === '1' : OPEN);
+
+// Money requests from the website wait for the new pricing: an approval today would still write the
+// old 35% contract. Set to true once the new pricing is in. PORTAL_REQUESTS exists for tests.
+const REQUESTS = false;
+export const requestsOpen = () => (process.env.PORTAL_REQUESTS ? process.env.PORTAL_REQUESTS === '1' : REQUESTS);
 
 const hostsOf = req => ['x-forwarded-host', 'host'].flatMap(n => String(header(req, n) || '').split(',')).map(h => h.trim().toLowerCase()).filter(Boolean);
 

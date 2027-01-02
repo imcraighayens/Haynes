@@ -99,9 +99,10 @@ function draw() {
   $('av').textContent = R(a.available);
   $('avp').textContent = a.lock_reason ? 'A payment is due, so nothing is available until it’s settled.' : a.available ? 'Your limit is ' + R(a.credit_limit) + '. Every new loan needs an affordability check.' : 'Your ' + R(a.credit_limit) + ' limit is in use. It opens again once your loan is paid.';
   const wait = (S.requests || []).find(q => ['new', 'reviewing'].includes(q.status)), last = (S.requests || [])[0];
-  $('ask').disabled = !!wait || !S.hasBank || a.available <= 0;
-  $('ask').textContent = wait ? 'Request sent' : 'Request money';
+  $('ask').disabled = !S.canRequest || !!wait || !S.hasBank || a.available <= 0;
+  $('ask').textContent = wait ? 'Request sent' : S.canRequest ? 'Request money' : 'Request money: opening soon';
   if (wait) $('avp').textContent = 'You asked for ' + R(wait.amount) + ' on ' + day(wait.created_at) + '. EcoLoans is checking it.';
+  else if (!S.canRequest) { /* the limit text above is enough */ }
   else if (!S.hasBank && a.available > 0) $('avp').textContent = 'EcoLoans needs your bank account on file before you can ask for money. Please contact us.';
   else if (last && last.verdict === 'declined' && last.holdUntil) $('avp').textContent = 'Your last request wasn’t approved.' + (last.note ? ' ' + last.note : '') + ' You can ask again after ' + day(last.holdUntil) + '.';
   const n = a.next_due ? Math.round((new Date(a.next_due + 'T12:00:00Z') - new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Johannesburg' }) + 'T12:00:00Z')) / 864e5) : 0;

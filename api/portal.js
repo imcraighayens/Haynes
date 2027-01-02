@@ -8,7 +8,7 @@ import { padSignIn } from './_lib/signin.js';
 import { requestPinReset } from './_lib/pin-reset.js';
 import { borrowerBook, createWithdrawal, acceptContract } from './_lib/borrower-book.js';
 import { changeBorrowerPin } from './_lib/borrower.js';
-import { assertPortalOpen, assertPost, startSignIn, resendCode, finishSignIn, requirePortal, confirmPin, confirmedSession, signOut } from './_lib/portal-auth.js';
+import { assertPortalOpen, assertPost, startSignIn, resendCode, finishSignIn, requirePortal, confirmPin, confirmedSession, signOut, requestsOpen } from './_lib/portal-auth.js';
 import { portalDocuments, openDocument, addDocument, contractToSign, signContract, portalProfile } from './_lib/portal-docs.js';
 
 const UPLOAD_CAP = Math.ceil(4.4 * 1024 * 1024);
@@ -19,7 +19,7 @@ async function me(req) {
   const who = await requirePortal(req);
   const [book, docs, c] = await Promise.all([borrowerBook(who.as), portalDocuments(who.client), portalProfile(who.client)]);
   return {
-    account: book.account, requests: book.applications, hasBank: !!(book.payout.verified || book.payout.pending), ...docs,
+    account: book.account, requests: book.applications, canRequest: requestsOpen(), hasBank: !!(book.payout.verified || book.payout.pending), ...docs,
     profile: {
       name: c.name || '', idMasked: book.profile.idMasked || mask(c.id_number, 4), phone: maskCell(c.phone) || '', email: maskEmail(c.email),
       address: [c.address, c.city, c.province].filter(Boolean).join(', '), employer: c.employer || '', jobTitle: c.job_title || '',
@@ -85,6 +85,7 @@ export default wrap('portal', async (req, res) => {
   }
   if (head === 'requests' && !id) {
     const who = await requirePortal(req);
+    if (!requestsOpen()) throw new HttpError(403, 'Money requests on the website aren’t open yet. Please contact EcoLoans.', { code: 'requests_closed' });
     await confirmPin(req, res, who, body && body.pin);
     const fresh = await confirmedSession(req, who);
     res.setHeader('Set-Cookie', fresh.cookie);
