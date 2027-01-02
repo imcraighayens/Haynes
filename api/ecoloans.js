@@ -4,9 +4,11 @@
 //   POST /api/ecoloans/applications
 //   OPTIONS /api/ecoloans/applications
 //   POST /api/ecoloans/documents   (one file per call, needs the upload pass from the 201)
+//   POST /api/ecoloans/link/open|document|submit   (a client's own link, see _lib/form-link.js)
 import { randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
 import { wrap, json, readBody, pathParts, requireEnv, HttpError, PUBLIC_BODY_CAP } from './_lib/http.js';
 import { createLimiter, clientIp } from './_lib/ratelimit.js';
+import { linkRoute } from './_lib/form-link.js';
 import { selectOne, count, upsert, update, eq } from './_lib/supabase.js';
 import { decodeDocument, uploadPrivate } from './_lib/storage.js';
 import {
@@ -239,7 +241,10 @@ const inner = wrap('ecoloans', async (req, res) => {
   if (head === 'documents' && !id && req.method === 'POST') {
     return postDocument(req, res, await readBody(req, DOC_BODY_CAP));
   }
-  if (head !== 'applications' && head !== 'documents') throw new HttpError(404, 'Not found');
+  if (head === 'link' && id && req.method === 'POST') {
+    return linkRoute(req, res, id, await readBody(req, id === 'document' ? DOC_BODY_CAP : PUBLIC_BODY_CAP));
+  }
+  if (head !== 'applications' && head !== 'documents' && head !== 'link') throw new HttpError(404, 'Not found');
   throw new HttpError(405, 'Method not allowed');
 });
 
