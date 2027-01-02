@@ -27,7 +27,7 @@ const TYPES = {
   png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml', ico: 'image/x-icon', txt: 'text/plain; charset=utf-8',
   webmanifest: 'application/manifest+json', mp4: 'video/mp4'
 };
-const ROUTES = { ledger: 'api/ledger.js', q1: 'api/q1.js', quik1: 'api/quik1.js', ecoloans: 'api/ecoloans.js' };
+const ROUTES = { ledger: 'api/ledger.js', q1: 'api/q1.js', quik1: 'api/quik1.js', ecoloans: 'api/ecoloans.js', portal: 'api/portal.js' };
 
 export function loadFixture(file) {
   const p = path.resolve(ROOT, file || 'tests/fixtures/state.json');

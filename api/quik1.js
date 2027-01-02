@@ -5,6 +5,7 @@
 //   POST /api/quik1/requests            GET /api/quik1/repayments/:key
 //   GET  /api/quik1/available/:applicationId   available = credit_limit − outstanding principal
 //   POST /api/quik1/q1                         borrower Ask Q1 (no PIN, no gateway key)
+//   POST /api/quik1/push                       phone alerts: status | subscribe | unsubscribe (signed in)
 import { randomBytes } from 'node:crypto';
 import { wrap, json, readBody, pathParts, requireEnv, HttpError, PUBLIC_BODY_CAP } from './_lib/http.js';
 import { publicLimiter, clientIp } from './_lib/ratelimit.js';
@@ -16,16 +17,20 @@ import {
 import { answerBorrower, rand } from './_lib/q1-brain.js';
 import { notifyQ1Webhook } from './_lib/q1-webhook.js';
 import { redeemInvite, loginBorrower, logoutBorrower, issueVerification, consumeEmailLink, guardAuth, borrowerHome, changeBorrowerPin, pinChangePending } from './_lib/borrower.js';
-import { requestEmailSignIn, requestIdPhoneSignIn, padSignIn } from './_lib/signin.js';
+import { requestEmailSignIn, requestIdPhoneSignIn, requestPhoneSms, padSignIn } from './_lib/signin.js';
+import { requestPinReset } from './_lib/pin-reset.js';
 import { biometricStatus, registerOptions, registerCredential, loginOptions, loginCredential } from './_lib/borrower-webauthn.js';
 import {
   borrowerLoans, borrowerLoan, borrowerStatements, borrowerApplications,
-  createWithdrawal, borrowerMessages, postBorrowerMessage, attachDocument,
-  previewClients, previewBook, requireBorrower
+  createWithdrawal, addPayoutAccount, borrowerMessages, postBorrowerMessage, attachDocument,
+  previewClients, previewBook, requireBorrower, renewBorrowerSession, clientLimit, LOAN_COLS,
+  borrowerContracts, acceptContract
 } from './_lib/borrower-book.js';
+import { availabilityFromLoans } from './_lib/quik1-book.js';
 import { storeBorrowerId } from './_lib/sa-id.js';
 import { requireStaff } from './_lib/auth.js';
-import { previewViewAsAllowed } from './_lib/quik1-flags.js';
+import { pushStatus, pushSubscribe, pushUnsubscribe, disablePushOnLogout } from './_lib/push.js';
+import { previewViewAsAllowed, idSignInLive, idPinSignInLive } from './_lib/quik1-flags.js';
 
 const ENV = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'];
 const DOC_BODY_CAP = 2 * 1024 * 1024;
@@ -188,35 +193,17 @@ async function getRepayment(req, res, key) {
 }
 
 
-const OPEN_LOAN = new Set(['issued', 'overdue']);
-const CREDIT_LIMIT = Math.max(500, parseInt(process.env.QUIK1_CREDIT_LIMIT, 10) || 8000);
-
 // Credit still open on this client's book. The session is required; an application id is not a login.
 async function getAvailableForApplication(req, res, applicationId) {
   const { client } = await requireBorrower(req);
   if (!isSafeId(applicationId)) throw new HttpError(400, 'bad id');
   const app = await selectOne('applications', { select: 'id,client_id,status,amount,source', id: eq(applicationId), source: eq('quik1') });
   if (!app || app.client_id !== client.id) throw new HttpError(404, 'Application not found');
-  let outstanding = 0, open = 0, nextDue = null;
-  if (app.client_id) {
-    const loans = await select('loans', { select: 'principal,status,schedule,deleted_at,client_id', client_id: eq(app.client_id) });
-    for (const l of loans || []) {
-      if (!l || l.deleted_at) continue;
-      if (!OPEN_LOAN.has(String(l.status || '').toLowerCase())) continue;
-      open += 1;
-      outstanding += Number(l.principal) || 0;
-      const d = Array.isArray(l.schedule) && l.schedule[0] ? l.schedule[0] : null;
-      if (d && (!nextDue || d < nextDue)) nextDue = d;
-    }
-  }
+  const loans = await select('loans', { select: LOAN_COLS, client_id: eq(client.id) });
+  // The same rule engine as the home screen: credit comes back as each instalment is collected.
   json(res, 200, {
     application_id: app.id,
-    credit_limit: CREDIT_LIMIT,
-    outstanding_principal: outstanding,
-    available: Math.max(0, CREDIT_LIMIT - outstanding),
-    open_loans: open,
-    next_due: nextDue,
-    // repaid original principal returns to available when loans leave issued/overdue (paid|settled_early).
+    ...availabilityFromLoans(loans, { limit: await clientLimit(client.id) }),
     server_time: new Date().toISOString()
   }, req);
 }
@@ -293,6 +280,23 @@ async function postSignInEmail(req, res) {
   json(res, 200, out.body, req);
 }
 
+async function postSignInSms(req, res) {
+  const started = Date.now();
+  let out;
+  try {
+    out = await requestPhoneSms(req, await readBody(req, PUBLIC_BODY_CAP), res);
+  } finally {
+    await padSignIn(started);
+  }
+  if (out && out.accountRef) {
+    setCookies(res, out.cookies);
+    json(res, 200, { ok: true, accountRef: out.accountRef }, req);
+    return;
+  }
+  setCookies(res, out.cookies);
+  json(res, 200, out.body, req);
+}
+
 async function postSignInId(req, res) {
   const started = Date.now();
   let out;
@@ -306,8 +310,16 @@ async function postSignInId(req, res) {
     json(res, 200, { ok: true, accountRef: out.accountRef }, req);
     return;
   }
-  setCookies(res, out.cookies);
-  json(res, 200, out.body, req);
+  if (out && out.body) {
+    setCookies(res, out.cookies);
+    json(res, 200, out.body, req);
+    return;
+  }
+  const cookies = out && out.cookies;
+  const rest = Object.assign({}, out || {});
+  delete rest.cookies;
+  setCookies(res, cookies);
+  json(res, 200, rest, req);
 }
 
 async function postWebauthn(req, res) {
@@ -338,13 +350,30 @@ async function postSetNewPin(req, res) {
 }
 
 async function postBorrowerLogout(req, res) {
+  // Alerts stop with the sign-out. This runs first, while the session can still be read.
+  await disablePushOnLogout(req);
   const out = await logoutBorrower(req);
   setCookies(res, out.cookies);
   json(res, 200, { ok: true }, req);
 }
 
+// Phone alerts. Signed-in borrowers only; the body names the step.
+async function postPush(req, res) {
+  const body = await readBody(req, PUBLIC_BODY_CAP);
+  const op = body && body.op;
+  if (op === 'status') return json(res, 200, await pushStatus(req, body), req);
+  if (op === 'subscribe') return json(res, 200, await pushSubscribe(req, body), req);
+  if (op === 'unsubscribe') return json(res, 200, await pushUnsubscribe(req), req);
+  throw new HttpError(404, 'Not found');
+}
+
 async function getMe(req, res) {
-  json(res, 200, await borrowerHome(req), req);
+  const home = await borrowerHome(req);
+  if (home && home.identified === true) {
+    const renewed = await renewBorrowerSession(req);
+    if (renewed) setCookies(res, [renewed]);
+  }
+  json(res, 200, home, req);
 }
 
 export default wrap('quik1', async (req, res) => {
@@ -366,6 +395,15 @@ export default wrap('quik1', async (req, res) => {
     if (id) throw new HttpError(404, 'Not found');
     if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
     return json(res, 201, await createWithdrawal(req, await readBody(req, PUBLIC_BODY_CAP)), req);
+  } else if (head === 'contracts') {
+    // GET lists the client's loan contracts; POST /contracts/<id> signs one (PIN or Face ID first).
+    if (!id && (method === 'GET' || method === 'HEAD')) return json(res, 200, await borrowerContracts(req), req);
+    if (id && method === 'POST') return json(res, 200, await acceptContract(req, id, await readBody(req, PUBLIC_BODY_CAP), clientIp(req)), req);
+    throw new HttpError(405, 'Method not allowed');
+  } else if (head === 'payout-account') {
+    if (id) throw new HttpError(404, 'Not found');
+    if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
+    return json(res, 201, await addPayoutAccount(req, await readBody(req, PUBLIC_BODY_CAP)), req);
   } else if (head === 'documents') {
     if (id) throw new HttpError(404, 'Not found');
     if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
@@ -405,6 +443,13 @@ export default wrap('quik1', async (req, res) => {
     if (id) throw new HttpError(404, 'Not found');
     if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
     return postBorrowerLogin(req, res);
+  } else if (head === 'pin-reset') {
+    if (id) throw new HttpError(404, 'Not found');
+    if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
+    const started = Date.now();
+    let out;
+    try { out = await requestPinReset(req, await readBody(req, PUBLIC_BODY_CAP)); } finally { await padSignIn(started); }
+    return json(res, 200, out, req);
   } else if (head === 'pin') {
     if (id) throw new HttpError(404, 'Not found');
     if (method === 'GET' || method === 'HEAD') return json(res, 200, await pinChangePending(req), req);
@@ -417,13 +462,23 @@ export default wrap('quik1', async (req, res) => {
   } else if (head === 'signin') {
     if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
     if (id === 'email' && !rest.length) return postSignInEmail(req, res);
-    if (id === 'id' && !rest.length) return postSignInId(req, res);
+    if (id === 'id' && !rest.length) {
+      // ID number + PIN is on unless switched off. ID + cellphone needs its own flag; the
+      // body decides which one this is. With both off it is the same answer as an unknown route.
+      if (!idSignInLive() && !idPinSignInLive()) throw new HttpError(404, 'Not found');
+      return postSignInId(req, res);
+    }
+    if (id === 'sms' && !rest.length) return postSignInSms(req, res);
     throw new HttpError(404, 'Not found');
   } else if (head === 'webauthn') {
     if (id) throw new HttpError(404, 'Not found');
     if (method === 'GET' || method === 'HEAD') return json(res, 200, await biometricStatus(req), req);
     if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
     return postWebauthn(req, res);
+  } else if (head === 'push') {
+    if (id) throw new HttpError(404, 'Not found');
+    if (method !== 'POST') throw new HttpError(405, 'Method not allowed');
+    return postPush(req, res);
   } else if (head === 'identity') {
     if (id) throw new HttpError(404, 'Not found');
     if (method !== 'POST') throw new HttpError(405, 'Method not allowed');

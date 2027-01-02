@@ -1,6 +1,15 @@
 /* Quik1 app shell. Caches the page and its static files so the installed app can open offline.
    Never caches /api (including auth) and never precaches or stores the splash video. */
-const CACHE = 'quik1-shell-v2';
+// v3: v2 kept scripts for good once saved, so a phone could run an old PIN length
+// against a newer server. Changing the name drops every older copy on activate.
+const CACHE = 'quik1-shell-v3';
+
+// Code and the manifest must match the server, so they are fetched fresh and the
+// saved copy is only for when the phone is offline. Fonts and images have names
+// that change with their content, so the saved copy is used first.
+function isCode(url) {
+  return /\.(js|mjs|css|webmanifest)$/i.test(url.pathname);
+}
 
 function scopeBase() {
   return new URL('./', self.registration.scope);
@@ -110,9 +119,55 @@ async function fromCacheOrNetwork(req, url) {
       return (await cache.match(req)) || (await cache.match(scopeBase().href)) || Response.error();
     }
   }
+  if (isCode(url)) {
+    try {
+      const fresh = await fetch(req, { cache: 'no-cache' });
+      if (fresh.ok && fresh.type === 'basic') cache.put(req, fresh.clone());
+      return fresh;
+    } catch (e) {
+      return (await cache.match(req)) || Response.error();
+    }
+  }
   const hit = await cache.match(req);
   if (hit) return hit;
   const fresh = await fetch(req);
   if (fresh.ok && fresh.type === 'basic' && !isApi(url) && !isSplashVideo(url)) cache.put(req, fresh.clone());
   return fresh;
 }
+
+// ---- Phone alerts -----------------------------------------------------------------------
+// The server sends a fixed, general line: never a name, an amount or a reference. Whatever
+// arrives is shown as plain text, cut to a short length, and a tap always opens the app's
+// own start page. A link inside a push is never followed.
+const ALERT_TITLE = 'Quik1';
+const ALERT_BODY = 'You have an update. Open Quik1 to see it.';
+
+function alertText(v, fallback, max) {
+  return typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : fallback;
+}
+
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = {}; }
+  const title = alertText(data && data.title, ALERT_TITLE, 60);
+  const options = {
+    body: alertText(data && data.body, ALERT_BODY, 140),
+    tag: alertText(data && data.tag, 'quik1', 40),
+    icon: '/quik1/icon-192.png',
+    badge: '/quik1/icon-192.png'
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const home = scopeBase().href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if (c.url.indexOf(self.location.origin) === 0 && 'focus' in c) return c.focus();
+      }
+      return self.clients.openWindow ? self.clients.openWindow(home) : null;
+    })
+  );
+});

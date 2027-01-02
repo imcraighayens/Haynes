@@ -1,0 +1,92 @@
+@@FIND
+<div class="panel"><h2>Personal</h2>${inp('name','Full name','maxlength="120"')}<div class="two">
+@@REPLACE
+<div class="panel"><h2>Personal</h2>${inp('name','Full name','maxlength="120"')}<label>ID number<input id="c_idnum" inputmode="numeric" maxlength="13" autocomplete="off" spellcheck="false" placeholder="${c&&c.id_number?'On file, ends in '+esc(String(c.id_number).replace(/\D/g,'').slice(-4))+'. Type a new one to replace it':'13-digit SA ID number'}"></label><span class="note" style="display:block;margin:-4px 0 10px">Used for Quik1 sign-in. Only the last 4 digits are shown after saving.</span><div class="two">
+@@END
+@@FIND
+  CF.forEach(([k])=>{val[k]=($('#c_'+k).value||'').trim();});
+  const sal=Math.round((Number(val.net_salary)||0)*100)/100;
+@@REPLACE
+  CF.forEach(([k])=>{val[k]=($('#c_'+k).value||'').trim();});
+  const idIn=String(($('#c_idnum')||{}).value||'').replace(/\D/g,'');
+  const sal=Math.round((Number(val.net_salary)||0)*100)/100;
+@@END
+@@FIND
+  E.textContent=err; if(err) return;
+  const row={}; CF.forEach(([k])=>{row[k]=k==='net_salary'?sal:(val[k]||null);});
+@@REPLACE
+  if(!err&&idIn){ const ie=saIdErr(idIn); if(ie) err=ie; else if(c&&String(c.id_number||'').replace(/\D/g,'')===idIn) err='That ID number is already on file for this client.'; else if(S.clients.some((x)=>(!c||x.id!==c.id)&&!x.deleted_at&&String(x.id_number||'').replace(/\D/g,'')===idIn)) err='Another client already has that ID number. Check it, or open that client instead.'; }
+  E.textContent=err; if(err) return;
+  const row={}; CF.forEach(([k])=>{row[k]=k==='net_salary'?sal:(val[k]||null);});
+@@END
+@@FIND
+      if(!ch.length&&!exCh&&!oiCh){E.textContent='Nothing was changed.'; btn.disabled=false; return;}
+@@REPLACE
+      if(!ch.length&&!exCh&&!oiCh&&!idIn){E.textContent='Nothing was changed.'; btn.disabled=false; return;}
+@@END
+@@FIND
+.concat(exCh?['monthly expenses']:[],oiCh?['other income']:[]).join(', ')
+@@REPLACE
+.concat(exCh?['monthly expenses']:[],oiCh?['other income']:[],idIn?['ID number']:[]).join(', ')
+@@END
+@@FIND
+        const r3=await sb.from('audit_log').insert(log); if(r3.error) console.warn('audit',r3.error.message);
+        await load();
+      }else{ Object.assign(c,patch); S.log.unshift(log); }
+@@REPLACE
+        const r3=await sb.from('audit_log').insert(log); if(r3.error) console.warn('audit',r3.error.message);
+        if(idIn) await saveIdNumber(c.id,idIn,ch.length||exCh||oiCh);
+        await load();
+      }else{ Object.assign(c,patch); if(idIn) c.id_number=idIn; S.log.unshift(log); }
+@@END
+@@FIND
+        const r=await sb.from('clients').insert(client); if(r.error) throw new Error(r.error.message);
+@@REPLACE
+        const r=await sb.from('clients').insert(client); if(r.error) throw new Error(r.error.message);
+        if(idIn) await saveIdNumber(id,idIn,true);
+@@END
+@@FIND
+async function fetchLog(ref){
+@@REPLACE
+// SA ID number: 13 digits, a real date of birth (YYMMDD) and the Luhn check digit.
+function saIdErr(n){
+  if(!/^\d{13}$/.test(n)) return 'An ID number has 13 digits.';
+  const mm=+n.slice(2,4), dd=+n.slice(4,6);
+  if(mm<1||mm>12||dd<1||dd>31) return 'That ID number does not start with a real date of birth.';
+  let sum=0; for(let i=0;i<13;i++){ let d=+n[i]; if(i%2===1){ d*=2; if(d>9) d-=9; } sum+=d; }
+  if(sum%10!==0) return 'That ID number does not pass the check digit. Check for a typo.';
+  return '';
+}
+// The ID number goes through the server, which also files the keyed lookup Quik1 sign-in uses.
+// It is never written to the logbook or shown again in full.
+async function saveIdNumber(id,idn,others){
+  const s=await sb.auth.getSession(), t=s&&s.data&&s.data.session&&s.data.session.access_token;
+  const lead=others?'The other details were saved, but the ID number was not: ':'';
+  if(!t) throw new Error(lead+'sign in again and retry.');
+  let r, j={};
+  try{ r=await fetch('/api/ledger/sync',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({ops:[{table:'clients',op:'update',id,patch:{id_number:idn}}]})}); j=await r.json(); }catch(e){}
+  if(!r||!r.ok||!j||!j.ok){ const why=(j&&j.results&&j.results[0]&&j.results[0].error)||'the server did not answer. Try again.'; throw new Error(lead+why); }
+}
+async function fetchLog(ref){
+@@END
+@@FIND
+  if(f.id==='cf'&&WZ.step===0){const n=($('#c_name')||{}).value||''; if(n.trim().length<3){$('#cerr').textContent='Enter the client\'s full name.'; return;} $('#cerr').textContent='';}
+@@REPLACE
+  if(f.id==='cf'&&WZ.step===0){const n=($('#c_name')||{}).value||''; if(n.trim().length<3){$('#cerr').textContent='Enter the client\'s full name.'; return;} const idv=String(($('#c_idnum')||{}).value||'').replace(/\D/g,''); const ie=idv?saIdErr(idv):''; if(ie){$('#cerr').textContent=ie; return;} $('#cerr').textContent='';}
+@@END
+@@FIND
+      }else{ S.clients.push(client); S.log.unshift(log); }
+@@REPLACE
+      }else{ if(idIn) client.id_number=idIn; S.clients.push(client); S.log.unshift(log); }
+@@END
+@@FIND
+      name: f.full_name || a.name, phone: a.phone, email: a.email, province: m.province, city: null,
+@@REPLACE
+      name: f.full_name || a.name, phone: a.phone, email: a.email, province: m.province, city: null,
+      idnum: String(a.id_number || f.id_number || '').replace(/\D/g, '').slice(0, 13) || null,
+@@END
+@@FIND
+    n += setVal(q('c_name'), d.name); n += setVal(q('c_phone'), d.phone); n += setVal(q('c_email'), d.email);
+@@REPLACE
+    n += setVal(q('c_name'), d.name); n += setVal(q('c_idnum'), d.idnum); n += setVal(q('c_phone'), d.phone); n += setVal(q('c_email'), d.email);
+@@END

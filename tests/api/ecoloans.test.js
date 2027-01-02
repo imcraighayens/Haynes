@@ -9,7 +9,7 @@ const ENV = { SUPABASE_URL: 'https://db.test.supabase.co', SUPABASE_SERVICE_ROLE
 Object.assign(process.env, ENV);
 
 const handler = (await import('../../api/ecoloans.js')).default;
-const { ecoloansLimiter, CORS_ORIGINS } = await import('../../api/ecoloans.js');
+const { ecoloansLimiter, CORS_ORIGINS, uploadPass } = await import('../../api/ecoloans.js');
 const { publicLimiter } = await import('../../api/_lib/ratelimit.js');
 const quik1 = (await import('../../api/quik1.js')).default;
 
@@ -55,6 +55,13 @@ function stubDb({ total = 12, hourly = 0, phone = 0, existing = null } = {}) {
 function inserted() { return calls.find(c => c.method === 'POST').body[0]; }
 
 describe('ecoloans', () => {
+
+test('document reading consent: only a real tick is stored', async () => {
+  const send = async extra => { stubDb(); const r = await call({ method: 'POST', path: ['applications'], headers: { origin: CORS_ORIGINS[0] }, body: { name: 'Thandi Sample', phone: '0820000000', amount: 1000, ...extra } }); assert.equal(r.statusCode, 201); return inserted().meta; };
+  const yes = await send({ docAiOk: true });
+  assert.equal(yes.doc_ai_ok, true); assert.equal(yes.doc_ai_consent.answer, 'yes'); assert.equal(yes.doc_ai_consent.via, 'website');
+  for (const v of [undefined, false, 'true', 1]) { const m = await send({ docAiOk: v }); assert.equal('doc_ai_ok' in m, false); assert.equal('doc_ai_consent' in m, false); }
+});
 
 beforeEach(() => {
   ecoloansLimiter.reset();
@@ -353,6 +360,31 @@ test('missing env is 503 with the allowlist still applied; database failures sta
   assert.equal(res.statusCode, 502);
   assert.deepEqual(res.json(), { error: 'Database error XX000' });
   assert.ok(!res.body.includes('stack trace'));
+});
+
+test('the signed affordability form is stored as its own document type', async () => {
+  process.env.ECOLOANS_UPLOAD_SECRET = 'x'.repeat(40);
+  const realFetch = globalThis.fetch;
+  try {
+    const id = 'ew_abcdef123456';
+    const pass = uploadPass(id);
+    let patched = null; const stored = [];
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url); let out = [];
+      if (u.includes('/storage/v1/object/')) stored.push({ u, type: init.headers['Content-Type'] });
+      else if ((init.method || 'GET') === 'GET') out = [{ id, ref: 'EW-1', source: 'ecoloan_web', meta: { docs: [] } }];
+      else { patched = JSON.parse(init.body); out = [patched]; }
+      return { ok: true, status: 200, headers: new Headers(), text: async () => JSON.stringify(out), json: async () => out };
+    };
+    const send = kind => call({ method: 'POST', path: ['documents'], headers: { origin: CORS_ORIGINS[0] }, body: { id, token: pass.uploadToken, exp: pass.uploadExp, kind, name: 'Signed affordability form.pdf', contentType: 'application/pdf', data: Buffer.from('%PDF-1.4 test').toString('base64') } });
+    const ok = await send('affordability');
+    assert.equal(ok.statusCode, 201);
+    assert.equal(stored[0].type, 'application/pdf');
+    assert.match(stored[0].u, /affordability-[0-9a-f]{12}\.pdf$/);
+    assert.equal(patched.meta.docs[0].kind, 'affordability');
+    assert.equal(patched.meta.docs[0].name, 'Signed affordability form.pdf');
+    assert.equal((await send('something-else')).statusCode, 400);
+  } finally { delete process.env.ECOLOANS_UPLOAD_SECRET; globalThis.fetch = realFetch; }
 });
 
 test('vercel.json rewrites /api/ecoloans/* the same way as quik1', () => {

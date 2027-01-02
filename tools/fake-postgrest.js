@@ -18,10 +18,11 @@ export function createFakePostgrest(seed = {}) {
   let db = clone(base);
   const log = []; // { method, table, rows|patch, filters, prefer } for every write
   let hidden = new Map(); // table -> Set of column names that answer 42703
+  const rpc = {}; // name -> (args) => value, set by a test
 
   function reset(next) { if (next) Object.assign(base, clone(next)); db = clone(base); log.length = 0; hidden = new Map(); }
 
-  function pkOf(table) { return table === 'q1_repayments' ? 'key' : 'id'; }
+  function pkOf(table) { if (table === 'portal_access') return 'client_id'; return table === 'q1_repayments' || table === 'q1_settings' ? 'key' : 'id'; }
   function rowsOf(table) {
     if (!(table in db)) return null; // unknown relation
     if (!Array.isArray(db[table])) db[table] = db[table] ? [db[table]] : [];
@@ -135,15 +136,35 @@ export function createFakePostgrest(seed = {}) {
         if (!db._storage[signedPath]) return respond(404, { code: '404', message: 'not found' });
         return respond(200, { signedURL: '/object/sign/' + signedPath + '?token=test' });
       }
+      if (u.pathname.includes('/object/list/')) {
+        const bucketName = decodeURIComponent(u.pathname.split('/object/list/')[1] || '');
+        const want = bucketName + '/' + String(JSON.parse(init.body || '{}').prefix || '').replace(/\/?$/, '/');
+        return respond(200, Object.keys(db._storage).filter(k => k.startsWith(want) && !k.slice(want.length).includes('/'))
+          .map(k => ({ name: k.slice(want.length), id: k, metadata: { size: db._storage[k].size } })));
+      }
       const raw = u.pathname.replace(/^\/storage\/v1\/object\//, '');
       const parts = raw.split('/').map(seg => { try { return decodeURIComponent(seg); } catch { return seg; } });
       const bucket = parts.shift();
       const key = parts.join('/');
+      if (method === 'GET') {
+        const kept = db._storage[bucket + '/' + key];
+        return kept && kept.base64 ? new Response(Buffer.from(kept.base64, 'base64')) : respond(404, { code: '404', message: 'not found' });
+      }
       if (method !== 'POST') return respond(405, { code: '405', message: 'method' });
       const size = init.body == null ? 0 : (typeof init.body === 'string' ? init.body.length : (init.body.byteLength || init.body.length || 0));
       db._storage[bucket + '/' + key] = { size, type: headers['content-type'] || '' };
+      if (init.body instanceof Uint8Array) db._storage[bucket + '/' + key].base64 = Buffer.from(init.body).toString('base64');
       log.push({ method: 'POST', table: 'storage', rows: [{ path: key, size }], filters: [], prefer });
       return respond(200, { Key: key });
+    }
+    // Database functions: POST /rest/v1/rpc/<name>. A test sets fake.rpc[name] = args => value.
+    const fn = /^\/rest\/v1\/rpc\/([^/]+)\/?$/.exec(u.pathname);
+    if (fn) {
+      const name = decodeURIComponent(fn[1]);
+      if (typeof rpc[name] !== 'function') return respond(404, { code: 'PGRST202', message: `function ${name} not found` });
+      const args = init.body == null ? {} : (typeof init.body === 'string' ? JSON.parse(init.body) : init.body);
+      log.push({ method: 'RPC', table: name, rows: [args], filters: [], prefer });
+      return respond(200, rpc[name](args));
     }
     const m = /^\/rest\/v1\/([^/]+)\/?$/.exec(u.pathname);
     try {
@@ -225,7 +246,7 @@ export function createFakePostgrest(seed = {}) {
 
   return {
     get db() { return db; },
-    log, handle, reset,
+    log, handle, reset, rpc,
     table(name) { return rowsOf(name) || []; },
     find(name, id) { const pk = pkOf(name); return (rowsOf(name) || []).find(r => String(r[pk]) === String(id)) || null; },
     writes(table, method) { return log.filter(w => (!table || w.table === table) && (!method || w.method === method)); },

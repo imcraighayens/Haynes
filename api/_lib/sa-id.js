@@ -5,7 +5,7 @@
 // is not returned to the client.
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'node:crypto';
 import { HttpError } from './http.js';
-import { selectOne, update, eq } from './supabase.js';
+import { select, selectOne, update, patchWhere, eq } from './supabase.js';
 
 function keyFrom(name) {
   const raw = String(process.env[name] || '').trim();
@@ -138,11 +138,23 @@ export function normaliseCell(raw) {
   return digits;
 }
 
+// 082 *** 4567. Empty when the value is not a South African number.
+export function maskCell(raw) {
+  const digits = normaliseCell(raw);
+  return digits ? '0' + digits.slice(2, 4) + ' *** ' + digits.slice(-4) : '';
+}
+
 export function phoneHmac(raw) {
   const key = hmacKey();
   const digits = normaliseCell(raw);
   if (!key || !digits) return null;
   return createHmac('sha256', key).update('phone:' + digits, 'utf8').digest('hex');
+}
+
+// The ids of clients whose file holds a valid ID number. The numbers never leave this file.
+export async function clientsWithId(clientId) {
+  const rows = await select('clients', { select: 'id,id_number', deleted_at: 'is.null', ...(clientId ? { id: eq(clientId) } : {}) });
+  return new Set((rows || []).filter(c => normaliseSaId(c.id_number)).map(c => c.id));
 }
 
 export async function stampClientIdentity(clientId, raw) {
@@ -164,6 +176,26 @@ export async function stampClientIdentity(clientId, raw) {
     const msg = String((err && err.message) || '');
     if (code === '42703' || code === '42P01' || /42703|42P01|PGRST204|PGRST205/.test(msg)) return;
     throw err;
+  }
+}
+
+// Files the keyed lookup of a client's ID number on their Quik1 account, so they can
+// sign in with ID number + PIN. Runs when staff give access, set a PIN or reset a phone.
+// It reads the Ledger client row and writes only q1_borrowers. The ID number itself is
+// not copied, logged or returned. True when ID sign-in can find this account. It never
+// fails the staff action it is part of.
+export async function fileBorrowerIdKey(borrowerId, clientId) {
+  try {
+    if (!borrowerId || !clientId || !hmacKey()) return false;
+    const client = await selectOne('clients', { select: 'id,id_number,id_hmac', id: eq(clientId) });
+    if (!client) return false;
+    const mac = idHmac(client.id_number);
+    if (!mac) return false;
+    if (client.id_hmac === mac) return true;
+    const wrote = await patchWhere('q1_borrowers', { id: eq(borrowerId) }, { id_hmac: mac });
+    return wrote.length > 0;
+  } catch {
+    return false;
   }
 }
 

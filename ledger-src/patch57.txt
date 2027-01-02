@@ -1,0 +1,108 @@
+@@FIND
+<button id="refresh" class="btn">Refresh</button>
+@@REPLACE
+<span class="bellwrap"><button id="bell" class="btn icob" aria-label="Client activity" aria-haspopup="dialog" aria-expanded="false" title="Client activity"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span id="bellnum" class="bellnum" hidden>0</span></button><div id="bellpop" class="bellpop" role="dialog" aria-label="Client activity" hidden></div></span><button id="refresh" class="btn">Refresh</button>
+@@END
+@@FIND
+.toast{position:fixed;
+@@REPLACE
+.bellwrap{position:relative;display:inline-flex}
+#bell{position:relative}
+.bellnum{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--bad);color:#fff;font-size:11.5px;font-weight:700;line-height:20px;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.bellpop{position:absolute;right:0;top:calc(100% + 8px);z-index:8;width:min(360px,calc(100vw - 24px));max-height:min(70vh,520px);overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 18px 40px rgba(0,0,0,.45);padding:12px}
+.bellpop h3{margin:2px 4px 8px;font-size:15px}
+.bellpop .bi{padding:10px 6px;border-top:1px solid var(--line)}
+.bellpop .bi:first-of-type{border-top:0}
+.bellpop .bi b{display:block;font-size:14px}
+.bellpop .bi .meta{font-size:12.5px;color:var(--muted);margin-top:2px}
+.bellpop .bi.new b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:1px}
+.bellpop .bfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:8px 4px 0;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.actrow .who{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid var(--line);font-size:12px}
+.actrow .who.cl{border-color:var(--accent);color:var(--accent)}
+@media (max-width:899px){.bellpop{position:fixed;left:12px;right:12px;top:64px;width:auto}}
+.toast{position:fixed;
+@@END
+@@FIND
+.order('at',{ascending:false}).limit(60)),
+@@REPLACE
+.order('at',{ascending:false}).limit(500)),
+@@END
+@@FIND
+['changes','Changes log']];
+@@REPLACE
+['changes','Activity log']];
+@@END
+@@FIND
+let RF={period:'year',from:'',to:'',client:'',status:'all',type:''},
+@@REPLACE
+let RF={period:'year',from:'',to:'',client:'',status:'all',type:'',who:''},
+@@END
+@@FIND
+if(e.target.closest('[data-rfclear]')){RF={period:'year',from:'',to:'',client:'',status:'all',type:''};
+@@REPLACE
+if(e.target.closest('[data-rfclear]')){RF={period:'year',from:'',to:'',client:'',status:'all',type:'',who:''};
+@@END
+@@FIND
+const rfOn=()=>RF.period!=='year'||RF.client||RF.status!=='all'||RF.type;
+@@REPLACE
+const rfOn=()=>RF.period!=='year'||RF.client||RF.status!=='all'||RF.type||RF.who;
+@@END
+@@FIND
+&&(!RF.type||g.type===RF.type));
+@@REPLACE
+&&(!RF.type||g.type===RF.type)&&(!RF.who||(RF.who==='__clients'?isClientEv(g):String(g.by||'')===RF.who)));
+@@END
+@@FIND
+${rep==='changes'?sel('rf_type','What changed',[['','Everything']].concat(types.map((t)=>[t,t])),RF.type):''}
+@@REPLACE
+${rep==='changes'?sel('rf_who','Who',[['','Everyone'],['__clients','Clients in Quik1']].concat([...new Set(S.log.filter((g)=>g.by&&!isClientEv(g)&&g.type!=='ACTIVITY SEEN').map((g)=>String(g.by)))].sort().map((w)=>[w,w])),RF.who):''}${rep==='changes'?sel('rf_type','What happened',[['','Everything']].concat(types.filter((t)=>t!=='ACTIVITY SEEN').map((t)=>[t,t])),RF.type):''}
+@@END
+@@FIND
+else if(id==='rf_type'){RF.type=e.target.value; render();}
+@@REPLACE
+else if(id==='rf_type'){RF.type=e.target.value; render();} else if(id==='rf_who'){RF.who=e.target.value; render();}
+@@END
+@@FIND
+  P.changes=`<div class="sec"><h2>Latest changes</h2><div class="list">${S.log.map((g)=>`<div class="row"><div class="name">${esc(g.type)}</div><div class="amt">${Number(g.amount)?R(g.amount):''}</div><div class="meta">${esc(D(g.at))} · ${esc(g.by||'')} · ${esc(g.customer||g.ref||'')}</div>${g.comment?`<div class="meta">${esc(g.comment)}</div>`:''}</div>`).join('')||'<div class="empty">Nothing logged.</div>'}</div></div>`;
+@@REPLACE
+  P.changes=`<div class="sec"><h2>Activity log</h2><span class="note">Who did what, and when. Staff changes and what clients do in Quik1. Newest first. The latest 500 entries.</span><div class="list">${S.log.filter((g)=>g.type!=='ACTIVITY SEEN').map((g)=>`<div class="row actrow"><div class="name">${esc(actLabel(g))}</div><div class="amt">${Number(g.amount)?R(g.amount):''}</div><div class="meta">${esc(DT(g.at))} · <span class="who${isClientEv(g)?' cl':''}">${esc(g.by||'Unknown')}</span>${g.customer&&g.customer!=='—'&&!isClientEv(g)?' · '+esc(g.customer):''}${g.ref&&g.ref!=='—'?' · '+esc(g.ref):''}</div>${g.comment?`<div class="meta">${esc(g.comment)}</div>`:''}</div>`).join('')||'<div class="empty">Nothing logged in this period.</div>'}</div></div>`;
+@@END
+@@FIND
+function toast(m){const t=document.createElement('div'); t.className='toast'; t.textContent=m; document.body.append(t); setTimeout(()=>t.remove(),3500);}
+@@REPLACE
+function toast(m){const t=document.createElement('div'); t.className='toast'; t.setAttribute('role','status'); t.textContent=m; document.body.append(t); setTimeout(()=>t.remove(),3500);}
+const DT=(d)=>d?new Date(d).toLocaleString('en-ZA',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+const isClientEv=(g)=>String((g&&g.by)||'').startsWith('Client: ');
+const ACT_NAMES={'QUIK1 DRAW REQUESTED':'Asked for a draw','QUIK1 NEW PHONE':'Signed in on a new phone','QUIK1 WRONG PIN':'Wrong PIN, 3 tries in a row','QUIK1 LOCKED':'Quik1 locked after wrong PINs','QUIK1 FACE ID ON':'Turned on Face ID','QUIK1 DEVICE RESET':'Reset a client’s phone','borrower_temp_pin_set':'Set a client’s Quik1 PIN'};
+const actLabel=(g)=>ACT_NAMES[g.type]||g.type;
+const tms=(d)=>{const t=new Date(d).getTime(); return isNaN(t)?0:t;};
+function bellSeen(){const g=S.log.find((x)=>x.type==='ACTIVITY SEEN'); return g?tms(g.at):0;}
+function bellAll(){return (S.log||[]).filter(isClientEv);}
+function bellNew(){const s=bellSeen(); return bellAll().filter((g)=>tms(g.at)>s);}
+function paintBell(){const n=$('#bellnum'), b=$('#bell'); if(!n||!b) return; const k=bellNew().length; n.textContent=k>99?'99+':String(k); n.hidden=!k; b.setAttribute('aria-label',k?'Client activity, '+k+' new':'Client activity');}
+function bellHtml(){const s=bellSeen(), all=bellAll().slice(0,15);
+  const items=all.map((g)=>`<div class="bi${tms(g.at)>s?' new':''}"><b>${esc(g.customer||'Client')}: ${esc(actLabel(g))}${Number(g.amount)?' · '+R(g.amount):''}</b><div class="meta">${esc(DT(g.at))}${g.ref&&g.ref!=='—'?' · '+esc(g.ref):''}</div>${g.comment&&g.type==='QUIK1 DRAW REQUESTED'?`<div class="meta">For: ${esc(g.comment)}</div>`:''}</div>`).join('');
+  const last=S.log.find((x)=>x.type==='ACTIVITY SEEN');
+  return `<h3>Client activity</h3>${items||'<div class="mut" style="padding:8px 6px">Nothing from clients yet.</div>'}<div class="bfoot"><span>${last?'Read by '+esc(last.by||'staff')+', '+esc(DT(last.at)):'Not read yet'}</span><button class="btn" data-bellall>Activity log</button></div>`;}
+async function markBellRead(){if(!bellNew().length) return; const g={id:newLogId(),at:new Date().toISOString(),type:'ACTIVITY SEEN',ref:'—',customer:'—',amount:0,by:WHO||EMAIL||'Staff',comment:'Opened client activity'};
+  if(!DEMO){try{const r=await sb.from('audit_log').insert(Object.assign({updated_by:EMAIL},g)); if(r.error){console.warn('bell',r.error.message); return;}}catch(e){return;}}
+  S.log.unshift(g); paintBell();}
+function closeBell(){const p=$('#bellpop'), b=$('#bell'); if(p) p.hidden=true; if(b) b.setAttribute('aria-expanded','false');}
+document.addEventListener('click',(e)=>{
+  if(e.target.closest('#bell')){const p=$('#bellpop'); if(!p) return; if(!p.hidden){closeBell(); return;} p.innerHTML=bellHtml(); p.hidden=false; $('#bell').setAttribute('aria-expanded','true'); markBellRead(); return;}
+  if(e.target.closest('[data-bellall]')){closeBell(); RF.who='__clients'; RF.type=''; view='reports'; rep='changes'; render(); window.scrollTo(0,0); return;}
+  if(!e.target.closest('#bellpop')) closeBell();
+});
+document.addEventListener('keydown',(e)=>{if(e.key==='Escape') closeBell();});
+let bellT=0;
+async function pollBell(){if(DEMO||!sb||!S||!S.log||document.getElementById('app').hidden) return;
+  try{const r=await sb.from('audit_log').select('at,type,ref,customer,amount,by,comment').order('at',{ascending:false}).limit(50); if(r.error||!r.data) return;
+    const have=new Set(S.log.map((g)=>g.at+'|'+g.type+'|'+g.by)); const add=r.data.filter((g)=>!have.has(g.at+'|'+g.type+'|'+g.by));
+    if(add.length){S.log=add.concat(S.log).sort((a,b)=>tms(b.at)-tms(a.at)); paintBell(); const p=$('#bellpop'); if(p&&!p.hidden) p.innerHTML=bellHtml();}}catch(e){}}
+function startBell(){clearInterval(bellT); bellT=setInterval(pollBell,45000);}
+@@END
+@@FIND
+  repNav(); q1Fab(); netBanner();
+@@REPLACE
+  repNav(); q1Fab(); netBanner(); paintBell(); if(!bellT) startBell();
+@@END

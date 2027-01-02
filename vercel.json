@@ -503,6 +503,138 @@
       ],
       "destination": "/quik1/",
       "permanent": false
+    },
+    {
+      "source": "/portal",
+      "has": [
+        {
+          "type": "host",
+          "value": "quik1.app"
+        }
+      ],
+      "destination": "https://ecoloan.co.za/",
+      "permanent": false
+    },
+    {
+      "source": "/portal/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "quik1.app"
+        }
+      ],
+      "destination": "https://ecoloan.co.za/",
+      "permanent": false
+    },
+    {
+      "source": "/portal",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.quik1.app"
+        }
+      ],
+      "destination": "https://ecoloan.co.za/",
+      "permanent": false
+    },
+    {
+      "source": "/portal/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.quik1.app"
+        }
+      ],
+      "destination": "https://ecoloan.co.za/",
+      "permanent": false
+    },
+    {
+      "source": "/portal",
+      "has": [
+        {
+          "type": "host",
+          "value": "quik1ledger.com"
+        }
+      ],
+      "destination": "https://ecoloan.co.za/",
+      "permanent": false
+    },
+    {
+      "source": "/portal/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "quik1ledger.com"
+        }
+      ],
+      "destination": "https://ecoloan.co.za/",
+      "permanent": false
+    },
+    {
+      "source": "/portal",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.quik1ledger.com"
+        }
+      ],
+      "destination": "https://ecoloan.co.za/",
+      "permanent": false
+    },
+    {
+      "source": "/portal/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.quik1ledger.com"
+        }
+      ],
+      "destination": "https://ecoloan.co.za/",
+      "permanent": false
+    },
+    {
+      "source": "/portal",
+      "has": [
+        {
+          "type": "host",
+          "value": "ledger.ecoloan.co.za"
+        }
+      ],
+      "destination": "https://ecoloan.co.za/",
+      "permanent": false
+    },
+    {
+      "source": "/portal/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "ledger.ecoloan.co.za"
+        }
+      ],
+      "destination": "https://ecoloan.co.za/",
+      "permanent": false
+    },
+    {
+      "source": "/portal",
+      "has": [
+        {
+          "type": "host",
+          "value": "ecoloans-six.vercel.app"
+        }
+      ],
+      "destination": "https://ecoloan.co.za/",
+      "permanent": false
+    },
+    {
+      "source": "/portal/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "ecoloans-six.vercel.app"
+        }
+      ],
+      "destination": "https://ecoloan.co.za/",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -1173,6 +1305,10 @@
     {
       "source": "/api/ecoloans/:path*",
       "destination": "/api/ecoloans?path=:path*"
+    },
+    {
+      "source": "/api/portal/:path*",
+      "destination": "/api/portal?path=:path*"
     },
     {
       "source": "/manifest.webmanifest",

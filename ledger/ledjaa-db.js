@@ -1,6 +1,6 @@
 // ledjaa-db.js — LedjaaDB adapter for the hosted LEDGER console.
 //
-// Same public surface as ledger/original/ldbStandalone.local.js (the console imports
+// Same public surface as the console's original local database module (the console imports
 // `m.db`, calls table/setActor/toConsoleState/find/insert/update/rows/softDelete), but
 // the rows come from the shared Supabase database through /api/ledger instead of a
 // demo seed. Every local mutation is also queued as a sync op and POSTed to

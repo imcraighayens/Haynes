@@ -1,0 +1,10 @@
+@@FIND
+const ACT_NAMES={'QUIK1 DRAW REQUESTED':'Asked for a draw',
+@@REPLACE
+const ACT_NAMES={'QUIK1 PIN RESET REQUESTED':'Asked for a PIN reset','QUIK1 DRAW REQUESTED':'Asked for a draw',
+@@END
+@@FIND
+${g.comment&&g.type==='QUIK1 DRAW REQUESTED'?`<div class="meta">For: ${esc(g.comment)}</div>`:''}
+@@REPLACE
+${g.comment&&g.type==='QUIK1 DRAW REQUESTED'?`<div class="meta">For: ${esc(g.comment)}</div>`:''}${g.type==='QUIK1 PIN RESET REQUESTED'?`<div class="meta" style="color:var(--warn)">Call the number on file to confirm it is the client, then set a temporary PIN in Quik1 access.</div>`:''}
+@@END

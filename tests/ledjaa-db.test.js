@@ -18,9 +18,9 @@ localStorage.setItem('ledjaa.supabase', JSON.stringify({ url: 'https://ledger.te
 const cloud = {
   employees: [{ id: 'e1', name: 'Craig Moatshe', email: 'craig@ecoloans.co.za', role: 'admin', active: true, approval_limit: 250000, created_at: '2025-11-01T08:00:00Z' }],
   clients: [
-    { id: 'c_nupay_15', ref: 'EC-015', name: 'Prince Dube', id_number: '7511126083186', dob: '1975-11-12', phone: '0789515656', city: 'Marikana',
+    { id: 'c_nupay_15', ref: 'EC-015', name: 'Sample Client 04', id_number: '0000000000004', dob: '1990-01-01', phone: '0000000004', city: 'Marikana',
       province: 'North West', employment: 'Full-time', employer: 'Sibanye', job_title: 'Artisan', net_salary: '18500', bank: 'FNB', branch_code: '250655',
-      account_no: '62379002802', account_type: 'Chequing Account', officer_id: 'e1', score: 0, blocked: false, expenses: { rent: 3000, groceries: 1500 },
+      account_no: '00000000004', account_type: 'Chequing Account', officer_id: 'e1', score: 0, blocked: false, expenses: { rent: 3000, groceries: 1500 },
       created_at: '2026-01-14T08:00:00Z', deleted_at: null },
     { id: 'c_gone', ref: 'EC-016', name: 'Archived Person', created_at: '2026-01-14T08:00:00Z', deleted_at: '2026-02-01T00:00:00Z' }
   ],
@@ -100,11 +100,11 @@ test('toConsoleState maps loans with schedule, paid instalments and status like 
   assert.equal(wo.instTotal, 0);
 
   const c = s.clients[0];
-  assert.equal(c.idFull, '7511126083186');
+  assert.equal(c.idFull, '0000000000004');
   assert.equal(c.added, '14 Jan 2026');
   assert.equal(c.employee, 'Craig Moatshe');
   assert.equal(c.netSalary, 18500);
-  assert.equal(c.account, '62379002802');
+  assert.equal(c.account, '00000000004');
   assert.equal(c.jobTitle, 'Artisan');
   assert.equal(c.email, '—');
   assert.equal(c.blocked, false);
@@ -316,7 +316,7 @@ test('an adapter with neither cloud nor cache never originates writes', async ()
   const src = db.sync.source; const pending = db.sync.pending;
   db.sync.source = 'empty';
   try {
-    assert.equal(db.insert('clients', { id: 'c_demo', ref: 'EC-032', name: 'Viginia Morola' }), null);
+    assert.equal(db.insert('clients', { id: 'c_demo', ref: 'EC-032', name: 'Sample Client 01' }), null);
     assert.equal(db.update('clients', 'c_new', { score: 99 }), null);
     assert.equal(db.softDelete('loans', 'l_new', 'Removed in console'), null);
     assert.equal(db.find('clients', 'c_demo'), null);

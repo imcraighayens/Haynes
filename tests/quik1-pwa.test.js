@@ -19,7 +19,8 @@ test('splash and login videos use the Claude Design file and playVideos stays mu
   assert.equal(tags.length, 2);
   for (const tag of tags) {
     assert.match(tag, new RegExp('src="' + video.replace(/\./g, '\\.') + '"'));
-    assert.match(tag, /poster="c1d1957e-ecd6-4f39-8d7f-961aa5f07abd\.png"/);
+    assert.doesNotMatch(tag, /\bposter=/);
+    assert.match(tag, /background:#(?:000000|0C0E13)/);
     assert.match(tag, /muted="\{\{ true \}\}"/);
     assert.match(tag, /loop="\{\{ true \}\}"/);
     assert.match(tag, /sc-camel-plays-inline="\{\{ true \}\}"/);
@@ -31,6 +32,10 @@ test('splash and login videos use the Claude Design file and playVideos stays mu
   assert.match(play, /v\.muted=true/);
   assert.match(play, /playsinline/);
   assert.match(play, /webkit-playsinline/);
+  assert.match(play, /removeAttribute\('poster'\)/);
+  assert.match(quik, /visibilitychange/);
+  assert.match(quik, /pageshow/);
+  assert.match(quik, /touchstart/);
 });
 
 test('manifest is standalone and linked for both quik1.app root and /quik1/', () => {
@@ -79,7 +84,10 @@ test('mobile and standalone fill the screen and the dock sits on the physical bo
   assert.match(quik, /inset:\s*0\s*!important/);
   assert.match(quik, /const framed=!s\.desktopView&&!standalone&&!coarse&&vw>=1024/);
   assert.match(quik, /appAspect:framed\?'390 \/ 844':'auto'/);
-  assert.doesNotMatch(quik, /bottom:calc\(40px \+ env\(safe-area-inset-bottom\)\)/);
+  // No dock is positioned off the bottom edge with its own `bottom:` offset. The sign-in dock's
+  // lift is padding inside the shared .q-dock rule, at the design's 40px.
+  assert.doesNotMatch(quik, /(?<!padding-)bottom:calc\(40px \+ env\(safe-area-inset-bottom\)\)/);
+  assert.match(quik, /class="q-dock q-auth-dock" style="position:absolute;left:50%;transform:translateX\(-50%\);bottom:0;z-index:45;padding-bottom:calc\(40px \+ env\(safe-area-inset-bottom\)\)"/);
   assert.match(quik, /class="q-dock" style="position:absolute;left:18px;z-index:45;padding-bottom:var\(--q-pad, env\(safe-area-inset-bottom\)\)/);
   assert.match(quik, /homePadBottom:'calc\(76px \+ env\(safe-area-inset-bottom\)\)'/);
   assert.match(quik, /touch-action:\s*pan-x pan-y/);
@@ -89,8 +97,11 @@ test('mobile and standalone fill the screen and the dock sits on the physical bo
   assert.match(quik, /height:\s*100lvh\s*!important/);
   assert.match(quik, /min-height:\s*100lvh\s*!important/);
   assert.doesNotMatch(quik, /html, body \{\s*background: #0B0620;\s*position:\s*fixed/);
-  assert.match(quik, /showDockMini:!!\(busy&&on\)/);
-  assert.match(quik, /<sc-if value="\{\{ showDockMini \}\}">/);
+  // v5 dock: always the full bar; the end button hides it, the yellow corner tab brings it back.
+  assert.match(quik, /aria-label="Hide menu bar"/);
+  assert.match(quik, /aria-label="Show menu bar"/);
+  assert.match(quik, /dockX:hid\?'calc\(-100% - 30px\)':'0px'/);
+  assert.match(quik, /q1HideX:qh\?'calc\(100% \+ 30px\)':'0px'/);
   assert.match(quik, /gesturestart/);
   assert.match(quik, /e\.touches && e\.touches\.length > 1/);
   assert.match(quik, /placeholder="Ask Q1 anything" style="[^"]*font-size:16px/);
@@ -107,8 +118,14 @@ test('Safari hint is one-time, login-only, and hidden when already standalone', 
 });
 
 test('service worker caches the shell and never the video or /api', () => {
-  assert.match(sw, /const CACHE = 'quik1-shell-v2'/);
-  assert.doesNotMatch(sw, /quik1-shell-v1/);
+  assert.match(sw, /const CACHE = 'quik1-shell-v3'/);
+  assert.doesNotMatch(sw, /const CACHE = 'quik1-shell-v[12]'/);
+  // Code is fetched fresh, so a phone never runs an old PIN length against a newer server.
+  assert.match(sw, /function isCode\(url\) \{\s*return \/\\\.\(js\|mjs\|css\|webmanifest\)\$\/i\.test\(url\.pathname\);/);
+  assert.match(sw, /if \(isCode\(url\)\) \{\s*try \{\s*const fresh = await fetch\(req, \{ cache: 'no-cache' \}\);/);
+  assert.ok(sw.indexOf('if (isCode(url))') < sw.indexOf('const hit = await cache.match(req);'), 'code is checked on the network before the saved copy');
+  assert.match(quik, /addEventListener\('controllerchange'/);
+  assert.match(quik, /\.then\(function \(reg\) \{ return reg && reg\.update \? reg\.update\(\) : null; \}\)/);
   assert.match(sw, /function isApi/);
   assert.match(sw, /function isSplashVideo/);
   assert.match(sw, /pathname === '\/api' \|\| url\.pathname\.startsWith\('\/api\/'\)/);

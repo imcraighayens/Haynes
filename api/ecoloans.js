@@ -150,6 +150,8 @@ async function postApplication(req, res, body) {
       submittedAt: toMs(body.submittedAt) || Date.now(),
       client: SOURCE,
       docs: docsOf(body.docs),
+      // Optional tick box on the form. Only a real true counts; anything else means "not agreed".
+      ...(body.docAiOk === true ? { doc_ai_ok: true, doc_ai_consent: { answer: 'yes', at: new Date().toISOString(), via: 'website', version: '2026-12-30' } } : {}),
       ...(province ? { province } : {}),
       ...(band ? { takeHome: band } : {}),
       raw: rawExtras(body, loanType)
@@ -166,7 +168,7 @@ async function postApplication(req, res, body) {
 // list, replace or delete. Files go to the private q1-documents bucket under
 // applications/<id>/ and are listed on meta.docs as { name, kind, path, at } so the
 // Ledger can show them on the application. Staff open them with short-lived signed links.
-export const DOC_KINDS = Object.freeze(['id', 'address', 'payslip', 'statements', 'cipc']);
+export const DOC_KINDS = Object.freeze(['id', 'address', 'payslip', 'statements', 'cipc', 'affordability']);
 const DOC_KIND_MAX = 3;          // files per kind (e.g. three payslips)
 const DOC_TOTAL_MAX = 12;        // files per application
 const PASS_TTL_MS = 24 * HOUR_MS;
