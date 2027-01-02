@@ -588,8 +588,8 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
         : '<span class="chip bad">No payout account</span>';
       var hold = r.cancelled ? '' : r.holdUntil ? '<span class="chip bad">On hold until ' + esc(when(r.holdUntil)) + '</span>' : r.holdLifted ? '<span class="chip">Hold lifted</span>' : '';
       var st = hold + '<span class="chip st-' + esc(r.status) + '">' + esc(stName(r)) + '</span>';
-      var afford = !r.website || !!r.assessedAt;
-      var af = r.website && isWaiting(r.status) ? (r.assessedAt ? '<span class="chip ok">Affordability checked ' + esc(day(r.assessedAt)) + '</span>' : '<span class="chip bad">No affordability check</span>') : '';
+      var afford = !!r.assessedAt;
+      var af = isWaiting(r.status) ? (r.assessedAt ? '<span class="chip ok">Affordability checked ' + esc(day(r.assessedAt)) + '</span>' : '<span class="chip bad">No affordability check</span>') : '';
       var why = !afford ? 'Save an affordability assessment for this client in Ledger first (National Credit Act).' : !m ? 'Load a NuPay mandate for this client before approving.'
         : p && p.pending ? 'The client changed their payout account. Check it before approving.'
         : !payReady ? 'The client has not added the account we pay into.' : '';
@@ -613,7 +613,7 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
     if (L) chip = L.status === 'awaiting_payout' ? (C && C.signed ? '<span class="chip warn">Awaiting payout</span>' : '<span class="chip warn">Not signed yet</span>')
       : L.status === 'issued' ? '<span class="chip ok">Paid out</span>' : '<span class="chip">' + esc(L.status) + '</span>';
     else chip = (r.holdUntil ? '<span class="chip bad">On hold</span>' : '') + '<span class="chip st-' + esc(r.status) + '">' + esc(stName(r)) + '</span>'
-      + (isWaiting(r.status) && !(r.mandate && r.payout && r.payout.verified && !r.payout.pending && (!r.website || r.assessedAt)) ? '<span class="chip bad">Needs a check</span>' : '');
+      + (isWaiting(r.status) && !(r.mandate && r.payout && r.payout.verified && !r.payout.pending && r.assessedAt) ? '<span class="chip bad">Needs a check</span>' : '');
     return '<button type="button" class="row mini" data-open="' + esc(r.id) + '" aria-haspopup="dialog"><div><div class="who">' + esc(r.name) + '</div><div class="meta">' + esc(day(r.at)) + (L ? ' · ' + esc(L.ref) : '') + '</div></div>'
       + '<div class="amt">' + money(r.amount) + '</div><div class="chips">' + chip + '<span class="more">Open ›</span></div></button>';
   }

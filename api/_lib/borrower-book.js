@@ -402,7 +402,7 @@ export async function decideApplication(id, status, amount, note) {
     source: eq('quik1')
   });
   if (!existing || existing.status === 'deleted') throw new HttpError(404, 'Application not found');
-  if (next === 'approved' && existing.status !== 'approved' && isWithdrawal(existing) && existing.meta.client === 'website'
+  if (next === 'approved' && existing.status !== 'approved' && isWithdrawal(existing)
     && !assessmentCovers(await assessedAt(existing.client_id), existing.created_at)) {
     throw new HttpError(409, 'Save an affordability assessment for this client in Ledger first (National Credit Act).', { code: 'no_assessment' });
   }
@@ -544,9 +544,9 @@ export async function staffWithdrawals() {
     optionalRows('q1_contracts', { select: 'id,ref,loan_id,application_id,accepted_at,signed_path' })
   ]);
   const shared = await loansSharingMandate((loanRows || []).filter(l => l && !l.deleted_at && String(l.status) === 'awaiting_payout'));
-  // Only Ecoportal requests still waiting need the affordability answer. Unreadable shows as not done.
+  // Requests still waiting need the affordability answer. Unreadable shows as not done.
   const assessed = {};
-  await Promise.all(rows.filter(r => r.meta.client === 'website' && WAITING.has(String(r.status || 'new').toLowerCase())).map(async r => {
+  await Promise.all(rows.filter(r => WAITING.has(String(r.status || 'new').toLowerCase())).map(async r => {
     const at = await assessedAt(r.client_id).catch(() => 0);
     assessed[r.id] = assessmentCovers(at, r.created_at) ? new Date(at).toISOString() : null;
   }));

@@ -55,6 +55,8 @@ const seed = {
   q1_settings: []
 };
 
+// Approval needs a recent affordability assessment in the client file, as Ledger saves it.
+seed._storage = Object.fromEntries(seed.clients.map(c => c.id).map(id => [`ledger-docs/clients/${id}/assessment__${Date.now()}__check.pdf`, { size: 1, type: 'application/pdf' }]));
 const fake = createFakePostgrest(seed);
 const quik1 = (await import('../../api/quik1.js')).default;
 const ledger = (await import('../../api/ledger.js')).default;
@@ -252,6 +254,11 @@ describe('borrower book', { concurrency: false }, () => {
     const sent = await call(quik1, { method: 'POST', path: ['withdrawals'], headers: { cookie: cookieA }, body: { amount: 300, purpose: PURPOSE } });
     assert.equal(sent.statusCode, 201);
     const appId = sent.json().id;
+    const keep = fake.db._storage; fake.db._storage = {};
+    const unchecked = await call(ledger, { method: 'POST', path: ['quik1-applications', appId], headers: { authorization: 'Bearer ' + STAFF }, body: { status: 'approved' } });
+    assert.equal(unchecked.statusCode, 409); assert.match(unchecked.json().error, /affordability assessment/);
+    assert.equal(fake.db.loans.filter(l => l.application_id === appId).length, 0);
+    fake.db._storage = keep;
     const ok = await call(ledger, { method: 'POST', path: ['quik1-applications', appId], headers: { authorization: 'Bearer ' + STAFF }, body: { status: 'approved' } });
     assert.equal(ok.statusCode, 200);
     assert.equal(ok.json().loan.status, 'awaiting_payout');
