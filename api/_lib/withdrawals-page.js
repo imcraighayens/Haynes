@@ -409,11 +409,11 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
         .catch(function(e2){ $('#perr').textContent = e2.message; b.disabled = false; }); });
   }
   // ---- Portal: who may use the client dashboard on the EcoLoans website ----
-  var portal = [], portalLoaded = false, canPortal = false;
+  var portal = [], portalLoaded = false, canPortal = false, portalShut = false;
   var PSTATE = {on:['ok','Has access'], waiting:['ok','Has access'], locked:['bad','Needs a new PIN'], off:['','No access']};
   function loadPortal(){
     return api('portal-clients').then(function(r){ if (!r.ok) throw new Error('load'); return r.json(); })
-      .then(function(j){ portal = (j && j.clients) || []; canPortal = !!(j && j.canEdit); portalLoaded = true; if (section === 'portal') render(); else chrome(); })
+      .then(function(j){ portal = (j && j.clients) || []; canPortal = !!(j && j.canEdit); portalShut = !!(j && j.signInOpen === false); portalLoaded = true; if (section === 'portal') render(); else chrome(); })
       .catch(function(e){ if (section === 'portal' && !portalLoaded) $('#list').innerHTML = e && e.signin ? '<div class="msg">Sign in to the Ledger first. <a href="/">Open the Ledger</a></div>' : '<div class="msg">Portal access did not load. Try again.</div>'; });
   }
   function pclient(id){ return portal.find(function(x){ return x.id === id; }) || {id:id, name:'this client', ref:''}; }
@@ -426,7 +426,7 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
     var open = asks.filter(function(r){ return isWaiting(r.status); }), done = asks.filter(function(r){ return !isWaiting(r.status); }).slice(0, 4);
     $('#list').style.display = 'block';
     $('#list').innerHTML = '<h3 class="sec" style="margin-top:0">Money requests</h3>' + (!rowsLoaded ? '<div class="empty">Loading…</div>' : asks.length ? '<div class="list">' + open.concat(done).map(card).join('') + '</div>' : '<div class="empty">No requests yet. A new one shows here and alerts you in Ledger.</div>')
-      + '<h3 class="sec">Client access</h3>' + (list.length ? '<div class="list">' + accessRows(list) + '</div>' : '<div class="empty">No clients match.</div>');
+      + '<h3 class="sec">Client access</h3>' + (portalShut ? '<p class="note">Website sign-in isn’t open yet. Access you give now starts working when it opens.</p>' : '') + (list.length ? '<div class="list">' + accessRows(list) + '</div>' : '<div class="empty">No clients match.</div>');
   }
   function accessRows(list){
     return list.map(function(c){
@@ -588,22 +588,24 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
         : '<span class="chip bad">No payout account</span>';
       var hold = r.cancelled ? '' : r.holdUntil ? '<span class="chip bad">On hold until ' + esc(when(r.holdUntil)) + '</span>' : r.holdLifted ? '<span class="chip">Hold lifted</span>' : '';
       var st = hold + '<span class="chip st-' + esc(r.status) + '">' + esc(stName(r)) + '</span>';
-      var why = !m ? 'Load a NuPay mandate for this client before approving.'
+      var afford = !r.website || !!r.assessedAt;
+      var af = r.website && isWaiting(r.status) ? (r.assessedAt ? '<span class="chip ok">Affordability checked ' + esc(day(r.assessedAt)) + '</span>' : '<span class="chip bad">No affordability check</span>') : '';
+      var why = !afford ? 'Save an affordability assessment for this client in Ledger first (National Credit Act).' : !m ? 'Load a NuPay mandate for this client before approving.'
         : p && p.pending ? 'The client changed their payout account. Check it before approving.'
         : !payReady ? 'The client has not added the account we pay into.' : '';
       var acts = isWaiting(r.status)
-        ? '<div class="acts"><button class="btn go" data-ok="' + esc(r.id) + '"' + (m && payReady ? '' : ' disabled') + '>Approve</button><button class="btn no" data-no="' + esc(r.id) + '">Decline</button>'
+        ? '<div class="acts"><button class="btn go" data-ok="' + esc(r.id) + '"' + (m && payReady && afford ? '' : ' disabled') + '>Approve</button><button class="btn no" data-no="' + esc(r.id) + '">Decline</button>'
           + (p && p.pending ? '<button class="btn" data-chk="' + esc(p.pending.id) + '" data-name="' + esc(r.name) + '">Check new account</button>' : '') + '</div>'
           + (why ? '<p class="why">' + esc(why) + '</p>' : '')
         : r.loan ? loanActs(r)
         : (r.cancelled && r.cancelled.contractRef ? '<div class="acts"><button class="btn" data-ct="' + esc(r.cancelled.loanId) + '">View contract</button></div>' : '')
           + (r.note ? '<p class="meta" style="grid-column:1/-1;margin:0">Reason: ' + esc(r.note) + '</p>' : '')
           + (r.holdUntil ? '<div class="acts">' + (canLift ? '<button class="btn" data-lift="' + esc(r.id) + '">Lift 24h hold</button>' : '') + '</div><p class="why">No new requests from this client until ' + esc(when(r.holdUntil)) + (canLift ? '. Lift the hold to allow one now.' : '. A Ledger admin can lift it.') + '</p>' : '');
-      var lc = !r.loan ? '' : '<span class="chip">From Quik1 · ' + esc(r.loan.ref) + '</span>'
+      var lc = !r.loan ? '' : '<span class="chip">From ' + (r.website ? 'Ecoportal' : 'Quik1') + ' · ' + esc(r.loan.ref) + '</span>'
         + (r.loan.status === 'awaiting_payout' ? '<span class="chip warn">Awaiting payout</span>' : r.loan.status === 'issued' ? '<span class="chip ok">Paid out</span>' : '<span class="chip">' + esc(r.loan.status) + '</span>')
         + (r.contract ? (r.contract.signed ? '<span class="chip ok">Contract ' + esc(r.contract.ref) + ' signed ' + esc(day(r.contract.signedAt)) + '</span>' : '<span class="chip warn">Contract ' + esc(r.contract.ref) + ' not signed yet</span>') : '');
       return '<div><div class="who">' + esc(r.name) + '</div><div class="meta">' + esc(r.ref) + ' · ' + esc(r.purpose || 'No purpose') + ' · ' + esc(day(r.at)) + '</div></div>'
-        + '<div class="amt">' + money(r.amount) + '</div><div class="chips">' + st + (r.loan ? lc : r.cancelled ? '<span class="chip">' + esc(r.cancelled.loanRef) + ' archived</span>' : mandate + pay) + '</div>' + acts;
+        + '<div class="amt">' + money(r.amount) + '</div><div class="chips">' + st + (r.loan ? lc : r.cancelled ? '<span class="chip">' + esc(r.cancelled.loanRef) + ' archived</span>' : mandate + pay + af) + '</div>' + acts;
   }
   // Short card on the list; tap it for everything (all checks, notes and buttons) in a popup.
   function card(r){
@@ -611,7 +613,7 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
     if (L) chip = L.status === 'awaiting_payout' ? (C && C.signed ? '<span class="chip warn">Awaiting payout</span>' : '<span class="chip warn">Not signed yet</span>')
       : L.status === 'issued' ? '<span class="chip ok">Paid out</span>' : '<span class="chip">' + esc(L.status) + '</span>';
     else chip = (r.holdUntil ? '<span class="chip bad">On hold</span>' : '') + '<span class="chip st-' + esc(r.status) + '">' + esc(stName(r)) + '</span>'
-      + (isWaiting(r.status) && !(r.mandate && r.payout && r.payout.verified && !r.payout.pending) ? '<span class="chip bad">Needs a check</span>' : '');
+      + (isWaiting(r.status) && !(r.mandate && r.payout && r.payout.verified && !r.payout.pending && (!r.website || r.assessedAt)) ? '<span class="chip bad">Needs a check</span>' : '');
     return '<button type="button" class="row mini" data-open="' + esc(r.id) + '" aria-haspopup="dialog"><div><div class="who">' + esc(r.name) + '</div><div class="meta">' + esc(day(r.at)) + (L ? ' · ' + esc(L.ref) : '') + '</div></div>'
       + '<div class="amt">' + money(r.amount) + '</div><div class="chips">' + chip + '<span class="more">Open ›</span></div></button>';
   }
@@ -753,8 +755,8 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
       api('quik1-applications/' + encodeURIComponent(id), {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({status: verdict, note: note})})
         .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(j){ if (!res.ok) throw new Error(j.error || 'That did not work.'); return j; }); })
         .then(function(j){ r.status = verdict; r.note = note; closePop(); render(); sent(approve
-          ? 'Approval sent to ' + r.name + '. Quik1 shows it now; loan ' + ((j && j.loan && j.loan.ref) || '') + ' waits for their signature.'
-          : 'Decline sent to ' + r.name + ' with your reason. Quik1 shows it now.', approve); load(); })
+          ? 'Approval sent to ' + r.name + '. ' + (r.website ? 'Their website account' : 'Quik1') + ' shows it now; loan ' + ((j && j.loan && j.loan.ref) || '') + ' waits for their signature.'
+          : 'Decline sent to ' + r.name + ' with your reason. ' + (r.website ? 'Their website account' : 'Quik1') + ' shows it now.', approve); load(); })
         .catch(function(e){ $('#perr').textContent = e.message || 'That did not work.'; b.disabled = false; b.textContent = approve ? 'Approve' : 'Decline'; });
     };
   }

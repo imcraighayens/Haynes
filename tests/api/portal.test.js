@@ -219,7 +219,16 @@ describe('website client portal', { concurrency: false }, () => {
     Object.assign(fake.db.loans[0], { principal: 400, mandate_id: 'M-1' });
     await signIn();
     assert.equal((await call('requests', { amount: 500, purpose: 'Medical', pin: PIN })).status, 201);
-    await decideApplication(fake.db.applications[0].id, 'approved', null, '');
+    delete fake.db._storage['ledger-docs/clients/c_a/assessment__1798723547258__internal.pdf'];
+    const appId = fake.db.applications[0].id;
+    await assert.rejects(decideApplication(appId, 'approved', null, ''), e => e.status === 409 && /affordability/.test(e.message));
+    fake.db._storage['ledger-docs/clients/c_a/assessment__' + (Date.now() - 8 * 864e5) + '__old.pdf'] = stored(PDF);
+    await assert.rejects(decideApplication(appId, 'approved', null, ''), /affordability/, 'an old assessment does not count');
+    assert.equal((await staffWithdrawals()).withdrawals[0].assessedAt, null);
+    assert.equal(fake.db.loans.length, 2);
+    fake.db._storage['ledger-docs/clients/c_a/assessment__' + Date.now() + '__check.pdf'] = stored(PDF);
+    assert.ok((await staffWithdrawals()).withdrawals[0].assessedAt);
+    await decideApplication(appId, 'approved', null, '');
     assert.match(fake.db.q1_messages[0].body, /Sign in on the EcoLoans website/);
     const made = fake.db.loans.find(l => l.status === 'awaiting_payout');
     const c = (await call('me')).json.contracts[made.id];

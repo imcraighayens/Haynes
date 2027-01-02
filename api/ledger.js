@@ -2,6 +2,7 @@
 //   GET  /api/ledger/state                      full snapshot for boot
 //   POST /api/ledger/sync                       ordered ops {upsert|insert|update|soft_delete}
 //   GET|POST /api/ledger/rest/v1/ledger_book    PostgREST emulation for the console's "Supabase book"
+import { SIGN_IN_OPEN } from './_lib/portal-auth.js';
 import { wrap, json, readBody, pathParts, searchParams, requireEnv, HttpError, STAFF_BODY_CAP } from './_lib/http.js';
 import { requireStaff, isSameOrigin, verifyManagerPin, demoResetAllowed, mintStaffSession, staffCookieHeader, staffIdentity } from './_lib/auth.js';
 import { borrowerPinLive } from './_lib/quik1-flags.js';
@@ -621,7 +622,7 @@ export default wrap('ledger', async (req, res) => {
   }
   if (head === 'portal-clients' && rest.length === 0) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
-    return json(res, 200, { ...(await listPortalClients()), canEdit: await staffIsAdmin(req) }, req);
+    return json(res, 200, { ...(await listPortalClients()), canEdit: await staffIsAdmin(req), signInOpen: SIGN_IN_OPEN }, req);
   }
   if (head === 'portal-access' && rest.length === 0) {
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');

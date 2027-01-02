@@ -60,6 +60,13 @@ function parts(name) {
   return m ? { kind: m[1], at: Number(m[2]), label: m[3] } : null;
 }
 
+// When staff last saved an affordability assessment on this client in Ledger (ms), or 0.
+export async function assessedAt(clientId) {
+  if (!isSafeId(clientId)) return 0;
+  const files = await list('clients/' + clientId);
+  return Math.max(0, ...files.map(f => parts(f.name)).filter(p => p && p.kind === 'assessment').map(p => p.at));
+}
+
 async function collect(client) {
   if (!isSafeId(client.id)) throw new HttpError(404, 'Not found');
   const loans = await loansOf(client.id);

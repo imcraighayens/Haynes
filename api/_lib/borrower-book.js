@@ -13,6 +13,7 @@ import { decodeDocument, uploadPrivate, signPrivate, uploadLedgerDoc, signLedger
 import { quik1Terms, contractBody, websiteWording, contractPdf, sha256Hex, hashIp, rand } from './contract.js';
 import { todaySA } from './quik1-book.js';
 import { rulesFor, assertRules, publicRules } from './withdrawal-rules.js';
+import { assessedAt } from './portal-docs.js';
 import { payoutFor, publicPayout, assertPayoutReady, requestPayoutChange, staffNote, last4 } from './payout.js';
 
 export const LOAN_COLS = 'id,ref,client_id,principal,status,schedule,instalment_amount,collection_fee,instalments_paid,paid_dates,purpose,issued_on,deleted_at';
@@ -383,16 +384,28 @@ export async function postStaffReply(clientId, body, now = Date.now()) {
 
 const DECIDED = new Set(['approved', 'declined', 'reviewing', 'new']);
 
+// National Credit Act: no approval without an affordability assessment for this request. It counts
+// when it was saved in Ledger after the request came in, or in the 7 days before it.
+const ASSESSMENT_LEAD_MS = 7 * 24 * 60 * 60 * 1000;
+export function assessmentCovers(at, requestedAt) {
+  const asked = new Date(requestedAt || NaN).getTime();
+  return at > 0 && Number.isFinite(asked) && at >= asked - ASSESSMENT_LEAD_MS;
+}
+
 export async function decideApplication(id, status, amount, note) {
   if (!isSafeId(id)) throw new HttpError(400, 'bad id');
   const next = String(status || '').toLowerCase();
   if (!DECIDED.has(next)) throw new HttpError(400, 'status must be new, reviewing, approved, or declined');
   const existing = await selectOne('applications', {
-    select: 'id,amount,status,source,client_id,meta',
+    select: 'id,amount,status,source,client_id,meta,created_at',
     id: eq(id),
     source: eq('quik1')
   });
   if (!existing || existing.status === 'deleted') throw new HttpError(404, 'Application not found');
+  if (next === 'approved' && existing.status !== 'approved' && isWithdrawal(existing) && existing.meta.client === 'website'
+    && !assessmentCovers(await assessedAt(existing.client_id), existing.created_at)) {
+    throw new HttpError(409, 'Save an affordability assessment for this client in Ledger first (National Credit Act).', { code: 'no_assessment' });
+  }
   // A Quik1 withdrawal is only approved for a client with a NuPay mandate on an open loan.
   if (next === 'approved' && isWithdrawal(existing)) {
     const mandates = await openMandates([existing.client_id]);
@@ -531,6 +544,12 @@ export async function staffWithdrawals() {
     optionalRows('q1_contracts', { select: 'id,ref,loan_id,application_id,accepted_at,signed_path' })
   ]);
   const shared = await loansSharingMandate((loanRows || []).filter(l => l && !l.deleted_at && String(l.status) === 'awaiting_payout'));
+  // Only Ecoportal requests still waiting need the affordability answer. Unreadable shows as not done.
+  const assessed = {};
+  await Promise.all(rows.filter(r => r.meta.client === 'website' && WAITING.has(String(r.status || 'new').toLowerCase())).map(async r => {
+    const at = await assessedAt(r.client_id).catch(() => 0);
+    assessed[r.id] = assessmentCovers(at, r.created_at) ? new Date(at).toISOString() : null;
+  }));
   const today = todaySA(new Date());
   const loanByApp = {};
   for (const l of loanRows || []) if (l && l.application_id && !l.deleted_at) loanByApp[l.application_id] = l;
@@ -545,6 +564,7 @@ export async function staffWithdrawals() {
       amount: num(r.amount),
       purpose: cleanText(r.purpose, 120),
       website: r.meta.client === 'website',
+      assessedAt: assessed[r.id] || null,
       status: String(r.status || 'new').toLowerCase(),
       at: r.created_at || null,
       decidedAt: r.decision && r.decision.at ? r.decision.at : null,

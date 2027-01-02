@@ -48,6 +48,9 @@ async function allowed(clientId) {
   return row ? row.enabled === true : testClients().includes(clientId);
 }
 
+// Real clients cannot sign in until login codes go out by WhatsApp. Preview addresses only.
+export const SIGN_IN_OPEN = false;
+
 export function assertPortalOpen(req) {
   const role = apiRole(header(req, 'x-forwarded-host'), header(req, 'host'));
   if (role === 'staff' || role === 'borrower' || isProductionDeployment(req)) throw new HttpError(404, 'Not found');
