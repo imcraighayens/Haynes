@@ -30,7 +30,7 @@ function show(s) {
   const d = INSIDE.includes(s);
   if (d) inside = true;
   $('out').hidden = !(d || (s === 'pin' && inside)); $('me').hidden = !d;
-  if ($('sign').open) $('sign').close();
+  ['sign', 'req'].forEach(d => { if ($(d).open) $(d).close(); });
   const f = !d && $('s-' + s).querySelector('input');
   if (f && matchMedia('(min-width:761px)').matches) f.focus();
   scrollTo(0, 0);
@@ -38,8 +38,8 @@ function show(s) {
 // Nothing of the client's stays in the page after sign-out.
 function leave(text) {
   S = null; inside = false; at = ''; sign = null;
-  ['hi', 'av', 'avp', 'cur', 'list', 'todo', 'ln', 'ld', 'lc', 'lf', 'pr-me', 'pr-co', 'pr-ba', 'all', 'sg-d', 'wacode'].forEach(i => { $(i).textContent = ''; });
-  ['s-in', 's-code', 's-pin', 's-help', 'sgf'].forEach(i => $(i).reset());
+  ['hi', 'av', 'avp', 'cur', 'list', 'todo', 'ln', 'ld', 'lc', 'lf', 'pr-me', 'pr-co', 'pr-ba', 'all', 'sg-d', 'sg-text', 'wacode'].forEach(i => { $(i).textContent = ''; });
+  ['s-in', 's-code', 's-pin', 's-help', 'sgf', 'rqf'].forEach(i => $(i).reset());
   err('in', text); show('in');
 }
 // Runs a form once at a time and puts any refusal under it.
@@ -98,6 +98,12 @@ function draw() {
   $('hi').textContent = 'Hello, ' + (p.name.split(/\s+/)[0] || 'there');
   $('av').textContent = R(a.available);
   $('avp').textContent = a.lock_reason ? 'A payment is due, so nothing is available until it’s settled.' : a.available ? 'Your limit is ' + R(a.credit_limit) + '. Every new loan needs an affordability check.' : 'Your ' + R(a.credit_limit) + ' limit is in use. It opens again once your loan is paid.';
+  const wait = (S.requests || []).find(q => ['new', 'reviewing'].includes(q.status)), last = (S.requests || [])[0];
+  $('ask').disabled = !!wait || !S.hasBank || a.available <= 0;
+  $('ask').textContent = wait ? 'Request sent' : 'Request money';
+  if (wait) $('avp').textContent = 'You asked for ' + R(wait.amount) + ' on ' + day(wait.created_at) + '. EcoLoans is checking it.';
+  else if (!S.hasBank && a.available > 0) $('avp').textContent = 'EcoLoans needs your bank account on file before you can ask for money. Please contact us.';
+  else if (last && last.verdict === 'declined' && last.holdUntil) $('avp').textContent = 'Your last request wasn’t approved.' + (last.note ? ' ' + last.note : '') + ' You can ask again after ' + day(last.holdUntil) + '.';
   const n = a.next_due ? Math.round((new Date(a.next_due + 'T12:00:00Z') - new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Johannesburg' }) + 'T12:00:00Z')) / 864e5) : 0;
   $('cur').innerHTML = a.next_due ? `<h2>Next payment</h2><div class="due"><b>${long(a.next_due)}</b><span class="pill">${n > 1 ? 'in ' + n + ' days' : n === 1 ? 'tomorrow' : n === 0 ? 'today' : 'date passed'}</span></div><dl>${row('Loan amount still open', money(a.outstanding_principal))}${row('To be debited', money(a.next_debit), 'tot')}</dl>`
     : '<h2>Next payment</h2><div class="due"><b>No open loan</b></div><p style="color:var(--ink2)">There’s nothing to pay right now.</p>';
@@ -116,7 +122,7 @@ function loan(id) {
   const c = S.contracts[id] || { state: 'none' }, paid = isPaid(l);
   $('ln').textContent = 'Loan ' + l.ref; $('ls').textContent = paid ? 'Paid' : 'Open'; $('ls').className = 'pill' + (paid ? ' ok' : '');
   $('ld').innerHTML = row('Taken', day(l.taken_at)) + row(paid ? 'Was due' : 'Due', day(l.due_date || l.schedule[l.schedule.length - 1])) + row('Loan', money(l.principal)) + row('Interest and fees', money(Math.max(0, totalOf(l) - l.principal))) + row(paid ? 'Total' : 'Total to pay', money(totalOf(l)), 'tot');
-  const say = { signed: 'Signed ' + (c.signedAt ? day(c.signedAt) : ''), to_sign: 'Not signed yet', quik1: 'Sign this one in the Quik1 app', closed: 'Loan is paid. It was never signed here.', none: 'EcoLoans hasn’t added a contract yet' }[c.state];
+  const say = { signed: 'Signed ' + (c.signedAt ? day(c.signedAt) : ''), to_sign: 'Not signed yet', closed: 'Loan is paid. It was never signed here.', none: 'EcoLoans hasn’t added a contract yet' }[c.state];
   $('lc').innerHTML = `<li>${DOC}<span>Loan contract<small>${say}</small></span>${c.state === 'to_sign' ? `<button class="btn sm" type="button" data-sign="${esc(id)}">Sign</button>` : c.file ? `<button class="txt" type="button" data-open="${c.file.id}">Open</button>` : ''}</li>`;
   $('lf').innerHTML = files(S.documents.filter(f => f.loanId === id), 'No documents for this loan yet.');
 }
@@ -143,7 +149,9 @@ document.addEventListener('click', e => {
 const ready = () => { $('sg-ok').disabled = !(sign && sign.sha256); $('sg-go').disabled = !(sign && sign.sha256 && $('sg-ok').checked && $('sg-pin').value.length === 4); };
 function startSign(id) {
   const l = S.loans.find(x => x.id === id);
-  sign = { id, file: S.contracts[id].file.id, sha256: '' };
+  const c = S.contracts[id];
+  sign = { id, file: c.file ? c.file.id : '', sha256: c.text ? c.text.sha256 : '' };
+  $('sg-open').hidden = !!c.text; $('sg-text').hidden = !c.text; $('sg-text').textContent = c.text ? c.text.body : '';
   $('sgf').reset(); err('sign'); $('sg-t').textContent = 'Sign contract ' + l.ref;
   $('sg-d').innerHTML = row('Loan', money(l.principal)) + row('Interest and fees', money(Math.max(0, totalOf(l) - l.principal))) + row('Due', long(l.due_date)) + row('Total to pay', money(totalOf(l)), 'tot');
   ready(); $('sign').showModal();
@@ -157,7 +165,21 @@ $('sgf').onsubmit = e => {
     const job = sign;
     try { await api('contracts/' + encodeURIComponent(job.id), { agree: $('sg-ok').checked, pin: $('sg-pin').value, sha256: job.sha256 }); }
     catch (x) { $('sg-pin').value = ''; if (x.code === 'changed') { job.sha256 = ''; $('sg-ok').checked = false; } if (x.code !== 'signed') throw x; }
-    $('sign').close(); await load(); loan(job.id); show('loan'); toast('Contract signed. A signed copy is on this loan.');
+    $('sign').close(); await load(); loan(job.id); show('loan'); toast('Contract signed. EcoLoans has been told.');
+  });
+};
+
+$('ask').onclick = () => { $('rqf').reset(); err('req'); $('rq-p').textContent = 'You can ask for up to ' + R(S.account.available) + '.'; $('req').showModal(); };
+$('rq-x').onclick = () => $('req').close();
+$('rqf').onsubmit = e => {
+  e.preventDefault();
+  run('req', $('rq-go'), async () => {
+    const amount = Number($('rq-a').value.replace(/[\sR,]/g, ''));
+    if (!(amount > 0)) throw new Error('Enter an amount.');
+    if (amount > S.account.available) throw new Error('The most you can ask for is ' + R(S.account.available) + '.');
+    if (!$('rq-w').value) throw new Error('Choose what the money is for.');
+    try { await api('requests', { amount, purpose: $('rq-w').value, pin: $('rq-pin').value }); } finally { $('rq-pin').value = ''; }
+    $('req').close(); await load(); toast('Request sent. EcoLoans has been told.');
   });
 };
 

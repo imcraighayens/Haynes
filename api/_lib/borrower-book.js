@@ -10,7 +10,7 @@ import { readSession, mintBorrowerToken, sessionCookie, requestIsSecure, session
 import { maskForBorrower } from './sa-id.js';
 import { logClientEvent, CLIENT_EVENT } from './activity.js';
 import { decodeDocument, uploadPrivate, signPrivate, uploadLedgerDoc, signLedgerDoc } from './storage.js';
-import { quik1Terms, contractBody, contractPdf, sha256Hex, hashIp, rand } from './contract.js';
+import { quik1Terms, contractBody, websiteWording, contractPdf, sha256Hex, hashIp, rand } from './contract.js';
 import { todaySA } from './quik1-book.js';
 import { rulesFor, assertRules, publicRules } from './withdrawal-rules.js';
 import { payoutFor, publicPayout, assertPayoutReady, requestPayoutChange, staffNote, last4 } from './payout.js';
@@ -278,7 +278,7 @@ async function staffPinStillSet(clientId) {
   }
 }
 
-export async function createWithdrawal(req, body) {
+export async function createWithdrawal(req, body, { website = false } = {}) {
   const { client, session } = await requireBorrower(req);
   if (!freshlyConfirmed(session)) {
     throw new HttpError(403, 'Confirm with your PIN or Face ID to send this', { code: 'confirm' });
@@ -328,10 +328,11 @@ export async function createWithdrawal(req, body) {
     net_income: 0,
     source: 'quik1',
     status: 'new',
-    meta: { kind: 'withdrawal', client: 'quik1', submittedAt: Date.now() }
+    meta: { kind: 'withdrawal', client: website ? 'website' : 'quik1', submittedAt: Date.now() }
   };
   await insert('applications', [row], { returning: false });
-  await logClientEvent({ type: CLIENT_EVENT.draw, client, amount, ref: row.ref, comment: purpose });
+  // The same event as the app, so Ledger's bell, approve pop-up and phone alert all fire.
+  await logClientEvent({ type: CLIENT_EVENT.draw, client, amount, ref: row.ref, comment: website ? 'Ecoportal: ' + purpose : purpose });
   return { id, ref: row.ref, status: 'new', amount, purpose, payout: publicPayout(payout) };
 }
 
@@ -429,7 +430,7 @@ export async function decideApplication(id, status, amount, note) {
     const amt = 'R' + fixed[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + fixed[1];
     const ref = cleanText(rows[0].ref, 40);
     await staffNote(existing.client_id, next === 'approved'
-      ? `Approved: ${amt} (${ref}). Open Quik1 and sign your loan contract ${captured.contractRef}. Once you sign, we pay into your ${payout.bank} account ending ${payout.last4}.`
+      ? `Approved: ${amt} (${ref}). ${existing.meta.client === 'website' ? 'Sign in on the EcoLoans website' : 'Open Quik1'} and sign your loan contract ${captured.contractRef}. Once you sign, we pay into your ${payout.bank} account ending ${payout.last4}.`
       : `Declined: ${amt} (${ref}). ${why} You can send a new request after ${new Date(Date.now() + DECLINE_HOLD_MS).toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`);
   }
   const out = publicApplication(rows[0]);
@@ -543,6 +544,7 @@ export async function staffWithdrawals() {
       name: cleanText(r.name, 120) || 'Client',
       amount: num(r.amount),
       purpose: cleanText(r.purpose, 120),
+      website: r.meta.client === 'website',
       status: String(r.status || 'new').toLowerCase(),
       at: r.created_at || null,
       decidedAt: r.decision && r.decision.at ? r.decision.at : null,
@@ -803,10 +805,11 @@ export async function captureQuik1Loan(app, now = new Date()) {
     issued_by: 'Quik1',
     updated_by: 'quik1-approve'
   }], { returning: false });
-  const body = contractBody(terms, {
+  const text = contractBody(terms, {
     ref: contractRef, loanRef, clientName: cleanText(client.name, 120) || 'Client',
     clientRef: cleanText(client.ref, 40), mandateId: mandate.mandateId, date: today, purpose
   });
+  const body = app.meta && app.meta.client === 'website' ? websiteWording(text) : text;
   await insert('q1_contracts', [{
     id: newId('qc'),
     ref: contractRef,
@@ -819,7 +822,7 @@ export async function captureQuik1Loan(app, now = new Date()) {
     created_by: 'ledger'
   }], { returning: false });
   await logClientEvent({ type: CLIENT_EVENT.loanCaptured, client, amount: terms.principal, ref: loanRef,
-    comment: 'From Quik1 ' + cleanText(app.ref || '', 40) + ' · contract ' + contractRef + ' sent to sign' });
+    comment: 'From ' + (app.meta && app.meta.client === 'website' ? 'Ecoportal ' : 'Quik1 ') + cleanText(app.ref || '', 40) + ' · contract ' + contractRef + ' sent to sign' });
   return { loanId, loanRef, contractRef };
 }
 
@@ -856,7 +859,7 @@ export async function borrowerContracts(req) {
 }
 
 // The client signs: PIN or Face ID in the last few minutes, the exact text, then a PDF to Ledger.
-export async function acceptContract(req, contractId, body, ip, now = new Date()) {
+export async function acceptContract(req, contractId, body, ip, now = new Date(), { website = false } = {}) {
   const { client, session } = await requireBorrower(req);
   if (!isSafeId(contractId)) throw new HttpError(400, 'bad id');
   const c = await selectOne('q1_contracts', { select: CONTRACT_COLS, id: eq(contractId) });
@@ -876,8 +879,8 @@ export async function acceptContract(req, contractId, body, ip, now = new Date()
   const at = now.toISOString();
   const pdf = contractPdf(c.body, [
     'SIGNING RECORD',
-    'Signed electronically in Quik1 by ' + (cleanText(client.name, 120) || 'the client') + ' on ' + at.replace('T', ' ').slice(0, 19) + ' UTC.',
-    'Confirmed with PIN or Face ID. Session ' + String(session.id).slice(0, 12) + '.',
+    'Signed electronically ' + (website ? 'on the EcoLoans website' : 'in Quik1') + ' by ' + (cleanText(client.name, 120) || 'the client') + ' on ' + at.replace('T', ' ').slice(0, 19) + ' UTC.',
+    'Confirmed with ' + (website ? 'PIN' : 'PIN or Face ID') + '. Session ' + String(session.id).slice(0, 12) + '.',
     'Text fingerprint (SHA-256): ' + c.body_sha256
   ]);
   const path = 'clients/' + client.id + '/contract__' + now.getTime() + '__' + cleanText(c.ref, 40).replace(/[^A-Za-z0-9._-]/g, '_') + '.pdf';
@@ -890,7 +893,7 @@ export async function acceptContract(req, contractId, body, ip, now = new Date()
   });
   const saved = rows && rows[0] ? rows[0] : { ...c, accepted_at: at, signed_path: path };
   await logClientEvent({ type: CLIENT_EVENT.contractSigned, client, amount: num(c.terms && c.terms.principal), ref: loan.ref,
-    comment: 'Contract ' + cleanText(c.ref, 40) + ' signed in Quik1' });
+    comment: 'Contract ' + cleanText(c.ref, 40) + ' signed ' + (website ? 'on the EcoLoans website' : 'in Quik1') });
   return { contract: publicContract(saved, loan) };
 }
 

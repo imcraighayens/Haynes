@@ -249,15 +249,23 @@ export async function requirePortal(req, { choosingPin = false } = {}) {
   return { ...who, as };
 }
 
+// A fresh session after the PIN was typed again: the book only accepts money requests and
+// signatures from a session confirmed in the last few minutes.
+export async function confirmedSession(req, who) {
+  const cookie = await openPortalSession(req, { id: who.borrower.id, client_id: who.client.id });
+  const value = cookie.split(';')[0];
+  return { cookie, who: await requirePortal({ method: req.method, url: req.url, query: req.query, socket: req.socket, headers: { ...req.headers, cookie: value } }) };
+}
+
 export async function confirmPin(req, res, who, pin) {
   await guardAuth(req, res);
   if (!isPin(String(pin || ''))) throw new HttpError(400, enterPinMessage());
   const borrower = await loadBorrower(who.borrower.id);
   if (!locked(borrower, Date.now()) && await pinMatches(pin, borrower.pin_hash)) return;
   const n = await countTry(mac('confirm', who.session.id), 'pin', borrower.id, req);
-  if (n < TRIES) throw new HttpError(403, 'That PIN isn’t right. Nothing was signed.');
+  if (n < TRIES) throw new HttpError(403, 'That PIN isn’t right. Nothing was sent.');
   await patchWhere('q1_sessions', { id: eq(who.session.id), revoked_at: 'is.null' }, { revoked_at: new Date().toISOString() });
-  await logClientEvent({ type: CLIENT_EVENT.wrongPin, borrowerId: borrower.id, comment: TRIES + ' wrong PINs while signing on the EcoLoans website. Signed out.' });
+  await logClientEvent({ type: CLIENT_EVENT.wrongPin, borrowerId: borrower.id, comment: TRIES + ' wrong PINs on the EcoLoans website after sign-in. Signed out.' });
   throw new HttpError(401, 'Three wrong PINs. You’ve been signed out.');
 }
 

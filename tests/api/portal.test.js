@@ -38,6 +38,7 @@ const seed = {
 };
 const fake = createFakePostgrest(seed);
 const portal = (await import('../../api/portal.js')).default;
+const { staffWithdrawals, decideApplication } = await import('../../api/_lib/borrower-book.js');
 let jar, ip = 0, uninstall;
 
 async function call(path, body, { host = 'preview.example', origin, method } = {}) {
@@ -183,5 +184,58 @@ describe('website client portal', { concurrency: false }, () => {
     assert.equal((await call('me')).json.account.available, 0);
     fake.db.loans[0].status = 'paid';
     assert.equal((await call('me')).json.account.available, 1000);
+  });
+
+  test('a money request needs the PIN, alerts staff like a Quik1 one, and one waits at a time', async () => {
+    fake.db.loans[0].status = 'paid';
+    await signIn();
+    const ask = (x = {}) => call('requests', { amount: 800, purpose: 'School fees', pin: PIN, ...x });
+    assert.equal((await ask({ pin: '1357' })).status, 403);
+    assert.equal((await ask({ amount: 5000 })).status, 400);
+    assert.equal((await ask({ purpose: '' })).status, 400);
+    assert.equal(fake.db.applications.length, 0);
+    const ok = await ask();
+    assert.equal(ok.status, 201, JSON.stringify(ok.json));
+    const [row] = fake.db.applications;
+    assert.deepEqual([row.client_id, row.amount, row.status, row.meta.kind, row.meta.client], ['c_a', 800, 'new', 'withdrawal', 'website']);
+    const told = fake.db.audit_log.filter(a => a.type === 'QUIK1 DRAW REQUESTED');
+    assert.equal(told.length, 1); assert.equal(told[0].comment, 'Ecoportal: School fees');
+    assert.equal((await ask()).json.code, 'pending');
+    assert.equal((await call('me')).json.requests[0].status, 'new');
+    assert.equal((await staffWithdrawals()).withdrawals[0].website, true);
+  });
+
+  test('a declined request shows the reason and holds the next one', async () => {
+    fake.db.loans[0].status = 'paid';
+    await signIn();
+    assert.equal((await call('requests', { amount: 500, purpose: 'Transport', pin: PIN })).status, 201);
+    await decideApplication(fake.db.applications[0].id, 'declined', null, 'Send a new payslip');
+    const r = (await call('me')).json.requests[0];
+    assert.equal(r.note, 'Send a new payslip'); assert.ok(r.holdUntil);
+    assert.equal((await call('requests', { amount: 500, purpose: 'Transport', pin: PIN })).json.code, 'hold');
+  });
+
+  test('an approved request is signed on the website, full text shown, then Ledger is told', async () => {
+    Object.assign(fake.db.loans[0], { principal: 400, mandate_id: 'M-1' });
+    await signIn();
+    assert.equal((await call('requests', { amount: 500, purpose: 'Medical', pin: PIN })).status, 201);
+    await decideApplication(fake.db.applications[0].id, 'approved', null, '');
+    assert.match(fake.db.q1_messages[0].body, /Sign in on the EcoLoans website/);
+    const made = fake.db.loans.find(l => l.status === 'awaiting_payout');
+    const c = (await call('me')).json.contracts[made.id];
+    assert.equal(c.state, 'to_sign'); assert.ok(c.text.body.length > 500); assert.doesNotMatch(c.text.body, /quik1/i);
+    assert.equal((await call('contracts/' + made.id, { agree: true, pin: PIN, sha256: 'f'.repeat(64) })).status, 409);
+    const ok = await call('contracts/' + made.id, { agree: true, pin: PIN, sha256: c.text.sha256 });
+    assert.equal(ok.status, 200, JSON.stringify(ok.json));
+    assert.equal((await call('me')).json.contracts[made.id].state, 'signed');
+    assert.equal(fake.db.audit_log.filter(a => a.type === 'QUIK1 CONTRACT SIGNED').length, 1);
+    assert.equal((await staffWithdrawals()).withdrawals[0].contract.signed, true);
+  });
+
+  test('a client with no bank account on file cannot ask', async () => {
+    Object.assign(fake.db.clients[0], { account_no: null }); fake.db.loans[0].status = 'paid';
+    await signIn();
+    assert.equal((await call('me')).json.hasBank, false);
+    assert.equal((await call('requests', { amount: 500, purpose: 'Medical', pin: PIN })).json.code, 'no_account');
   });
 });

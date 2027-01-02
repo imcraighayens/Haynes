@@ -5,9 +5,9 @@ import { sessionSecret } from './_lib/quik1-session.js';
 import { hmacKey, maskCell } from './_lib/sa-id.js';
 import { padSignIn } from './_lib/signin.js';
 import { requestPinReset } from './_lib/pin-reset.js';
-import { borrowerBook } from './_lib/borrower-book.js';
+import { borrowerBook, createWithdrawal, acceptContract } from './_lib/borrower-book.js';
 import { changeBorrowerPin } from './_lib/borrower.js';
-import { assertPortalOpen, assertPost, startSignIn, resendCode, finishSignIn, requirePortal, confirmPin, signOut } from './_lib/portal-auth.js';
+import { assertPortalOpen, assertPost, startSignIn, resendCode, finishSignIn, requirePortal, confirmPin, confirmedSession, signOut } from './_lib/portal-auth.js';
 import { portalDocuments, openDocument, addDocument, contractToSign, signContract, portalProfile } from './_lib/portal-docs.js';
 
 const UPLOAD_CAP = Math.ceil(4.4 * 1024 * 1024);
@@ -18,7 +18,7 @@ async function me(req) {
   const who = await requirePortal(req);
   const [book, docs, c] = await Promise.all([borrowerBook(who.as), portalDocuments(who.client), portalProfile(who.client)]);
   return {
-    account: book.account, ...docs,
+    account: book.account, requests: book.applications, hasBank: !!(book.payout.verified || book.payout.pending), ...docs,
     profile: {
       name: c.name || '', idMasked: book.profile.idMasked || mask(c.id_number, 4), phone: maskCell(c.phone) || '', email: maskEmail(c.email),
       address: [c.address, c.city, c.province].filter(Boolean).join(', '), employer: c.employer || '', jobTitle: c.job_title || '',
@@ -76,7 +76,18 @@ export default wrap('portal', async (req, res) => {
     if (!body || body.agree !== true) throw new HttpError(400, 'Tick the box to agree first');
     const job = await contractToSign(who.client, id);
     await confirmPin(req, res, who, body.pin);
-    return json(res, 200, await signContract(who, job, body, clientIp(req)), req);
+    if (!job.text) return json(res, 200, await signContract(who, job, body, clientIp(req)), req);
+    const fresh = await confirmedSession(req, who);
+    res.setHeader('Set-Cookie', fresh.cookie);
+    await acceptContract(fresh.who.as, job.text.id, body, clientIp(req), new Date(), { website: true });
+    return json(res, 200, { ok: true }, req);
+  }
+  if (head === 'requests' && !id) {
+    const who = await requirePortal(req);
+    await confirmPin(req, res, who, body && body.pin);
+    const fresh = await confirmedSession(req, who);
+    res.setHeader('Set-Cookie', fresh.cookie);
+    return json(res, 201, await createWithdrawal(fresh.who.as, body, { website: true }), req);
   }
   throw new HttpError(404, 'Not found');
 });

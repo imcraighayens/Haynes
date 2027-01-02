@@ -66,7 +66,7 @@ async function collect(client) {
   const [own, apps, signed, ...folders] = await Promise.all([
     list('clients/' + client.id),
     select('applications', { select: 'id,client_id,meta,created_at', client_id: eq(client.id) }),
-    select('q1_contracts', { select: 'id,loan_id,client_id,accepted_at,signed_path', client_id: eq(client.id) }),
+    select('q1_contracts', { select: 'id,loan_id,client_id,accepted_at,signed_path,body,body_sha256', client_id: eq(client.id) }),
     ...loans.map(l => list('loans/' + l.id))
   ]);
   const files = [];
@@ -94,8 +94,10 @@ async function collect(client) {
     const open = agreements.find(a => a.unsigned);
     const isSigned = !!(row && row.accepted_at) || !!done;
     contracts[l.id] = {
-      state: isSigned ? 'signed' : row ? 'quik1' : open && !isSettledStatus(l.status) ? 'to_sign' : open ? 'closed' : 'none',
+      state: isSigned ? 'signed' : row ? (l.status === 'awaiting_payout' ? 'to_sign' : 'closed') : open && !isSettledStatus(l.status) ? 'to_sign' : open ? 'closed' : 'none',
       signedAt: (row && row.accepted_at) || (done ? new Date(done.at).toISOString() : null),
+      // A money request approved in Ledger has its contract as text, shown in full before signing.
+      text: row && !isSigned && l.status === 'awaiting_payout' ? { id: row.id, body: row.body, sha256: row.body_sha256 } : null,
       file: done || open || null
     };
   });
@@ -108,7 +110,7 @@ export async function portalDocuments(client) {
   const { files, contracts } = await collect(client);
   return {
     documents: files.filter(f => f.kind !== 'contract').map(publicFile),
-    contracts: Object.fromEntries(Object.entries(contracts).map(([id, c]) => [id, { state: c.state, signedAt: c.signedAt, file: publicFile(c.file) }]))
+    contracts: Object.fromEntries(Object.entries(contracts).map(([id, c]) => [id, { state: c.state, signedAt: c.signedAt, file: publicFile(c.file), text: c.text && { body: c.text.body, sha256: c.text.sha256 } }]))
   };
 }
 
@@ -177,9 +179,8 @@ export async function contractToSign(client, loanId) {
   if (!loan) throw new HttpError(404, 'Contract not found');
   const c = contracts[loan.id];
   if (c.state === 'signed') throw new HttpError(409, 'This contract is already signed', { code: 'signed' });
-  if (c.state === 'quik1') throw new HttpError(409, 'Sign this contract in the Quik1 app');
   if (c.state !== 'to_sign') throw new HttpError(409, 'There is no contract to sign for this loan');
-  return { loan, file: c.file };
+  return { loan, file: c.file, text: c.text };
 }
 
 // The client signs the exact PDF they opened. The original stays as it is; the signed copy is the

@@ -170,7 +170,7 @@ export function contractPdf(body, footer = []) {
   const raws = String(body).split('\n');
   const lines = [];
   const push = (raw, sign) => {
-    const title = raw === 'QUIK1 LOAN AGREEMENT';
+    const title = raw === 'QUIK1 LOAN AGREEMENT' || raw === 'ECOLOANS LOAN AGREEMENT';
     const heading = /^\d+\. /.test(raw) || raw === 'SIGNING RECORD';
     if (!raw) { lines.push({ text: '', h: 8 }); return; }
     wrapLine(raw, title ? 40 : sign ? 86 : MAX).forEach(piece => lines.push({ text: piece, title, heading, sign, h: title ? 24 : heading ? 17 : LH }));
@@ -237,4 +237,18 @@ export function contractPdf(body, footer = []) {
   for (const off of offsets) out += String(off).padStart(10, '0') + ' 00000 n \n';
   out += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root ' + catalog + ' 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
   return Buffer.from(out, 'latin1');
+}
+
+// The same agreement for a request made on the EcoLoans website. Only the words that name the
+// Quik1 app change; the parties, amounts, dates and terms are untouched.
+const WEBSITE_WORDS = [
+  ['QUIK1 LOAN AGREEMENT', 'ECOLOANS LOAN AGREEMENT'],
+  ['the bank account you confirmed in Quik1', 'the bank account Ecoloans has on file for you'],
+  ['your Quik1 limit', 'your Ecoloans limit'],
+  ['saved in your Quik1 app', 'saved in your account on the Ecoloans website'],
+  ['complain to Ecoloans through Quik1 chat', 'complain to Ecoloans directly'],
+  ['confirming it in Quik1 with your PIN or Face ID', 'confirming it on the Ecoloans website with your PIN']
+];
+export function websiteWording(body) {
+  return WEBSITE_WORDS.reduce((text, [from, to]) => text.replace(from, to), body);
 }

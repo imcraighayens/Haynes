@@ -45,11 +45,10 @@ describe('portal access in Ledger', { concurrency: false }, () => {
   beforeEach(() => { fake.reset(); uninstall = install(fake, process.env.SUPABASE_URL); });
   afterEach(() => uninstall());
 
-  test('signed-out people get nothing; agents can look and sign out, not switch', async () => {
+  test('signed-out people get nothing; agents can look but not change anything', async () => {
     assert.equal((await run(ledger, 'portal-clients', { host: 'quik1ledger.com' })).status, 401);
     assert.equal((await staff('portal-clients', undefined, 'agent@test.invalid')).json.canEdit, false);
     for (const a of ['on', 'off', 'pin']) assert.equal((await act('c_q1', a, PINS, 'agent@test.invalid')).status, 403, a);
-    assert.equal((await act('c_q1', 'signout', {}, 'agent@test.invalid')).status, 200);
     assert.equal(fake.db.portal_access.length, 0);
   });
 
@@ -117,7 +116,5 @@ describe('portal access in Ledger', { concurrency: false }, () => {
     fake.db.q1_temp_pin_sets.at(-1).created_at = new Date(Date.now() + 1).toISOString();
     assert.equal((await list()).c_new.helpAskedAt, null);
     assert.equal((await website('8264')).status, 200);
-    const h = (await staff('portal-clients/c_new')).json.history.map(x => x.what);
-    assert.ok(h.includes('New first PIN set') && h.includes('Client asked for a PIN reset') && h.includes('Portal turned on'));
   });
 });

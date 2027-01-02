@@ -72,20 +72,6 @@ export async function listPortalClients(now = Date.now()) {
   };
 }
 
-const LABEL = { 'PORTAL ON': 'Portal turned on', 'PORTAL OFF': 'Portal turned off', 'PORTAL SIGNED OUT': 'Signed out by staff', 'PORTAL NEW PIN': 'New first PIN set' };
-
-export async function portalHistory(clientId) {
-  const c = await clientOf(clientId);
-  const [logs, sessions] = await Promise.all([
-    select('audit_log', { select: 'at,type,by,comment', comment: 'ilike.%' + tagOf(c.id) + '%', order: 'at.desc', limit: 50 }),
-    select('q1_sessions', { select: 'id,client_id,created_at', client_id: eq(c.id), id: 'ilike.ps_%', order: 'created_at.desc', limit: 20 })
-  ]);
-  const out = (logs || []).filter(l => LABEL[l.type] || l.type === CLIENT_EVENT.pinReset)
-    .map(l => ({ at: l.at, what: LABEL[l.type] || 'Client asked for a PIN reset', by: LABEL[l.type] ? l.by : 'Client' }));
-  for (const s of sessions || []) out.push({ at: s.created_at, what: 'Signed in on the website', by: 'Client' });
-  return { history: out.filter(x => x.at).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 30) };
-}
-
 async function endSessions(clientId) {
   const nowIso = new Date().toISOString();
   await patchWhere('q1_sessions', { client_id: eq(clientId), id: 'ilike.ps_%', revoked_at: 'is.null' }, { revoked_at: nowIso });
@@ -97,17 +83,12 @@ const ADMIN_ONLY = 'Only a Ledger admin can change portal access.';
 
 export async function changePortalAccess(req, res, body, isAdmin) {
   const action = body && body.action;
-  if (!['on', 'off', 'pin', 'signout'].includes(action)) throw new HttpError(400, 'bad action');
-  if (action !== 'signout' && !isAdmin) throw new HttpError(403, ADMIN_ONLY);
+  if (!['on', 'off', 'pin'].includes(action)) throw new HttpError(400, 'bad action');
+  if (!isAdmin) throw new HttpError(403, ADMIN_ONLY);
   const c = await clientOf(body.clientId);
   const row = await switchOf(c.id);
   const by = actor(req);
 
-  if (action === 'signout') {
-    await endSessions(c.id);
-    await log(req, c, 'PORTAL SIGNED OUT', 'Signed out of the EcoLoans website.');
-    return { ok: true };
-  }
   if (action === 'off') {
     if (!row || !row.enabled) return { ok: true };
     await setSwitch(c.id, { enabled: false }, by);
