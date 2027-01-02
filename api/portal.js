@@ -1,4 +1,5 @@
-// EcoLoans website client portal API. See _lib/portal-auth.js. Off on production.
+// EcoLoans website client portal API. See _lib/portal-auth.js for where it answers.
+import { isProductionDeployment } from './_lib/quik1-flags.js';
 import { wrap, json, readBody, pathParts, requireEnv, HttpError, PUBLIC_BODY_CAP } from './_lib/http.js';
 import { clientIp } from './_lib/ratelimit.js';
 import { sessionSecret } from './_lib/quik1-session.js';
@@ -34,7 +35,7 @@ export default wrap('portal', async (req, res) => {
   if (rest.length) throw new HttpError(404, 'Not found');
   const get = req.method === 'GET' || req.method === 'HEAD';
 
-  if (head === 'status' && !id && get) return json(res, 200, { ready: !!sessionSecret(), idLookup: !!hmacKey() }, req);
+  if (head === 'status' && !id && get) return json(res, 200, { ready: !!sessionSecret(), idLookup: !!hmacKey(), test: !isProductionDeployment(req) }, req);
   if (head === 'me' && !id && get) return json(res, 200, await me(req), req);
   if (head === 'documents' && id && get) return json(res, 200, await openDocument((await requirePortal(req)).client, id), req);
 

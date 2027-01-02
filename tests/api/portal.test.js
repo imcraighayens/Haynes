@@ -50,13 +50,13 @@ async function call(path, body, { host = 'preview.example', origin, method } = {
   return { status: res.statusCode, json: res.body ? JSON.parse(res.body) : {}, headers: res.headers };
 }
 const start = (idNumber = ID_A, pin = PIN) => call('signin', { idNumber, pin });
-async function signIn() { const r = await start(); assert.equal(r.status, 200, JSON.stringify(r.json)); const c = await call('signin/code', { code: r.json.testCode }); assert.equal(c.status, 200, JSON.stringify(c.json)); return c; }
+async function signIn() { const r = await start(); assert.equal(r.status, 200, JSON.stringify(r.json)); if (!r.json.testCode) return r; const c = await call('signin/code', { code: r.json.testCode }); assert.equal(c.status, 200, JSON.stringify(c.json)); return c; }
 const docOf = async loanId => (await call('me')).json.contracts[loanId].file.id;
 const read = async () => (await call('documents/' + await docOf('l_a'))).json.sha256;
 
 describe('website client portal', { concurrency: false }, () => {
   beforeEach(() => { fake.reset(); jar = {}; ip += 1; authLimiter.reset && authLimiter.reset(); uninstall = install(fake, process.env.SUPABASE_URL); });
-  afterEach(() => { uninstall(); delete process.env.VERCEL_ENV; });
+  afterEach(() => { uninstall(); for (const k of ['VERCEL_ENV', 'PORTAL_LOGIN_CODE', 'PORTAL_OPEN']) delete process.env[k]; });
 
   test('closed on production and on every live address', async () => {
     for (const host of ['quik1.app', 'quik1ledger.com', 'ledger.ecoloan.co.za']) assert.equal((await call('status', undefined, { host })).status, 404, host);
@@ -65,6 +65,7 @@ describe('website client portal', { concurrency: false }, () => {
   });
 
   test('ID, PIN and a code that works once; the code is never stored', async () => {
+    process.env.PORTAL_LOGIN_CODE = '1';
     const r = await start();
     assert.equal(r.status, 200); assert.match(r.json.testCode, /^\d{6}$/);
     assert.equal(JSON.stringify(fake.db).includes(r.json.testCode), false);
@@ -79,6 +80,7 @@ describe('website client portal', { concurrency: false }, () => {
   });
 
   test('a new code cancels the old one, and an expired code is refused', async () => {
+    process.env.PORTAL_LOGIN_CODE = '1';
     const a = await start(); const old = { ...jar };
     const b = await call('signin/resend', {});
     assert.equal(b.status, 200);
@@ -90,6 +92,7 @@ describe('website client portal', { concurrency: false }, () => {
   });
 
   test('three wrong codes burn the code, resend included, and staff are told', async () => {
+    process.env.PORTAL_LOGIN_CODE = '1';
     const r = await start(); const wrong = r.json.testCode === '111111' ? '222222' : '111111';
     for (let i = 0; i < 3; i++) assert.equal((await call('signin/code', { code: wrong })).status, 401);
     assert.equal((await call('signin/code', { code: r.json.testCode })).status, 401);
@@ -105,6 +108,37 @@ describe('website client portal', { concurrency: false }, () => {
     await start(ID_A, '1357'); await start(ID_A, '1357');
     assert.equal((await start()).status, 429);
     assert.equal(fake.db.audit_log.filter(a => a.customer === 'Test Client').length, 1);
+  });
+
+  test('ID number and PIN alone sign in; the code routes are shut', async () => {
+    const r = await start();
+    assert.deepEqual([r.status, r.json], [200, { ok: true, mustChoosePin: false }]);
+    for (const c of [].concat(r.headers['set-cookie'])) assert.match(c, /HttpOnly; Secure; SameSite=Strict/);
+    assert.equal((await call('me')).status, 200);
+    assert.equal((await call('signin/code', { code: '123456' })).status, 404);
+    assert.equal((await call('signin/resend', {})).status, 404);
+    assert.equal(fake.db.q1_otp_challenges.length, 0);
+  });
+
+  test('six wrong PINs in a day stop sign-in until staff set a new PIN', async () => {
+    const old = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    for (let i = 0; i < 6; i++) { if (i && i % 2 === 0) fake.db.q1_auth_attempts.forEach(a => { a.created_at = old; }); assert.equal((await start(ID_A, '1357')).status, 401); }
+    fake.db.q1_auth_attempts.forEach(a => { a.created_at = old; });
+    assert.equal((await start()).status, 429);
+    fake.db.q1_temp_pin_sets.push({ client_id: 'c_a', created_at: new Date(Date.now() - 1000).toISOString() });
+    assert.equal((await start()).status, 200);
+  });
+
+  test('live: only on the client address, only when open, and only with access from Ledger', async () => {
+    process.env.VERCEL_ENV = 'production'; const host = 'my.ecoloan.co.za';
+    const at = (id, h = host) => call('signin', { idNumber: id, pin: PIN }, { host: h });
+    assert.equal((await at(ID_A)).status, 404, 'not open yet');
+    process.env.PORTAL_OPEN = '1';
+    for (const h of ['quik1.app', 'quik1ledger.com', 'ecoloans-six.vercel.app', 'ecoloans.co.za']) assert.equal((await at(ID_A, h)).status, 404, h);
+    assert.equal((await at(ID_A)).status, 401, 'no access given, test client or not');
+    fake.db.portal_access.push({ client_id: 'c_a', enabled: true, quik1_off: false });
+    assert.equal((await at(ID_A)).status, 200);
+    assert.equal((await call('status', undefined, { host })).json.test, false);
   });
 
   test('another site cannot post, and a copied session cookie cannot be altered', async () => {

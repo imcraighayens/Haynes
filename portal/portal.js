@@ -64,13 +64,13 @@ function choosePin(must) {
   $('pin-p').textContent = must ? 'Your first PIN came from EcoLoans. Pick a new one that only you know.' : 'This also changes the PIN you use in the Quik1 app.';
   inside = true; show('pin');
 }
-submit('s-in', 'in', async () => { const r = await api('signin', { idNumber: $('cid').value, pin: $('cpin').value }); $('cpin').value = ''; codeStep(r); });
-submit('s-code', 'code', async () => {
-  const r = await api('signin/code', { code: $('code').value });
+const enter = async r => {
   $('s-in').reset(); $('wacode').textContent = ''; last = Date.now();
   if (r.mustChoosePin) return choosePin(true);
   await load(); show('dash');
-});
+};
+submit('s-in', 'in', async () => { const r = await api('signin', { idNumber: $('cid').value, pin: $('cpin').value }); $('cpin').value = ''; return r.step === 'code' ? codeStep(r) : enter(r); });
+submit('s-code', 'code', async () => enter(await api('signin/code', { code: $('code').value })));
 $('resend').onclick = () => run('code', $('resend'), async () => codeStep(await api('signin/resend', {})));
 submit('s-pin', 'pin', async () => {
   if ($('p1').value !== $('p2').value) throw new Error('The two new PINs don’t match.');

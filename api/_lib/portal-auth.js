@@ -1,10 +1,10 @@
 // EcoLoans website client portal: who may sign in, and how.
-// ID number + PIN (the Quik1 PIN staff set in Ledger), then a six-digit code that is new
-// at every sign-in, works once and lasts five minutes. Nothing here changes Quik1 sign-in.
+// For now: ID number + PIN (the Quik1 PIN staff set in Ledger). Nothing here changes Quik1 sign-in.
+// The one-time code step is kept but off. PORTAL_LOGIN_CODE=1 turns it back on once a code can
+// really be delivered; until then it only works for the test clients on a preview.
 //
-// The portal is OFF on production. No way to deliver a code to a client exists yet, so the
-// only accounts that can finish are the test clients on a preview, where the code is
-// returned to the page. A real client gets the same refusal as a wrong PIN.
+// Live, it answers on PORTAL_HOST only, and only once SIGN_IN_OPEN is true. A preview only ever
+// signs in the test clients. Anyone else gets the same refusal as a wrong PIN.
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { HttpError, header } from './http.js';
 import { select, selectOne, insert, update, patchWhere, count, eq } from './supabase.js';
@@ -28,7 +28,8 @@ export const MAX_SESSION_MS = 8 * 60 * 60 * 1000;
 export const TRIES = 3;
 const WINDOW_MS = 15 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const DAY_TRIES = 20;
+// Without a code a four-digit PIN stands alone, so a day allows few wrong tries. A new PIN clears them.
+const dayTries = () => (codeStepOn() ? 20 : 6);
 const WINDOW_SIGNINS = 8; // right or wrong, so parallel guesses cannot slip past the count
 const CODES_PER_HOUR = 10;
 const REFUSED = 'That ID number and PIN don’t match.';
@@ -42,18 +43,28 @@ export function testClients() {
   return String(process.env.PORTAL_TEST_CLIENTS || DEFAULT_TEST_CLIENTS).split(',').map(s => s.trim()).filter(Boolean);
 }
 
-// Staff turn the portal on per client in Ledger. The test clients may also try it before that.
-async function allowed(clientId) {
+export const PORTAL_HOST = 'my.ecoloan.co.za';
+export function codeStepOn() { return process.env.PORTAL_LOGIN_CODE === '1'; }
+
+// Live: staff turn access on per client in Ledger. Preview: the test clients only, unless turned off.
+async function allowed(req, clientId) {
   const row = await switchOf(clientId);
-  return row ? row.enabled === true : testClients().includes(clientId);
+  if (isProductionDeployment(req)) return !!row && row.enabled === true;
+  return testClients().includes(clientId) && (!row || row.enabled === true);
 }
 
-// Real clients cannot sign in until login codes go out by WhatsApp. Preview addresses only.
-export const SIGN_IN_OPEN = false;
+// The live switch for the client website. PORTAL_OPEN exists for tests.
+const OPEN = false;
+export const signInOpen = () => OPEN || process.env.PORTAL_OPEN === '1';
+
+const hostsOf = req => ['x-forwarded-host', 'host'].flatMap(n => String(header(req, n) || '').split(',')).map(h => h.trim().toLowerCase()).filter(Boolean);
 
 export function assertPortalOpen(req) {
   const role = apiRole(header(req, 'x-forwarded-host'), header(req, 'host'));
-  if (role === 'staff' || role === 'borrower' || isProductionDeployment(req)) throw new HttpError(404, 'Not found');
+  const hosts = hostsOf(req);
+  const live = isProductionDeployment(req) || hosts.includes(PORTAL_HOST);
+  const ours = signInOpen() && hosts.length > 0 && hosts.every(h => h === PORTAL_HOST);
+  if (role === 'staff' || role === 'borrower' || role === 'conflict' || (live && !ours)) throw new HttpError(404, 'Not found');
 }
 
 export function assertPost(req) {
@@ -100,8 +111,11 @@ function locked(b, now) {
 const BORROWER_COLS = 'id,client_id,pin_hash,failed_attempts,locked_at';
 
 async function findBorrower(digits) {
-  if (hmacKey()) return borrowerForId(idHmac(digits));
-  // A preview without the lookup key can still find the test clients, and only them.
+  if (hmacKey()) {
+    const found = await borrowerForId(idHmac(digits));
+    if (found) return found;
+  }
+  // The test clients can also be found without the lookup key.
   const rows = await select('clients', { select: 'id,id_number,deleted_at', id: `in.(${testClients().join(',')})` });
   const hit = (rows || []).filter(c => !c.deleted_at && normaliseSaId(c.id_number) === digits);
   return hit.length === 1 ? selectOne('q1_borrowers', { select: BORROWER_COLS, client_id: eq(hit[0].id) }) : null;
@@ -165,11 +179,11 @@ export async function startSignIn(req, res, body) {
   // A new PIN from staff clears the pause, so the client can use it straight away.
   const fresh = borrower ? await pinSetAt(borrower.client_id) : 0;
   const span = ms => Math.max(1000, Math.min(ms, Date.now() - fresh));
-  if (await tries(subject, span(WINDOW_MS), 'id_phone') >= TRIES || await tries(subject, DAY_MS, 'id_phone') >= DAY_TRIES) tooMany(res);
+  if (await tries(subject, span(WINDOW_MS), 'id_phone') >= TRIES || await tries(subject, span(DAY_MS), 'id_phone') >= dayTries()) tooMany(res);
   if (await countTry(mac('start', digits), 'id_phone', null, req) > WINDOW_SIGNINS) tooMany(res);
   const ok = await pinMatches(pin, borrower && borrower.pin_hash);
   const client = borrower && ok && !locked(borrower, Date.now()) ? await clientFor(borrower) : null;
-  if (!client || !testClients().includes(client.id) || !(await allowed(client.id))) {
+  if (!client || !(await allowed(req, client.id))) {
     await logAuthAttempt(borrower ? borrower.id : null, 'id_phone', req, subject);
     const n = await tries(subject, span(WINDOW_MS), 'id_phone');
     if (n === TRIES && borrower) {
@@ -177,7 +191,8 @@ export async function startSignIn(req, res, body) {
     }
     throw new HttpError(401, REFUSED);
   }
-  return issueCode(req, borrower, client);
+  if (codeStepOn()) return issueCode(req, borrower, client);
+  return { body: { ok: true, mustChoosePin: await ownPinRequired(borrower.id) }, cookie: await openPortalSession(req, borrower) };
 }
 
 async function pending(req) {
@@ -191,6 +206,7 @@ async function pending(req) {
 const loadBorrower = id => selectOne('q1_borrowers', { select: BORROWER_COLS, id: eq(id) });
 
 export async function resendCode(req, res) {
+  if (!codeStepOn()) throw new HttpError(404, 'Not found');
   await guardAuth(req, res);
   const row = await pending(req);
   // A code that was used, or burnt by wrong tries, cannot be swapped for a fresh one.
@@ -202,6 +218,7 @@ export async function resendCode(req, res) {
 }
 
 export async function finishSignIn(req, res, body) {
+  if (!codeStepOn()) throw new HttpError(404, 'Not found');
   await guardAuth(req, res);
   const row = await pending(req);
   if (row.consumed_at || new Date(row.expires_at).getTime() <= Date.now()) throw new HttpError(401, CODE_REFUSED);
@@ -216,7 +233,7 @@ export async function finishSignIn(req, res, body) {
   const used = await patchWhere('q1_otp_challenges', { id: eq(row.id), consumed_at: 'is.null' }, { consumed_at: new Date().toISOString() });
   if (!used.length) throw new HttpError(401, CODE_REFUSED);
   const borrower = await loadBorrower(row.borrower_id);
-  if (!borrower || locked(borrower, Date.now()) || !(await clientFor(borrower)) || !(await allowed(borrower.client_id))) throw new HttpError(401, 'Sign in again');
+  if (!borrower || locked(borrower, Date.now()) || !(await clientFor(borrower)) || !(await allowed(req, borrower.client_id))) throw new HttpError(401, 'Sign in again');
   const cookie = await openPortalSession(req, borrower);
   return { body: { ok: true, mustChoosePin: await ownPinRequired(borrower.id) }, cookies: [cookie, setCookie(req, PENDING_COOKIE, '', 0)] };
 }

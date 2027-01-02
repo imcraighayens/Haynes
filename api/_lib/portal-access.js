@@ -7,6 +7,7 @@ import { staffIdentity } from './auth.js';
 import { clientsWithId, maskCell, normaliseCell } from './sa-id.js';
 import { setLoginPin, lockoutMs } from './borrower.js';
 import { switchOf, setSwitch } from './portal-switch.js';
+import { codeStepOn } from './portal-auth.js';
 import { CLIENT_EVENT } from './activity.js';
 
 const HELP_DAYS = 14;
@@ -97,7 +98,7 @@ export async function changePortalAccess(req, res, body, isAdmin) {
     return { ok: true };
   }
 
-  if (!normaliseCell(c.phone)) throw new HttpError(400, 'Add the client’s cellphone number to their file first. Sign-in codes go to it.');
+  if (codeStepOn() && !normaliseCell(c.phone)) throw new HttpError(400, 'Add the client’s cellphone number to their file first. Sign-in codes go to it.');
   if (!(await clientsWithId(c.id)).has(c.id)) throw new HttpError(400, 'Add the client’s 13-digit ID number to their file first. They sign in with it.');
   const b = await borrowerOf(c.id);
 

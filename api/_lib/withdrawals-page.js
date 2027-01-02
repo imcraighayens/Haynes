@@ -431,7 +431,7 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
   function accessRows(list){
     return list.map(function(c){
       var st = needsPin(c) ? PSTATE.locked : PSTATE[c.state], id = esc(c.id), on = c.state !== 'off';
-      var miss = [!c.hasId && 'ID number', !c.phone && 'cellphone number'].filter(Boolean).join(' and ');
+      var miss = c.hasId ? '' : 'ID number';
       var say = !on && miss ? 'Add their ' + miss + ' to the client file first.'
         : c.helpAskedAt ? 'They forgot their PIN. Call the number on file to check it is them, then set a new one.'
         : on ? (c.lastSignIn ? 'Last signed in ' + esc(when(c.lastSignIn)) + '.' : 'Has not signed in yet.') : 'They cannot sign in on the website.';
@@ -445,24 +445,32 @@ body{background-color:#0d0e10;background-image:url("data:image/svg+xml,%3Csvg%20
     }).join('');
   }
   function needsPin(c){ return c.state === 'locked' || (c.state !== 'off' && !!c.helpAskedAt); }
+  // A random first PIN, never a run like 1234 or one digit four times.
+  function newPin(){
+    for (;;) {
+      var n = crypto.getRandomValues(new Uint32Array(1))[0]; if (n >= 4294960000) continue;
+      var p = ('000' + n % 10000).slice(-4);
+      if (!/^(\\d)\\1+$/.test(p) && '0123456789 9876543210'.indexOf(p) < 0) return p;
+    }
+  }
   // One pop-up for all three. It asks for a PIN only when the client has none or needs a new one.
   function portalAct(id, o){
     var c = pclient(id);
     shell('<form class="box" style="padding:0;border:0;box-shadow:none;background:none" novalidate><h2>' + o.title + '</h2><p><b>' + esc(c.name) + '</b> · ' + esc(c.ref) + '</p><p class="meta">' + o.text + '</p>'
-      + (o.pin ? '<div class="grid2"><label class="field">PIN (4 digits)<input id="ppin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4"></label><label class="field">PIN again<input id="ppin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4"></label></div>' : '')
+      + (o.pin ? '<div class="grid2"><label class="field">PIN for the client<input id="ppin" type="text" inputmode="numeric" autocomplete="off" maxlength="4" value="' + newPin() + '" style="font-size:26px;letter-spacing:.3em;font-weight:700"></label><button type="button" class="btn" id="pnew" style="align-self:end">Another PIN</button></div>' : '')
       + '<div class="err" id="perr" role="alert"></div><div class="acts"><button type="submit" class="btn ' + (o.stop ? 'no' : 'go') + '" id="pgo">' + o.title + '</button><button type="button" class="btn" id="px">Cancel</button></div></form>');
-    if (o.pin) $('#ppin').focus();
+    if (o.pin) $('#pnew').onclick = function(){ $('#ppin').value = newPin(); };
     document.querySelector('#pop form').addEventListener('submit', function(e){ e.preventDefault(); var b = $('#pgo'); b.disabled = true; b.textContent = 'Working…'; $('#perr').textContent = '';
-      var body = {clientId: id, action: o.action}; if (o.pin) { body.pin = $('#ppin').value; body.pinConfirm = $('#ppin2').value; }
+      var body = {clientId: id, action: o.action}; if (o.pin) { body.pin = $('#ppin').value; body.pinConfirm = body.pin; }
       post('portal-access', body).then(function(){ closePop(); toast(c.name + ' ' + o.done); loadPortal(); })
         .catch(function(x){ $('#perr').textContent = x.message; b.disabled = false; b.textContent = o.title; }); });
   }
   function portalOn(id){ var c = pclient(id);
     portalAct(id, {action:'on', title:'Give access', done:'has access.', pin:!c.hasPin, text: c.hasPin
       ? 'They sign in with their ID number and the PIN they already use for Quik1.'
-      : 'Choose a first PIN and tell the client. They pick their own when they first sign in.'}); }
+      : 'This PIN was made for them. Write it down or tell them now: it is not shown again. They pick their own when they first sign in.'}); }
   function portalPin(id){ var c = pclient(id);
-    portalAct(id, {action:'pin', pin:true, title:'Set new PIN', done:'has a new PIN.', text:'Tell the client this PIN. They pick their own when they next sign in.' + (c.onQuik1 ? ' It changes their Quik1 PIN too.' : '')}); }
+    portalAct(id, {action:'pin', pin:true, title:'Set new PIN', done:'has a new PIN.', text:'Tell the client this PIN now: it is not shown again. They pick their own when they next sign in.' + (c.onQuik1 ? ' It changes their Quik1 PIN too.' : '')}); }
   // ---- Activity ----
   var EVT = {'QUIK1 DEVICE RESET':'Phones reset'};
   function label(t){ t = String(t || ''); return EVT[t] || t.replace(/^QUIK1\\s*/, '').replace(/^borrower_/, '').replace(/_/g, ' ').toLowerCase().replace(/^./, function(x){ return x.toUpperCase(); }); }

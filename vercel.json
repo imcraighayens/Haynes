@@ -701,6 +701,61 @@
       ],
       "destination": "https://ecoloan.co.za/",
       "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "my.ecoloan.co.za"
+        }
+      ],
+      "destination": "/portal/",
+      "permanent": false
+    },
+    {
+      "source": "/quik1",
+      "has": [
+        {
+          "type": "host",
+          "value": "my.ecoloan.co.za"
+        }
+      ],
+      "destination": "/portal/",
+      "permanent": false
+    },
+    {
+      "source": "/quik1/",
+      "has": [
+        {
+          "type": "host",
+          "value": "my.ecoloan.co.za"
+        }
+      ],
+      "destination": "/portal/",
+      "permanent": false
+    },
+    {
+      "source": "/quik1/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "my.ecoloan.co.za"
+        }
+      ],
+      "destination": "/portal/",
+      "permanent": false
+    },
+    {
+      "source": "/app",
+      "has": [
+        {
+          "type": "host",
+          "value": "my.ecoloan.co.za"
+        }
+      ],
+      "destination": "/portal/",
+      "permanent": false
     }
   ],
   "rewrites": [

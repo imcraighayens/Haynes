@@ -52,7 +52,7 @@ describe('portal access in Ledger', { concurrency: false }, () => {
     assert.equal(fake.db.portal_access.length, 0);
   });
 
-  test('needs an ID number and a phone', async () => {
+  test('needs an ID number', async () => {
     assert.equal((await act('c_bare', 'on', PINS)).status, 400);
     const c = (await list()).c_bare;
     assert.deepEqual([c.state, c.hasId, c.phone], ['off', false, '']);
@@ -79,7 +79,7 @@ describe('portal access in Ledger', { concurrency: false }, () => {
     const on = await staff('quik1-activate', { clientId: 'c_new', phone: '0820000001', phoneConfirm: '0820000001', pin: '8264', pinConfirm: '8264' });
     assert.equal(on.status, 200, JSON.stringify(on.json));
     assert.equal(await quik1Off('c_new'), false); assert.equal(await access('c_new'), 'active');
-    assert.equal((await list()).c_new.state, 'waiting', 'the portal is still on');
+    assert.equal((await list()).c_new.state, 'on', 'the portal is still on');
   });
 
   test('off ends the website session and blocks sign-in; the Quik1 session stays', async () => {
